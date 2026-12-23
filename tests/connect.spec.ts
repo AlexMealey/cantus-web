@@ -6,7 +6,7 @@ import { preview } from 'vite';
 test('connects to a server, remembers it, and opens offline', async ({ page }) => {
 	const backend = createServer((_, res) => {
 		res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-		res.end(JSON.stringify({ id: 'test-server', name: 'Living room', version: '0.0.0' }));
+		res.end(JSON.stringify({ id: 'test-server', name: 'Living room', version: '0.0.0', setup_required: false }));
 	});
 	await new Promise<void>((done) => backend.listen(0, '127.0.0.1', done));
 	const web = await preview({ preview: { port: 0 }, logLevel: 'error' });

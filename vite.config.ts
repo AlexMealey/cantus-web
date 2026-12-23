@@ -9,6 +9,22 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
+			csp: {
+				mode: 'hash',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					// Svelte and app.html use style attributes.
+					'style-src': ['self', 'unsafe-inline'],
+					// People choose their own server. Plain http is only accepted for this computer.
+					'connect-src': ['self', 'https:', 'http://localhost:*', 'http://127.0.0.1:*'],
+					'img-src': ['self', 'https:', 'blob:', 'data:', 'http://localhost:*', 'http://127.0.0.1:*'],
+					'media-src': ['self', 'https:', 'blob:', 'http://localhost:*', 'http://127.0.0.1:*'],
+					'object-src': ['none'],
+					'base-uri': ['none'],
+					'form-action': ['self']
+				}
+			},
 			// A single-page app: every address is answered with index.html.
 			adapter: adapter({ fallback: 'index.html' })
 		})

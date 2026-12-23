@@ -21,3 +21,32 @@ button.quiet { background: var(--surface); color: var(--text); }
 button:disabled { opacity: 0.6; cursor: default; }
 input { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select { font: inherit; min-height: 44px; border-radius: 8px; padding: 0.5rem 0.75rem; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+a { color: var(--accent); }
+main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; overflow-wrap: anywhere; }
+main.narrow { max-width: 26rem; padding-top: 14vh; }
+h1 { margin: 0 0 1rem; font-size: 1.9rem; line-height: 1.2; }
+h2 { font-size: 1.2rem; margin: 0 0 0.75rem; }
+h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+section { margin-top: 2rem; }
+form, fieldset { display: grid; gap: 1rem; }
+form > button { justify-self: start; }
+fieldset { border: 0; margin: 1rem 0 0; padding: 0; min-width: 0; }
+.field { display: grid; gap: 0.35rem; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.card { background: var(--surface); border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 0.5rem; }
+.card input:not([type='checkbox']), .card select { background: var(--bg); }
+.card .quiet { background: var(--line); }
+.check { display: flex; align-items: center; gap: 0.75rem; min-height: 32px; }
+.check input { width: 1.25rem; min-height: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+.list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; border-bottom: 1px solid var(--line); }
+.list li button { flex-shrink: 0; }
+summary { cursor: pointer; padding: 0.4rem 0; }
+small { color: var(--muted); font-size: 0.875rem; }
+.list small { display: block; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }
+.error:empty, [role='status']:empty { display: none; }
+button.link { background: none; color: var(--accent); padding: 0; font-weight: 400; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

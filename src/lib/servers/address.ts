@@ -1,5 +1,5 @@
-const isLocal = (host: string) =>
-	host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '[::1]';
+// The content security policy in vite.config.ts allows plain http for the same two names.
+const isLocal = (host: string) => host === 'localhost' || host === '127.0.0.1';
 
 /** Turns what someone types ("music.example.com") into an origin, or throws a message to show them. */
 export function serverOrigin(input: string): string {
