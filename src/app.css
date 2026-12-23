@@ -1,0 +1,23 @@
+:root {
+	color-scheme: dark;
+	--bg: #121214;
+	--surface: #1c1c20;
+	--line: #35353b;
+	--text: #f4f4f6;
+	--muted: #a9a9b2;
+	--danger: #ff9a9a;
+	/* Milestone 3 sets these from a chosen colour, album art or playlist. */
+	--accent: #7cc4ff;
+	--on-accent: #0b1720;
+	font: 16px/1.5 system-ui, sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; min-height: 44px; border-radius: 8px; padding: 0.5rem 1rem; }
+button { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+button.quiet { background: var(--surface); color: var(--text); }
+button:disabled { opacity: 0.6; cursor: default; }
+input { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
