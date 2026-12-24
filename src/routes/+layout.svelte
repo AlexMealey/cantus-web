@@ -3,6 +3,7 @@
 	import '../app.css';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
+	import { count } from '#lib/format.js';
 	import { app } from '#lib/app.svelte.js';
 	import { media } from '#lib/media.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
@@ -11,6 +12,7 @@
 	import { install } from '#lib/install.svelte.js';
 	import { connection } from '#lib/offline/connection.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
+	import { party } from '#lib/party/party.svelte.js';
 	import Nav from '#lib/ui/Nav.svelte';
 	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
@@ -27,6 +29,7 @@
 
 	// Music and uploads belong to one account on one server.
 	const account = $derived(app.server && app.user ? `${app.server.id} ${app.user.id}` : '');
+	const others = $derived((party.state?.members.length ?? 1) - 1);
 	const prepareMedia = () => {
 		if (app.server && app.user) media.prepare(app.server).catch(() => {}); // Offline: covers stay empty.
 	};
@@ -37,6 +40,7 @@
 		return () => {
 			close();
 			menu.close();
+			party.leave();
 			lyrics.close();
 			player.stop();
 			uploads.reset();
@@ -57,6 +61,17 @@
 	<Nav />
 	<div class={['page', player.current && 'playing']}>
 		{#if connection.offline}<p class="offline" role="status">Offline. Only <a href="/downloads">downloads</a> can be played.</p>{/if}
+		{#if party.id}
+			<p class="offline" role="status">
+				{#if party.away}
+					Paused on this device. <button class="link" onclick={() => party.comeBack()}>Listen again</button>
+				{:else if party.connected}
+					<a href="/party">Listening party</a>{others ? ` with ${count(others, 'other')}` : ': nobody else is here yet'}
+				{:else}
+					<a href="/party">Listening party</a>: connecting…
+				{/if}
+			</p>
+		{/if}
 		{#key account}
 			{@render children()}
 		{/key}

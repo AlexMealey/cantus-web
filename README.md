@@ -35,6 +35,13 @@ out of reach. Smaller copies are made on the device from FLAC with WebCodecs and
 The `download_offline` permission hides downloading in this app. The server cannot tell a download from listening, so it
 is not protection against someone determined to keep a file.
 
+## Listening parties
+
+`src/lib/party/party.svelte.ts` connects to a party and takes over the player. It estimates the server's clock from the
+fastest of several pings, then keeps the audio element at the right place: small differences by playing up to 5% faster
+or slower, large ones by jumping. Pausing without control over the party only pauses that device.
+The browser test compares two devices, one with a slow and uneven connection, which must stay within 200 ms.
+
 ## Hosting
 
 Upload `build/` to any static host that answers unknown paths with `index.html`, or let cantus-server serve it.

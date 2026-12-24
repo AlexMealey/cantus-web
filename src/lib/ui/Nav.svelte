@@ -10,6 +10,7 @@
 		{ href: '/', label: 'Home', icon: 'home' },
 		{ href: '/search', label: 'Search', icon: 'search' },
 		{ href: '/playlists', label: 'Playlists', icon: 'playlist' },
+		{ href: '/party', label: 'Listen together', icon: 'party', wide: true },
 		...(downloads.supported ? [{ href: '/downloads', label: 'Downloads', icon: 'download', wide: true } as const] : []),
 		...(app.can('upload') ? [{ href: '/upload', label: 'Add music', icon: 'add', wide: true } as const] : []),
 		...(app.can('manage_users') ? [{ href: '/people', label: 'People', icon: 'people', wide: true } as const] : []),

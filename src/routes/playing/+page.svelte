@@ -6,6 +6,7 @@
 	import Controls from '#lib/ui/Controls.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
 	import LyricsView from '#lib/ui/LyricsView.svelte';
+	import PartyButton from '#lib/ui/PartyButton.svelte';
 	import Seek from '#lib/ui/Seek.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
 	import Volume from '#lib/ui/Volume.svelte';
@@ -29,6 +30,7 @@
 				<div class="times"><small>{clock(player.position)}</small><small>{clock(song.duration)}</small></div>
 				<Controls />
 				<div class="volume"><Volume /></div>
+				<PartyButton />
 			</section>
 			<section aria-label={showLyrics ? 'Lyrics' : 'Queue'}>
 				<div class="row tabs">
@@ -42,8 +44,8 @@
 					items={player.queue.items}
 					current={player.queue.index}
 					onplay={(index) => player.jump(index)}
-					onmove={(from, to) => player.move(from, to)}
-					onremove={(index) => {
+					onmove={player.canControl ? (from, to) => player.move(from, to) : undefined}
+					onremove={!player.canControl ? undefined : (index) => {
 						const unwanted = player.queue.items[index];
 						player.remove((item) => item === unwanted);
 					}}

@@ -14,6 +14,7 @@
 	aria-label="Position"
 	aria-valuetext="{clock(shown)} of {clock(duration)}"
 	min="0"
+	disabled={!player.canControl}
 	max={duration}
 	step="1"
 	value={shown}

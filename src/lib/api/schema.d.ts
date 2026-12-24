@@ -534,6 +534,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List running parties
+         * @description Everyone with an account can join them.
+         */
+        get: operations["listParties"];
+        put?: never;
+        /**
+         * Start a party
+         * @description Connect to it afterwards, to join it as its host. It ends ten minutes after
+         *     the last person has left.
+         */
+        post: operations["createParty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/socket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Take part in a party, over a WebSocket
+         * @description Send `PartyCommand` and receive `PartyMessage`, both as JSON text. The
+         *     first message must be `hello`, because browsers cannot send headers here.
+         */
+        get: operations["joinParty"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people": {
         parameters: {
             query?: never;
@@ -1270,6 +1316,9 @@ export interface components {
             /** @description Empty removes them */
             text: string;
         };
+        NewParty: {
+            id: string;
+        };
         NewPlaylist: {
             name: string;
         };
@@ -1291,6 +1340,178 @@ export interface components {
             title: string;
             /** @description A finished upload of yours */
             upload_id: string;
+        };
+        PartyBasicCommand: {
+            token: string;
+            /** @enum {string} */
+            type: "hello";
+        } | {
+            /** Format: double */
+            sent: number;
+            /** @enum {string} */
+            type: "ping";
+        } | {
+            /** Format: int64 */
+            turn: number;
+            /** @enum {string} */
+            type: "ready";
+        } | {
+            index?: number | null;
+            /** Format: int64 */
+            position_ms?: number;
+            recording_ids: string[];
+            /** @enum {string} */
+            type: "play";
+        } | {
+            next: boolean;
+            recording_ids: string[];
+            /** @enum {string} */
+            type: "enqueue";
+        } | {
+            /** @enum {string} */
+            type: "leave";
+        };
+        /** @description What a device sends. The first message must be `hello`. */
+        PartyCommand: components["schemas"]["PartyBasicCommand"] | components["schemas"]["PartyControl"] | components["schemas"]["PartyHostControl"];
+        /**
+         * @description Something that only people in control may do. `entry` identifies a place in
+         *     the queue, because the same song can be queued twice.
+         */
+        PartyControl: {
+            /** @enum {string} */
+            type: "resume";
+        } | {
+            /** @enum {string} */
+            type: "pause";
+        } | {
+            /** Format: int32 */
+            entry: number;
+            /** @enum {string} */
+            type: "jump";
+        } | {
+            back: boolean;
+            /** Format: int32 */
+            entry: number;
+            /** @enum {string} */
+            type: "skip";
+        } | {
+            /** Format: int32 */
+            entry: number;
+            /** Format: int64 */
+            position_ms: number;
+            /** @enum {string} */
+            type: "seek";
+        } | {
+            /** Format: int32 */
+            entry: number;
+            to: number;
+            /** @enum {string} */
+            type: "move";
+        } | {
+            entries: number[];
+            /** @enum {string} */
+            type: "remove";
+        } | {
+            on: boolean;
+            /** @enum {string} */
+            type: "shuffle";
+        } | {
+            mode: components["schemas"]["PartyLoop"];
+            /** @enum {string} */
+            type: "loop";
+        };
+        /** @description Something that only the host may do. */
+        PartyHostControl: {
+            allowed: boolean;
+            /** @enum {string} */
+            type: "allow";
+            user_id: string;
+        } | {
+            allowed: boolean;
+            /** @enum {string} */
+            type: "allow_everyone";
+        } | {
+            /** @enum {string} */
+            type: "make_host";
+            user_id: string;
+        } | {
+            /** @enum {string} */
+            type: "end";
+        };
+        /** @enum {string} */
+        PartyLoop: "off" | "all" | "one";
+        PartyMember: components["schemas"]["PartyPerson"] & {
+            can_control: boolean;
+            /** @description False while the connection is lost */
+            connected: boolean;
+        };
+        /** @description What a device receives. */
+        PartyMessage: (components["schemas"]["PartyState"] & {
+            /** @enum {string} */
+            type: "state";
+        }) | {
+            entries: {
+                /** Format: int32 */
+                id: number;
+                song: components["schemas"]["Song"];
+            }[];
+            /** @enum {string} */
+            type: "queue";
+        } | {
+            /** Format: double */
+            sent: number;
+            /** Format: int64 */
+            time_ms: number;
+            /** @enum {string} */
+            type: "pong";
+        } | {
+            message: string;
+            /** @enum {string} */
+            type: "refused";
+        } | {
+            /** @enum {string} */
+            type: "unauthorized";
+        } | {
+            /** @enum {string} */
+            type: "ended";
+        };
+        PartyPerson: {
+            id: string;
+            username: string;
+        };
+        /**
+         * @description Everything but the queue. While `playing` and not `waiting`, the song was
+         *     at `position_ms` at the time `since_ms`, which can be slightly ahead.
+         */
+        PartyState: {
+            /**
+             * Format: int32
+             * @description The current place in the queue
+             */
+            entry?: number | null;
+            everyone_controls: boolean;
+            host: components["schemas"]["PartyPerson"];
+            loop: components["schemas"]["PartyLoop"];
+            members: components["schemas"]["PartyMember"][];
+            playing: boolean;
+            /** Format: int64 */
+            position_ms: number;
+            shuffle: boolean;
+            /** Format: int64 */
+            since_ms: number;
+            /**
+             * Format: int64
+             * @description Changes with every new start or jump
+             */
+            turn: number;
+            /** @description About to start, once everyone has loaded the song and sent `ready` */
+            waiting: boolean;
+        };
+        PartySummary: {
+            host: components["schemas"]["PartyPerson"];
+            id: string;
+            listeners: number;
+            song?: components["schemas"]["Song"] | null;
         };
         /** @enum {string} */
         Permission: "upload" | "edit_any" | "delete_any" | "merge" | "download_offline" | "create_party" | "manage_users";
@@ -2437,6 +2658,84 @@ export interface operations {
             };
             /** @description Invalid token or no such image */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listParties: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Those with listeners */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartySummary"][];
+                };
+            };
+        };
+    };
+    createParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started, without songs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewParty"];
+                };
+            };
+            /** @description Not permitted, or too many parties */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    joinParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connected. If the party is over, `ended` follows */
+            101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a WebSocket request */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

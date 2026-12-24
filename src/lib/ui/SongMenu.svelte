@@ -3,6 +3,7 @@
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import type { QueueItem } from '#lib/player/items.js';
+	import { party } from '#lib/party/party.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import { menu } from './menu.svelte.js';
@@ -30,8 +31,7 @@
 	}
 
 	function enqueue(where: 'next' | 'end') {
-		player.enqueue(app.server!, menu.items, where);
-		menu.say(where === 'next' ? 'Playing next' : 'Added to the queue');
+		if (player.enqueue(app.server!, menu.items, where)) menu.say(where === 'next' ? 'Playing next' : 'Added to the queue');
 	}
 
 	const saved = $derived(song && downloads.find('song', song.recordingId));
@@ -99,8 +99,10 @@
 				<button disabled={busy}>Create</button>
 			</form>
 		{:else}
-			<button class="item" onclick={() => act(() => enqueue('next'))}>Play next</button>
-			<button class="item" onclick={() => act(() => enqueue('end'))}>Add to queue</button>
+			{#if player.canControl}
+				<button class="item" onclick={() => act(() => enqueue('next'))}>Play next</button>
+				<button class="item" onclick={() => act(() => enqueue('end'))}>Add to queue</button>
+			{/if}
 			<button class="item" onclick={choose}>Add to playlist…</button>
 			{#if song}
 				{#if saved}
@@ -108,7 +110,9 @@
 				{:else if downloads.supported && app.can('download_offline') && !downloads.has(song.audioId)}
 					<button class="item" onclick={() => act(() => download(song))}>Download</button>
 				{/if}
-				<button class="item" onclick={() => act(() => showLyrics(song))}>Lyrics</button>
+				{#if !party.id || player.current?.recordingId === song.recordingId}
+					<button class="item" onclick={() => act(() => showLyrics(song))}>Lyrics</button>
+				{/if}
 				<button class="item" onclick={() => act(() => goto(`/album/${song.albumId}`))}>Go to album</button>
 				{#each song.artists as artist (artist.id)}
 					<button class="item" onclick={() => act(() => goto(`/artist/${artist.id}`))}>Go to {artist.name}</button>

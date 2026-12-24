@@ -5,6 +5,7 @@
 	import { install } from '#lib/install.svelte.js';
 	import { isSaved } from '#lib/offline/connection.svelte.js';
 	import { getAlbums } from '#lib/offline/library.js';
+	import RunningParties from '#lib/ui/RunningParties.svelte';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
@@ -55,6 +56,7 @@
 			<button class="quiet" onclick={() => install.dismiss()}>Not now</button>
 		</div>
 	{/if}
+	<RunningParties />
 	{#if total === 0}
 		<div class="feature">
 			<h2>Your music starts here</h2>

@@ -80,6 +80,7 @@
 	<p role="status">{status}</p>
 
 	<nav class="row" aria-label="Library">
+		<a class="button quiet" href="/party">Listen together</a>
 		{#if downloads.supported}<a class="button quiet" href="/downloads">Downloads</a>{/if}
 		{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history">History and undo</a>{/if}
 		{#if app.can('merge')}<a class="button quiet" href="/duplicates">Duplicates</a>{/if}
