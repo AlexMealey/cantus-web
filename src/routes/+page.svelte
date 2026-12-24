@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
+	import { messageOf, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
+	import { install } from '#lib/install.svelte.js';
+	import { isSaved } from '#lib/offline/connection.svelte.js';
+	import { getAlbums } from '#lib/offline/library.js';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
@@ -10,13 +13,14 @@
 	let total = $state<number>();
 	let busy = $state(false);
 	let error = $state('');
+	let fromDevice = false;
 
 	async function load() {
 		busy = true;
 		error = '';
 		try {
-			const query = { offset: releases.length, limit: 60 };
-			const page = await unwrap(app.api.GET('/api/v1/releases', { params: { query } }));
+			const page = await getAlbums(releases.length, 60);
+			fromDevice = isSaved(page);
 			// An album added meanwhile moves the others along.
 			const known = new Set(releases.map((release) => release.id));
 			releases = [...releases, ...page.items.filter((release) => !known.has(release.id))];
@@ -27,7 +31,15 @@
 		busy = false;
 	}
 	onMount(load);
+
+	function online() {
+		if (!fromDevice && !error) return;
+		if (fromDevice) releases = [];
+		void load();
+	}
 </script>
+
+<svelte:window ononline={online} />
 
 <main class="wide glow">
 	<div class="row top">
@@ -36,6 +48,13 @@
 		{#if app.can('upload')}<a class="add" href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
 	</div>
 	<h1>Hi, {name}</h1>
+	{#if install.suggested}
+		<div class="card row install">
+			<span>Install Cantus to open it like any other app.</span>
+			<button onclick={() => install.start()}>Install</button>
+			<button class="quiet" onclick={() => install.dismiss()}>Not now</button>
+		</div>
+	{/if}
 	{#if total === 0}
 		<div class="feature">
 			<h2>Your music starts here</h2>
@@ -116,6 +135,9 @@
 		margin-top: 1rem;
 		background: var(--on-feature);
 		color: var(--text);
+	}
+	.install span {
+		flex: 1 1 14rem;
 	}
 	.albums {
 		margin-top: 2rem;

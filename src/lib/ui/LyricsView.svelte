@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { unwrap } from '#lib/api/client.js';
-	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
 	import { names } from '#lib/format.js';
 	import { lineAt, parseLrc, plainText } from '#lib/lyrics/lrc.js';
 	import { lyrics } from '#lib/lyrics/lyrics.svelte.js';
+	import { getLyrics } from '#lib/offline/library.js';
 	import type { QueueItem } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
 
@@ -12,7 +11,7 @@
 	const id = $derived(song.recordingId);
 	const loaded = fetched(() => {
 		void lyrics.version;
-		return unwrap(app.api.GET('/api/v1/recordings/{id}/lyrics', { params: { path: { id } } }));
+		return getLyrics(id);
 	});
 	const lines = $derived(parseLrc(loaded.data?.text ?? ''));
 	const current = $derived(lines ? lineAt(lines, player.position) : -1);

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { app } from '#lib/app.svelte.js';
+	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
 
 	/** The phone's bar has no room for `wide` ones; Home and Settings link to them. */
@@ -9,6 +10,7 @@
 		{ href: '/', label: 'Home', icon: 'home' },
 		{ href: '/search', label: 'Search', icon: 'search' },
 		{ href: '/playlists', label: 'Playlists', icon: 'playlist' },
+		...(downloads.supported ? [{ href: '/downloads', label: 'Downloads', icon: 'download', wide: true } as const] : []),
 		...(app.can('upload') ? [{ href: '/upload', label: 'Add music', icon: 'add', wide: true } as const] : []),
 		...(app.can('manage_users') ? [{ href: '/people', label: 'People', icon: 'people', wide: true } as const] : []),
 		{ href: '/settings', label: 'Settings', icon: 'settings' }

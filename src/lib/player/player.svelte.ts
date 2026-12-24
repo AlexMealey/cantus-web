@@ -1,5 +1,6 @@
 import { names } from '../format';
 import { media } from '../media.svelte';
+import { downloads } from '../offline/downloads.svelte';
 import { load, save } from '../preferences';
 import type { SavedServer } from '../servers/db';
 import type { QueueItem } from './items';
@@ -115,7 +116,12 @@ class Player {
 	}
 
 	next() {
-		const queue = queues.following(this.queue, this.loop, this.shuffle);
+		let queue = queues.following(this.queue, this.loop, this.shuffle);
+		// Without a connection, only downloaded songs can follow.
+		for (let tries = this.queue.items.length; queue && tries && !navigator.onLine; tries--) {
+			if (downloads.has(queue.items[queue.index].audioId)) break;
+			queue = queues.following(queue, this.loop, this.shuffle);
+		}
 		if (queue) void this.open(queue);
 	}
 
@@ -156,9 +162,10 @@ class Player {
 		this.error = '';
 		this.recovered = false;
 		// Usually ready at once: a delay here could make a locked phone stop playback.
-		if (!media.url('audio', item.audioId)) await media.prepare(this.server).catch(() => {});
+		const saved = downloads.has(item.audioId) ? await downloads.source(item.audioId) : undefined;
+		if (!saved && !media.url('audio', item.audioId)) await media.prepare(this.server).catch(() => {});
 		if (this.current !== item) return;
-		audio.src = media.url('audio', item.audioId);
+		audio.src = saved ?? media.url('audio', item.audioId);
 		if (position) audio.currentTime = position;
 		this.describe(item);
 		await this.start();
@@ -200,6 +207,7 @@ class Player {
 	private preloadNext(audio: HTMLAudioElement) {
 		const next = this.queue.items[this.queue.index + 1];
 		if (!next || this.loop === 'one' || audio.duration - audio.currentTime > 20) return;
+		if (downloads.has(next.audioId)) return void downloads.source(next.audioId);
 		const url = media.url('audio', next.audioId);
 		this.preload ??= new Audio();
 		if (this.preload.src === url) return;
@@ -228,7 +236,7 @@ class Player {
 		}
 		if (this.current !== item) return;
 		this.playing = false;
-		this.error = navigator.onLine ? 'This song could not be played.' : 'You are offline.';
+		this.error = navigator.onLine ? 'This song could not be played.' : 'You are offline, and this song is not downloaded.';
 	}
 
 	private describe(item: QueueItem) {

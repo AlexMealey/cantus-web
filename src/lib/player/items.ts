@@ -11,6 +11,7 @@ export type QueueItem = {
 	coverId?: string | null;
 	/** Seconds */
 	duration: number;
+	audio: Schemas['AudioInfo'];
 	/** Colour of the playlist it is played from */
 	accent?: string | null;
 };
@@ -25,7 +26,8 @@ const item = (song: Song, album: Schemas['SongAlbum']): QueueItem => ({
 	album: album.title,
 	albumId: album.id,
 	coverId: album.cover_id,
-	duration: song.audio.duration_ms / 1000
+	duration: song.audio.duration_ms / 1000,
+	audio: song.audio
 });
 
 export const fromSongs = (songs: Schemas['Song'][]) => songs.map((song) => item(song, song.album));

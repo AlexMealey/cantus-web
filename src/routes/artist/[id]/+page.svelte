@@ -4,15 +4,14 @@
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
 	import { count } from '#lib/format.js';
+	import { getArtist } from '#lib/offline/library.js';
 	import { fromSongs } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
 	import Combine from '#lib/ui/Combine.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
 
-	const details = fetched(() =>
-		unwrap(app.api.GET('/api/v1/artists/{id}', { params: { path: { id: page.params.id! } } }))
-	);
+	const details = fetched(() => getArtist(page.params.id!));
 	const songs = $derived(fromSongs(details.data?.songs ?? []));
 	let combining = $state(false);
 	let dialog = $state<HTMLDialogElement>();

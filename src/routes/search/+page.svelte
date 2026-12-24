@@ -2,9 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
-	import { unwrap } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
+	import { getArtists, search } from '#lib/offline/library.js';
 	import { fromSongs } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
@@ -31,9 +31,9 @@
 
 	const results = fetched(async () => {
 		const q = query;
-		return q ? unwrap(app.api.GET('/api/v1/search', { params: { query: { q } } })) : undefined;
+		return q ? search(q) : undefined;
 	});
-	const artists = fetched(() => unwrap(app.api.GET('/api/v1/artists', { params: { query: { limit: 200 } } })));
+	const artists = fetched(getArtists);
 	const songs = $derived(fromSongs(results.data?.songs ?? []));
 	const nothing = $derived(
 		results.data && !results.data.artists.length && !results.data.releases.length && !results.data.songs.length

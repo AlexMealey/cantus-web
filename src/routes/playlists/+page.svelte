@@ -4,9 +4,10 @@
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
 	import { count } from '#lib/format.js';
+	import { getPlaylists } from '#lib/offline/library.js';
 	import PlaylistCover from '#lib/ui/PlaylistCover.svelte';
 
-	const playlists = fetched(() => unwrap(app.api.GET('/api/v1/playlists')));
+	const playlists = fetched(getPlaylists);
 	let name = $state('');
 	let busy = $state(false);
 	let error = $state('');

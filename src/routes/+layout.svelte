@@ -8,6 +8,9 @@
 	import { player } from '#lib/player/player.svelte.js';
 	import { lyrics } from '#lib/lyrics/lyrics.svelte.js';
 	import LyricsDialog from '#lib/ui/LyricsDialog.svelte';
+	import { install } from '#lib/install.svelte.js';
+	import { connection } from '#lib/offline/connection.svelte.js';
+	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import Nav from '#lib/ui/Nav.svelte';
 	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
@@ -18,6 +21,7 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+	if (typeof window !== 'undefined') install.listen();
 	onMount(() => app.start());
 	theme.follow();
 
@@ -29,7 +33,9 @@
 	$effect(() => {
 		if (!account) return;
 		untrack(prepareMedia);
+		const close = untrack(() => downloads.open(app.server!, app.user!));
 		return () => {
+			close();
 			menu.close();
 			lyrics.close();
 			player.stop();
@@ -50,6 +56,7 @@
 {:else}
 	<Nav />
 	<div class={['page', player.current && 'playing']}>
+		{#if connection.offline}<p class="offline" role="status">Offline. Only <a href="/downloads">downloads</a> can be played.</p>{/if}
 		{#key account}
 			{@render children()}
 		{/key}
@@ -63,6 +70,15 @@
 	/* Room for the navigation, which floats over the page. */
 	.page {
 		padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+	}
+	.offline {
+		width: fit-content;
+		max-width: calc(100% - 2rem);
+		margin: 0.75rem auto 0;
+		padding: 0.4rem 1.1rem;
+		border-radius: var(--radius);
+		background: var(--surface);
+		text-align: center;
 	}
 	.playing {
 		padding-bottom: calc(11rem + env(safe-area-inset-bottom));

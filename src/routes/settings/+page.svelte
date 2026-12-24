@@ -5,6 +5,9 @@
 	import { app } from '#lib/app.svelte.js';
 	import { signOut } from '#lib/auth/session.js';
 	import { LIME, theme, type AccentSource } from '#lib/theme/theme.svelte.js';
+	import { install } from '#lib/install.svelte.js';
+	import { downloads } from '#lib/offline/downloads.svelte.js';
+	import DownloadSettings from '#lib/ui/DownloadSettings.svelte';
 	import Password from '#lib/ui/Password.svelte';
 
 	let devices = $state.raw<Schemas['Device'][]>([]);
@@ -12,6 +15,7 @@
 	let next = $state('');
 	let busy = $state(false);
 	let error = $state('');
+	let leaving = $state<HTMLDialogElement>();
 	let status = $state('');
 	/** Nothing until it is loaded */
 	let contact = $state<string>();
@@ -57,8 +61,11 @@
 			await load();
 		});
 
+	/** Whoever uses this device next should not find someone else's music. */
 	const leave = () =>
 		run(async () => {
+			leaving?.close();
+			await downloads.clear();
 			await signOut(app.server!);
 			await goto('/');
 		});
@@ -73,6 +80,7 @@
 	<p role="status">{status}</p>
 
 	<nav class="row" aria-label="Library">
+		{#if downloads.supported}<a class="button quiet" href="/downloads">Downloads</a>{/if}
 		{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history">History and undo</a>{/if}
 		{#if app.can('merge')}<a class="button quiet" href="/duplicates">Duplicates</a>{/if}
 	</nav>
@@ -98,6 +106,21 @@
 			<small id="colour-hint">Also used when a cover or playlist has no colour. Dark colours are lightened so that text stays readable.</small>
 		</div>
 	</section>
+
+	{#if install.possible}
+		<section>
+			<h2>App</h2>
+			<p>Install Cantus to open it like any other app, with its own window and icon.</p>
+			<button onclick={() => install.start()}>Install</button>
+		</section>
+	{/if}
+
+	{#if downloads.supported}
+		<section>
+			<h2>Downloads</h2>
+			<DownloadSettings />
+		</section>
+	{/if}
 
 	{#if app.user?.role === 'admin'}
 		<section>
@@ -128,7 +151,7 @@
 				</li>
 			{/each}
 		</ul>
-		<button class="quiet" disabled={busy} onclick={leave}>Sign out of this device</button>
+		<button class="quiet" disabled={busy} onclick={() => (downloads.collections.length ? leaving?.showModal() : leave())}>Sign out of this device</button>
 	</section>
 
 	<section>
@@ -140,6 +163,14 @@
 			<button disabled={busy}>Change password</button>
 		</form>
 	</section>
+	<dialog bind:this={leaving} aria-labelledby="leave-title">
+		<h2 id="leave-title">Sign out and remove downloads?</h2>
+		<p>Your downloads are deleted from this device. The library on the server stays as it is.</p>
+		<div class="row">
+			<button class="danger" disabled={busy} onclick={leave}>Sign out</button>
+			<button class="quiet" onclick={() => leaving?.close()}>Stay signed in</button>
+		</div>
+	</dialog>
 </main>
 
 <style>

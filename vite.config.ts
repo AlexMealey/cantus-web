@@ -17,7 +17,7 @@ export default defineConfig({
 					// Svelte and app.html use style attributes.
 					'style-src': ['self', 'unsafe-inline'],
 					// People choose their own server. Plain http is only accepted for this computer.
-					'connect-src': ['self', 'https:', 'http://localhost:*', 'http://127.0.0.1:*'],
+					'connect-src': ['self', 'blob:', 'https:', 'http://localhost:*', 'http://127.0.0.1:*'],
 					'img-src': ['self', 'https:', 'blob:', 'data:', 'http://localhost:*', 'http://127.0.0.1:*'],
 					'media-src': ['self', 'https:', 'blob:', 'http://localhost:*', 'http://127.0.0.1:*'],
 					'object-src': ['none'],

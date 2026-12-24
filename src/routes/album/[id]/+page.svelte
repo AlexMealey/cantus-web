@@ -5,16 +5,16 @@
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
 	import { count, kinds, length, names, quality } from '#lib/format.js';
+	import { getAlbum } from '#lib/offline/library.js';
 	import { fromAlbum } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import Combine from '#lib/ui/Combine.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
+	import DownloadButton from '#lib/ui/DownloadButton.svelte';
 	import { menu } from '#lib/ui/menu.svelte.js';
 	import SongRow from '#lib/ui/SongRow.svelte';
 
-	const details = fetched(() =>
-		unwrap(app.api.GET('/api/v1/releases/{id}', { params: { path: { id: page.params.id! } } }))
-	);
+	const details = fetched(() => getAlbum(page.params.id!));
 	const album = $derived(details.data);
 	const release = $derived(album?.release);
 	let error = $state('');
@@ -59,6 +59,7 @@
 				<div class="row">
 					<button onclick={() => player.play(app.server!, songs)}>Play</button>
 					<button class="quiet" onclick={() => menu.open(release.title, songs)}>More</button>
+					<DownloadButton content={{ kind: 'album', details: album }} />
 					{#if app.canEdit(release.added_by)}<a class="button quiet" href="/album/{release.id}/edit">Edit</a>{/if}
 					{#if app.can('merge')}<button class="quiet" onclick={() => (combining = true)}>Combine</button>{/if}
 					{#if mayDelete}<button class="quiet" onclick={() => dialog?.showModal()}>Delete</button>{/if}

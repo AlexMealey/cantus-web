@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { clock, names } from '#lib/format.js';
 	import type { QueueItem } from '#lib/player/items.js';
+	import { connection } from '#lib/offline/connection.svelte.js';
+	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
@@ -20,9 +22,10 @@
 	};
 	let { item, onplay, number, albumArtists, detail, current, actions }: Props = $props();
 	const playing = $derived(current ?? player.current?.recordingId === item.recordingId);
+	const saved = $derived(downloads.has(item.audioId));
 </script>
 
-<div class={['row-song', playing && 'current']}>
+<div class={['row-song', playing && 'current', connection.offline && !saved && 'missing']}>
 	<button class="play" aria-current={playing ? 'true' : undefined} onclick={onplay}>
 		{#if number === undefined}
 			<span class="art"><Cover id={item.coverId} /></span>
@@ -33,6 +36,7 @@
 			<span class="title">{item.title}</span>
 			{#if names(item.artists) !== albumArtists}<small>{names(item.artists)}</small>{/if}
 		</span>
+		{#if saved}<span class="saved"><Icon name="download" /><span class="visually-hidden">Downloaded</span></span>{/if}
 		{#if detail}<small class="detail">{detail}</small>{/if}
 		<span class="muted number">{clock(item.duration)}</span>
 	</button>
@@ -89,6 +93,15 @@
 		min-width: 1.75rem;
 		text-align: right;
 		font-variant-numeric: tabular-nums;
+	}
+	.saved {
+		display: grid;
+		flex-shrink: 0;
+		color: var(--accent);
+		scale: 0.75;
+	}
+	.missing .play {
+		opacity: 0.5;
 	}
 	.more {
 		color: var(--muted);

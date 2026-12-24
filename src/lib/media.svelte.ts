@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { unwrap, type Schemas } from './api/client';
 import { authorizedApi } from './auth/session';
 import type { SavedServer } from './servers/db';
@@ -6,6 +7,8 @@ import type { SavedServer } from './servers/db';
 class Media {
 	private current = $state.raw<{ server: SavedServer; token: Schemas['MediaToken'] }>();
 	private loading?: Promise<void>;
+	/** Addresses of covers that are stored on this device */
+	readonly pictures = new SvelteMap<string, string>();
 
 	/** Makes sure that a token exists which lasts at least another hour. */
 	async prepare(server: SavedServer, force = false) {
@@ -17,8 +20,10 @@ class Media {
 		await this.loading;
 	}
 
-	/** Empty until `prepare` has finished. */
+	/** Empty until `prepare` has finished, except for downloaded covers. */
 	url(kind: 'audio' | 'images', id: string): string {
+		const picture = kind === 'images' && this.pictures.get(id);
+		if (picture) return picture;
 		if (!this.current) return '';
 		const { server, token } = this.current;
 		return `${server.origin}/api/v1/media/${kind}/${id}?token=${encodeURIComponent(token.token)}`;

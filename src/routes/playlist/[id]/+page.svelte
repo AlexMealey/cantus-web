@@ -5,16 +5,18 @@
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
 	import { count, length } from '#lib/format.js';
+	import { getPlaylist } from '#lib/offline/library.js';
 	import { fromSongs } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { moved } from '#lib/player/queue.js';
 	import { LIME } from '#lib/theme/theme.svelte.js';
 	import { menu } from '#lib/ui/menu.svelte.js';
+	import DownloadButton from '#lib/ui/DownloadButton.svelte';
 	import PlaylistCover from '#lib/ui/PlaylistCover.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
 
 	const path = $derived({ id: page.params.id! });
-	const details = fetched(() => unwrap(app.api.GET('/api/v1/playlists/{id}', { params: { path } })));
+	const details = fetched(() => getPlaylist(path.id));
 	const playlist = $derived(details.data?.playlist);
 	const owner = $derived(playlist?.access === 'owner');
 	const songs = $derived(fromSongs(details.data?.songs ?? []).map((song) => ({ ...song, accent: playlist?.accent })));
@@ -130,6 +132,7 @@
 					{#if songs.length}
 						<button onclick={() => player.play(app.server!, songs)}>Play</button>
 						<button class="quiet" onclick={() => menu.open(playlist.name, songs)}>More</button>
+						<DownloadButton content={{ kind: 'playlist', details: details.data! }} />
 					{/if}
 					{#if owner}
 						<button class="quiet" onclick={share}>Share</button>

@@ -4,6 +4,7 @@
 	import { app } from '#lib/app.svelte.js';
 	import type { QueueItem } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
+	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import { menu } from './menu.svelte.js';
 
 	let dialog = $state<HTMLDialogElement>();
@@ -31,6 +32,16 @@
 	function enqueue(where: 'next' | 'end') {
 		player.enqueue(app.server!, menu.items, where);
 		menu.say(where === 'next' ? 'Playing next' : 'Added to the queue');
+	}
+
+	const saved = $derived(song && downloads.find('song', song.recordingId));
+
+	function download({ recordingId, title, artists, audio, album, albumId, coverId }: QueueItem) {
+		const details = { recording_id: recordingId, title, artists, audio, album: { id: albumId, title: album, cover_id: coverId } };
+		void downloads.add({ kind: 'song', details }).then(
+			() => menu.say(`Downloading ${title}`),
+			(e) => menu.say(messageOf(e))
+		);
 	}
 
 	/** Plays it unless it is playing already, because that is where lyrics are. */
@@ -92,6 +103,11 @@
 			<button class="item" onclick={() => act(() => enqueue('end'))}>Add to queue</button>
 			<button class="item" onclick={choose}>Add to playlist…</button>
 			{#if song}
+				{#if saved}
+					<button class="item" onclick={() => act(() => downloads.remove(saved))}>Remove download</button>
+				{:else if downloads.supported && app.can('download_offline') && !downloads.has(song.audioId)}
+					<button class="item" onclick={() => act(() => download(song))}>Download</button>
+				{/if}
 				<button class="item" onclick={() => act(() => showLyrics(song))}>Lyrics</button>
 				<button class="item" onclick={() => act(() => goto(`/album/${song.albumId}`))}>Go to album</button>
 				{#each song.artists as artist (artist.id)}

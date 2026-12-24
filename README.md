@@ -25,6 +25,16 @@ The albums, artists and covers shown are made up.
 The account and library tests need a built cantus-server in the neighbouring folder, or its path in `CANTUS_SERVER_BIN`.
 They are skipped without one, which is currently the case in CI.
 
+## Downloads
+
+Downloaded songs live in the browser's private file system, one folder per account; what was downloaded is in IndexedDB.
+The player opens those files directly, and `src/lib/offline/library.ts` answers the screens' questions when the server is
+out of reach. Smaller copies are made on the device from FLAC with WebCodecs and
+[Mediabunny](https://mediabunny.dev). Downloading only continues while the app is open.
+
+The `download_offline` permission hides downloading in this app. The server cannot tell a download from listening, so it
+is not protection against someone determined to keep a file.
+
 ## Hosting
 
 Upload `build/` to any static host that answers unknown paths with `index.html`, or let cantus-server serve it.

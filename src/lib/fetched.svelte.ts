@@ -1,4 +1,5 @@
 import { messageOf } from './api/client';
+import { isSaved } from './offline/connection.svelte';
 
 /** Loads data for a screen, again whenever something that `get` reads at once changes. */
 export function fetched<T>(get: () => Promise<T>) {
@@ -22,6 +23,13 @@ export function fetched<T>(get: () => Promise<T>) {
 		error = '';
 		void reload();
 		return () => void latest++;
+	});
+
+	// Coming back online replaces what was missing or came from downloads.
+	$effect(() => {
+		const online = () => void ((error || isSaved(data)) && reload());
+		addEventListener('online', online);
+		return () => removeEventListener('online', online);
 	});
 
 	return {
