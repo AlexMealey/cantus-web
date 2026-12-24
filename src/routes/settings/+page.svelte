@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
+	import { size } from '#lib/format.js';
 	import { signOut } from '#lib/auth/session.js';
 	import { LIME, theme, type AccentSource } from '#lib/theme/theme.svelte.js';
 	import { install } from '#lib/install.svelte.js';
@@ -19,12 +20,16 @@
 	let status = $state('');
 	/** Nothing until it is loaded */
 	let contact = $state<string>();
+	let backup = $state.raw<Schemas['BackupStatus']>();
 
 	const load = async () => (devices = await unwrap(app.api.GET('/api/v1/me/devices')));
 	onMount(() =>
 		run(async () => {
 			await load();
-			if (app.user?.role === 'admin') contact = (await unwrap(app.api.GET('/api/v1/settings/lookup'))).contact ?? '';
+			if (app.user?.role === 'admin') {
+				contact = (await unwrap(app.api.GET('/api/v1/settings/lookup'))).contact ?? '';
+				backup = await unwrap(app.api.GET('/api/v1/settings/backup'));
+			}
 		})
 	);
 
@@ -135,6 +140,20 @@
 				<button disabled={busy}>Save address</button>
 			</form>
 		</section>
+		{#if backup}
+			<section>
+				<h2>Backups</h2>
+				{#if backup.last}
+					<p class={{ error: backup.overdue }}>
+						{backup.overdue ? 'Nightly backups have stopped. The server’s log says why. The last one is from' : 'The database was last backed up on'}
+						{date(backup.last.created_at)} ({size(backup.last.size)}).
+					</p>
+				{:else}
+					<p>The server backs up its database every night. The first backup is still to come.</p>
+				{/if}
+				<p class="muted">These copies are on the server’s own disk. Copy them and the music to another place regularly.</p>
+			</section>
+		{/if}
 	{/if}
 
 	<section>

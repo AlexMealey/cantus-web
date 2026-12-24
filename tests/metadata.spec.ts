@@ -52,6 +52,7 @@ test('fills in an album from MusicBrainz, follows its lyrics and undoes an edit'
 	const page = await newPage(browser);
 	await setUp(page);
 	await open(page, 'Settings');
+	await expect(page.getByText('The first backup is still to come.')).toBeVisible();
 	await page.getByLabel('Contact address').fill('nobody');
 	await page.getByRole('button', { name: 'Save address' }).click();
 	await expect(page.getByText('Enter an email address or a web address.')).toBeVisible();

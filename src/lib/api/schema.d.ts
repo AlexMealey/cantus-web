@@ -850,6 +850,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** See when the database was last backed up */
+        get: operations["getBackupStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/lookup": {
         parameters: {
             query?: never;
@@ -1070,6 +1087,11 @@ export interface components {
              */
             size: number;
         };
+        BackupStatus: {
+            last?: components["schemas"]["LastBackup"] | null;
+            /** @description The last one is older than it should be; the server's log says why. */
+            overdue: boolean;
+        };
         Change: {
             /**
              * Format: int64
@@ -1241,6 +1263,18 @@ export interface components {
             id: string;
             note: string;
             role: components["schemas"]["Role"];
+        };
+        LastBackup: {
+            /**
+             * Format: int64
+             * @description Unix time in seconds
+             */
+            created_at: number;
+            /**
+             * Format: int64
+             * @description Bytes
+             */
+            size: number;
         };
         LinkInfo: {
             /** @enum {string} */
@@ -3403,6 +3437,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServerInfo"];
+                };
+            };
+        };
+    };
+    getBackupStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The last nightly backup */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description Only for administrators */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };
