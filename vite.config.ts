@@ -25,7 +25,8 @@ export default defineConfig({
 					'form-action': ['self']
 				}
 			},
-			// A single-page app: every address is answered with index.html.
+			// A single-page app: every address is answered with index.html, so its paths must not depend on the address.
+			paths: { relative: false },
 			adapter: adapter({ fallback: 'index.html' })
 		})
 	],

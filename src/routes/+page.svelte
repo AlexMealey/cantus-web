@@ -2,8 +2,8 @@
 	import { onMount } from 'svelte';
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
-	import { names } from '#lib/format.js';
-	import Cover from '#lib/ui/Cover.svelte';
+	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	const name = $derived(app.user?.username ?? '');
 	let releases = $state.raw<Schemas['Release'][]>([]);
@@ -32,7 +32,8 @@
 <main class="wide glow">
 	<div class="row top">
 		<span class="avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-		<span>{app.server?.name}</span>
+		<span class="server">{app.server?.name}</span>
+		{#if app.can('upload')}<a class="add" href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
 	</div>
 	<h1>Hi, {name}</h1>
 	{#if total === 0}
@@ -52,17 +53,7 @@
 	{/if}
 	{#if releases.length}
 		<h2 class="albums">Albums</h2>
-		<ul>
-			{#each releases as release (release.id)}
-				<li>
-					<a href="/album/{release.id}">
-						<Cover id={release.cover_id} />
-						<strong>{release.title}</strong>
-						<small>{names(release.artists)}</small>
-					</a>
-				</li>
-			{/each}
-		</ul>
+		<AlbumGrid {releases} />
 	{/if}
 	{#if total && releases.length < total}
 		<button class="quiet" disabled={busy} onclick={load}>Show more</button>
@@ -86,15 +77,28 @@
 		background: var(--surface);
 		font-size: 1.35rem;
 	}
+	.add {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 48px;
+		height: 48px;
+		margin-left: auto;
+		border-radius: 50%;
+		background: var(--surface);
+		color: var(--text);
+	}
 	/* The server name sits over the brightest light. */
-	.top span:last-child {
+	.server {
 		padding: 0.4rem 0.9rem;
 		border-radius: 20px;
 		background: #08080db3;
 	}
 	@media (width >= 800px) {
-		.top span:last-child {
-			display: none; /* The sidebar shows it. */
+		/* The sidebar has these. */
+		.server,
+		.add {
+			display: none;
 		}
 	}
 	.feature {
@@ -115,24 +119,5 @@
 	}
 	.albums {
 		margin-top: 2rem;
-	}
-	ul {
-		list-style: none;
-		margin: 0 0 1.5rem;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-		gap: 1.5rem 1rem;
-	}
-	li a {
-		display: grid;
-		gap: 0.1rem;
-		border-radius: 20px;
-		color: inherit;
-		text-decoration: none;
-	}
-	strong {
-		margin-top: 0.5rem;
-		font-weight: 500;
 	}
 </style>

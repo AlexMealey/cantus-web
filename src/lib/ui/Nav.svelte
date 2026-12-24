@@ -3,19 +3,22 @@
 	import { app } from '#lib/app.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
 
-	type Link = { href: string; label: string; icon: IconName };
+	/** The phone's bar has no room for `wide` ones; Home and Settings link to them. */
+	type Link = { href: string; label: string; icon: IconName; wide?: boolean };
 	const links = $derived<Link[]>([
 		{ href: '/', label: 'Home', icon: 'home' },
-		...(app.can('upload') ? [{ href: '/upload', label: 'Add music', icon: 'add' } as const] : []),
-		...(app.can('manage_users') ? [{ href: '/people', label: 'People', icon: 'people' } as const] : []),
+		{ href: '/search', label: 'Search', icon: 'search' },
+		{ href: '/playlists', label: 'Playlists', icon: 'playlist' },
+		...(app.can('upload') ? [{ href: '/upload', label: 'Add music', icon: 'add', wide: true } as const] : []),
+		...(app.can('manage_users') ? [{ href: '/people', label: 'People', icon: 'people', wide: true } as const] : []),
 		{ href: '/settings', label: 'Settings', icon: 'settings' }
 	]);
 </script>
 
 <nav aria-label="Main">
 	<strong>{app.server?.name}</strong>
-	{#each links as { href, label, icon } (href)}
-		<a {href} aria-current={page.url.pathname === href ? 'page' : undefined}>
+	{#each links as { href, label, icon, wide } (href)}
+		<a {href} class={{ wide }} aria-current={page.url.pathname === href ? 'page' : undefined}>
 			<Icon name={icon} />
 			{label}
 		</a>
@@ -57,7 +60,8 @@
 			width: min(22rem, 100% - 2rem);
 			border-radius: var(--pill);
 		}
-		strong {
+		strong,
+		.wide {
 			display: none;
 		}
 		a {

@@ -10,4 +10,13 @@ export function clock(seconds: number): string {
 	return hours ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`;
 }
 
+export const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`;
+
+/** For whole albums and playlists, where seconds do not matter. */
+export function length(seconds: number): string {
+	const minutes = Math.round(seconds / 60);
+	if (minutes < 60) return `${Math.max(1, minutes)} min`;
+	return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
 export const kinds = { album: 'Album', ep: 'EP', single: 'Single', compilation: 'Compilation' } as const;

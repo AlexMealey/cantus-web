@@ -1,54 +1,131 @@
+import { names } from '../format';
 import { media } from '../media.svelte';
+import { load, save } from '../preferences';
 import type { SavedServer } from '../servers/db';
+import type { QueueItem } from './items';
+import * as queues from './queue';
+import type { Loop, Queue } from './queue';
 
-export type QueueItem = {
-	/** Place on an album */
-	id: string;
-	audioId: string;
-	title: string;
-	artists: string;
-	album: string;
-	albumId: string;
-	coverId?: string | null;
-	duration: number;
-};
+/** What a device remembers between visits. */
+type Preferences = { shuffle: boolean; loop: Loop; volume: number; muted: boolean };
+const PREFERENCES = 'cantus.player';
+const loops: Loop[] = ['off', 'all', 'one'];
 
 class Player {
-	queue = $state.raw<QueueItem[]>([]);
-	index = $state(0);
+	queue = $state.raw<Queue<QueueItem>>(queues.emptyQueue());
 	playing = $state(false);
 	position = $state(0);
 	error = $state('');
+	private preferences = $state.raw(load<Preferences>(PREFERENCES, { shuffle: false, loop: 'off', volume: 1, muted: false }));
 	private server?: SavedServer;
 	private audio?: HTMLAudioElement;
 	private preload?: HTMLAudioElement;
 	private recovered = false;
 
 	get current(): QueueItem | undefined {
-		return this.queue[this.index];
+		return this.queue.items[this.queue.index];
 	}
 
-	async play(server: SavedServer, queue: QueueItem[], index = 0) {
+	get shuffle() {
+		return this.preferences.shuffle;
+	}
+
+	get loop() {
+		return this.preferences.loop;
+	}
+
+	get volume() {
+		return this.preferences.volume;
+	}
+
+	get muted() {
+		return this.preferences.muted;
+	}
+
+	get hasNext() {
+		return this.loop !== 'off' || this.queue.index + 1 < this.queue.items.length;
+	}
+
+	/** Without an index it starts at the beginning, or anywhere when shuffling. */
+	async play(server: SavedServer, items: QueueItem[], index?: number) {
+		if (!items.length) return;
 		this.server = server;
-		this.queue = queue;
-		await this.open(index);
+		// Copies, because the same song can be queued twice.
+		await this.open(queues.startQueue(items.map((item) => ({ ...item })), index, this.shuffle));
+	}
+
+	/** Adds songs after the current one, or at the end. Starts playing if nothing was queued. */
+	enqueue(server: SavedServer, items: QueueItem[], where: 'next' | 'end') {
+		if (!this.current) return void this.play(server, items, 0);
+		this.queue = queues.insert(this.queue, items.map((item) => ({ ...item })), where);
+	}
+
+	jump(index: number) {
+		void this.open({ ...this.queue, index });
+	}
+
+	move(from: number, to: number) {
+		this.queue = queues.moveInQueue(this.queue, from, to, this.shuffle);
+	}
+
+	/** Takes songs off the queue. Stops if the current one is among them. */
+	remove(unwanted: (item: QueueItem) => boolean) {
+		if (this.current && unwanted(this.current)) this.stop();
+		else this.queue = queues.discard(this.queue, unwanted);
+	}
+
+	toggleShuffle() {
+		this.prefer({ shuffle: !this.shuffle });
+		this.queue = queues.reorder(this.queue, this.shuffle);
+	}
+
+	/** Off, all songs, this song, and round again. */
+	cycleLoop() {
+		this.prefer({ loop: loops[(loops.indexOf(this.loop) + 1) % loops.length] });
+	}
+
+	setVolume(volume: number) {
+		this.prefer({ volume, muted: false });
+	}
+
+	toggleMuted() {
+		// Unmuting at zero would change nothing anyone can hear.
+		this.prefer(this.muted || this.volume > 0 ? { muted: !this.muted } : { volume: 0.5, muted: false });
+	}
+
+	private prefer(change: Partial<Preferences>) {
+		this.preferences = { ...this.preferences, ...change };
+		save(PREFERENCES, this.preferences);
+		this.applyPreferences();
+	}
+
+	private applyPreferences() {
+		if (!this.audio) return;
+		// The browser repeats one song without a gap, also on a locked phone.
+		this.audio.loop = this.loop === 'one';
+		this.audio.muted = this.muted;
+		this.audio.volume = this.volume ** 2; // Closer to how loudness is heard.
 	}
 
 	toggle() {
 		if (!this.audio) return;
 		if (this.playing) this.audio.pause();
-		else if (this.error) void this.open(this.index, this.position);
+		else if (this.error) void this.open(this.queue, this.position);
 		else void this.start();
 	}
 
 	next() {
-		if (this.index + 1 < this.queue.length) void this.open(this.index + 1);
+		const queue = queues.following(this.queue, this.loop, this.shuffle);
+		if (queue) void this.open(queue);
 	}
 
 	/** Goes back to the start of the song first, like most players. */
 	previous() {
-		if (this.position > 3 || this.index === 0) this.seek(0);
-		else void this.open(this.index - 1);
+		const { items, index } = this.queue;
+		if (this.position > 3) this.seek(0);
+		else if (index > 0) this.jump(index - 1);
+		else if (this.loop !== 'off') this.jump(items.length - 1);
+		else this.seek(0);
 	}
 
 	seek(seconds: number) {
@@ -58,8 +135,8 @@ class Player {
 	}
 
 	stop() {
-		this.queue = [];
-		this.index = this.position = 0;
+		this.queue = queues.emptyQueue();
+		this.position = 0;
 		this.playing = false;
 		this.error = '';
 		this.server = undefined;
@@ -70,11 +147,11 @@ class Player {
 		if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
 	}
 
-	private async open(index: number, position = 0) {
-		const item = this.queue[index];
+	private async open(queue: Queue<QueueItem>, position = 0) {
+		const item = queue.items[queue.index];
 		if (!item || !this.server) return;
-		const audio = (this.audio ??= this.createAudio());
-		this.index = index;
+		const audio = this.audio ?? this.createAudio();
+		this.queue = queue;
 		this.position = position;
 		this.error = '';
 		this.recovered = false;
@@ -98,12 +175,11 @@ class Player {
 	}
 
 	private createAudio() {
-		const audio = new Audio();
+		const audio = (this.audio = new Audio());
+		this.applyPreferences();
 		audio.addEventListener('play', () => (this.playing = true));
 		audio.addEventListener('pause', () => (this.playing = false));
-		audio.addEventListener('ended', () => {
-			this.next();
-		});
+		audio.addEventListener('ended', () => this.next());
 		audio.addEventListener('timeupdate', () => {
 			if (!audio.seeking && !this.error) this.position = audio.currentTime;
 			this.preloadNext(audio);
@@ -122,8 +198,8 @@ class Player {
 
 	/** Loads the next song into the browser's cache shortly before it is needed. */
 	private preloadNext(audio: HTMLAudioElement) {
-		const next = this.queue[this.index + 1];
-		if (!next || audio.duration - audio.currentTime > 20) return;
+		const next = this.queue.items[this.queue.index + 1];
+		if (!next || this.loop === 'one' || audio.duration - audio.currentTime > 20) return;
 		const url = media.url('audio', next.audioId);
 		this.preload ??= new Audio();
 		if (this.preload.src === url) return;
@@ -160,7 +236,7 @@ class Player {
 		const cover = item.coverId && media.url('images', item.coverId);
 		navigator.mediaSession.metadata = new MediaMetadata({
 			title: item.title,
-			artist: item.artists,
+			artist: names(item.artists),
 			album: item.album,
 			artwork: cover ? [{ src: cover }] : []
 		});

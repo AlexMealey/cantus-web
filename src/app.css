@@ -108,3 +108,13 @@ button.danger { background: var(--danger); color: #2a0b0b; }
 dialog { max-width: min(26rem, 100% - 2rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 1.5rem; }
 dialog::backdrop { background: #000000a6; }
 dialog .quiet { background: var(--raised); }
+/* Covers with a title below them. */
+.grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1.5rem 1rem; margin: 0 0 2rem; padding: 0; }
+.grid a { display: grid; gap: 0.1rem; border-radius: 20px; color: inherit; text-decoration: none; }
+.grid strong { margin-top: 0.5rem; font-weight: 500; }
+/* Top of an album or playlist page. */
+.head { display: flex; flex-wrap: wrap; align-items: end; gap: 1.5rem; margin-bottom: 1.5rem; }
+.head > :last-child { flex: 1 1 18rem; min-width: 0; }
+.head p, .head h1 { margin: 0 0 0.5rem; }
+.head .art { width: min(14rem, 60vw); }
+.slider { display: block; min-height: 24px; height: 24px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); }

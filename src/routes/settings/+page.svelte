@@ -4,6 +4,7 @@
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { signOut } from '#lib/auth/session.js';
+	import { LIME, theme, type AccentSource } from '#lib/theme/theme.svelte.js';
 	import Password from '#lib/ui/Password.svelte';
 
 	let devices = $state.raw<Schemas['Device'][]>([]);
@@ -56,6 +57,28 @@
 	<p class="error" role="alert">{error}</p>
 	<p role="status">{status}</p>
 
+	{#if app.can('manage_users')}<p class="people"><a class="button quiet" href="/people">Manage people</a></p>{/if}
+
+	<section>
+		<h2>Look</h2>
+		<div class="field">
+			<label for="source">Accent colour comes from</label>
+			<select id="source" bind:value={() => theme.source, (source: AccentSource) => theme.set({ source })}>
+				<option value="colour">My colour</option>
+				<option value="artwork">The cover of the current song</option>
+				<option value="playlist">The current playlist</option>
+			</select>
+		</div>
+		<div class="field">
+			<label for="colour">My colour</label>
+			<div class="row">
+				<input id="colour" type="color" aria-describedby="colour-hint" bind:value={() => theme.colour, (colour) => theme.set({ colour })} />
+				{#if theme.colour !== LIME}<button class="quiet" onclick={() => theme.set({ colour: LIME })}>Back to lime</button>{/if}
+			</div>
+			<small id="colour-hint">Also used when a cover or playlist has no colour. Dark colours are lightened so that text stays readable.</small>
+		</div>
+	</section>
+
 	<section>
 		<h2>Devices</h2>
 		<ul class="list">
@@ -84,3 +107,19 @@
 		</form>
 	</section>
 </main>
+
+<style>
+	.field {
+		max-width: 26rem;
+		margin-bottom: 1.25rem;
+	}
+	[type='color'] {
+		width: 5rem;
+		padding: 0.35rem;
+	}
+	@media (width >= 800px) {
+		.people {
+			display: none; /* The sidebar links to it. */
+		}
+	}
+</style>

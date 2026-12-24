@@ -9,11 +9,15 @@
 	import Nav from '#lib/ui/Nav.svelte';
 	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
+	import { theme } from '#lib/theme/theme.svelte.js';
+	import { menu } from '#lib/ui/menu.svelte.js';
+	import SongMenu from '#lib/ui/SongMenu.svelte';
 	import { uploads } from '#lib/upload/uploads.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	onMount(() => app.start());
+	theme.follow();
 
 	// Music and uploads belong to one account on one server.
 	const account = $derived(app.server && app.user ? `${app.server.id} ${app.user.id}` : '');
@@ -24,6 +28,7 @@
 		if (!account) return;
 		untrack(prepareMedia);
 		return () => {
+			menu.close();
 			player.stop();
 			uploads.reset();
 			media.reset();
@@ -46,7 +51,8 @@
 			{@render children()}
 		{/key}
 	</div>
-	<PlayerBar />
+	{#if page.route.id !== '/playing'}<PlayerBar />{/if}
+	<SongMenu />
 {/if}
 
 <style>

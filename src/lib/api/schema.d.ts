@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/artists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List artists by name */
+        get: operations["listArtists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an artist with albums and songs */
+        get: operations["getArtist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -286,6 +320,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List people to share with */
+        get: operations["listPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List your playlists and those shared with you */
+        get: operations["listPlaylists"];
+        put?: never;
+        /** Create an empty playlist */
+        post: operations["createPlaylist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a playlist with its songs */
+        get: operations["getPlaylist"];
+        put?: never;
+        post?: never;
+        /** Delete a playlist */
+        delete: operations["deletePlaylist"];
+        options?: never;
+        head?: never;
+        /** Change a playlist's name, description or colour */
+        patch: operations["updatePlaylist"];
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}/shares/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Share a playlist with someone, or change what they may do */
+        put: operations["sharePlaylist"];
+        post?: never;
+        /** Stop sharing with someone, or leave a playlist shared with you */
+        delete: operations["unsharePlaylist"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}/songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add songs to the end of a playlist
+         * @description Songs that are already on it, or no longer exist, are skipped.
+         */
+        post: operations["addPlaylistSongs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}/songs/{recording_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a song from a playlist */
+        delete: operations["removePlaylistSong"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{id}/songs/{recording_id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move a song within a playlist
+         * @description Naming a neighbour instead of a number keeps this correct while others edit.
+         */
+        put: operations["movePlaylistSong"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/releases": {
         parameters: {
             query?: never;
@@ -317,9 +480,30 @@ export interface paths {
         post?: never;
         /**
          * Delete an album
-         * @description Songs that are also on another album stay. The rest are deleted for good.
+         * @description Songs that are also on another album stay. The rest are deleted for good,
+         *     also from playlists.
          */
         delete: operations["deleteRelease"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search artists, albums and songs
+         * @description Returns the best 20 artists, 20 albums and 50 songs.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -462,6 +646,12 @@ export interface components {
             /** @description Required for invites, ignored for resets. */
             username?: string | null;
         };
+        /**
+         * @description What the signed-in person may do. Editors change songs; only the owner
+         *     changes details and sharing.
+         * @enum {string}
+         */
+        Access: "view" | "edit" | "owner";
         Account: {
             /**
              * Format: int64
@@ -477,6 +667,38 @@ export interface components {
             permissions: components["schemas"]["Permission"][];
             role: components["schemas"]["Role"];
             username: string;
+        };
+        AddSongs: {
+            recording_ids: string[];
+        };
+        AddedSongs: {
+            /** @description How many were new to the playlist */
+            added: number;
+        };
+        Artist: {
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Albums credited to this artist
+             */
+            release_count: number;
+            /** Format: int64 */
+            song_count: number;
+        };
+        ArtistDetails: {
+            /** @description Other people's albums with songs of this artist */
+            appears_on: components["schemas"]["Release"][];
+            artist: components["schemas"]["Artist"];
+            /** @description Newest first */
+            releases: components["schemas"]["Release"][];
+            /** @description At most 500 */
+            songs: components["schemas"]["Song"][];
+        };
+        ArtistPage: {
+            items: components["schemas"]["Artist"][];
+            /** Format: int64 */
+            total: number;
         };
         ArtistRef: {
             id: string;
@@ -593,6 +815,10 @@ export interface components {
             expires_at: number;
             token: string;
         };
+        MoveSong: {
+            /** @description The song it should follow; `null` moves it to the start */
+            after?: string | null;
+        };
         NewImage: {
             id: string;
         };
@@ -606,6 +832,9 @@ export interface components {
             id: string;
             token: string;
         };
+        NewPlaylist: {
+            name: string;
+        };
         NewRelease: {
             /** @description Names in order; matching artists are reused */
             artists: string[];
@@ -615,6 +844,9 @@ export interface components {
             tracks: components["schemas"]["NewTrack"][];
             /** Format: int64 */
             year?: number | null;
+        };
+        NewShare: {
+            can_edit: boolean;
         };
         NewTrack: {
             artists: string[];
@@ -628,6 +860,35 @@ export interface components {
         };
         /** @enum {string} */
         Permission: "upload" | "edit_any" | "delete_any" | "merge" | "download_offline" | "create_party" | "manage_users";
+        Person: {
+            id: string;
+            username: string;
+        };
+        Playlist: {
+            /** @description `#rrggbb` */
+            accent?: string | null;
+            access: components["schemas"]["Access"];
+            /** @description Up to four different covers of its songs */
+            cover_ids: string[];
+            /** Format: int64 */
+            created_at: number;
+            description: string;
+            /** Format: int64 */
+            duration_ms: number;
+            id: string;
+            name: string;
+            owner: components["schemas"]["Person"];
+            shares: components["schemas"]["Share"][];
+            /** Format: int64 */
+            track_count: number;
+            /** Format: int64 */
+            updated_at: number;
+        };
+        PlaylistDetails: {
+            playlist: components["schemas"]["Playlist"];
+            /** @description In playing order */
+            songs: components["schemas"]["Song"][];
+        };
         RefreshRequest: {
             refresh_token: string;
         };
@@ -666,6 +927,11 @@ export interface components {
         };
         /** @enum {string} */
         Role: "admin" | "contributor" | "listener";
+        SearchResults: {
+            artists: components["schemas"]["Artist"][];
+            releases: components["schemas"]["Release"][];
+            songs: components["schemas"]["Song"][];
+        };
         ServerInfo: {
             /**
              * Format: uuid
@@ -684,6 +950,10 @@ export interface components {
             setup_token: string;
             username: string;
         };
+        Share: {
+            can_edit: boolean;
+            user: components["schemas"]["Person"];
+        };
         /** @description Tokens for one device. Keep the refresh token secret and store it safely. */
         SignedIn: {
             /**
@@ -697,6 +967,20 @@ export interface components {
             refresh_token: string;
             user: components["schemas"]["Account"];
         };
+        /** @description A song outside the context of one album. */
+        Song: {
+            /** @description The album it is shown with, if it is on several */
+            album: components["schemas"]["SongAlbum"];
+            artists: components["schemas"]["ArtistRef"][];
+            audio: components["schemas"]["AudioInfo"];
+            recording_id: string;
+            title: string;
+        };
+        SongAlbum: {
+            cover_id?: string | null;
+            id: string;
+            title: string;
+        };
         Track: {
             artists: components["schemas"]["ArtistRef"][];
             audio: components["schemas"]["AudioInfo"];
@@ -708,6 +992,13 @@ export interface components {
             /** @description The song itself, which can be on several albums */
             recording_id: string;
             title: string;
+        };
+        /** @description Fields that are left out stay as they are. */
+        UpdatePlaylist: {
+            /** @description `#rrggbb`, or empty for none */
+            accent?: string | null;
+            description?: string | null;
+            name?: string | null;
         };
         /** @description Fields that are left out stay as they are. */
         UpdateUser: {
@@ -742,6 +1033,61 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listArtists: {
+        parameters: {
+            query?: {
+                /** @description 1 to 200, 100 if left out */
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of artists */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistPage"];
+                };
+            };
+        };
+    };
+    getArtist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The artist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistDetails"];
+                };
+            };
+            /** @description No such artist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -1251,6 +1597,339 @@ export interface operations {
             };
         };
     };
+    listPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Everyone else with an active account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
+        };
+    };
+    listPlaylists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Last changed first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Playlist"][];
+                };
+            };
+        };
+    };
+    createPlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPlaylist"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Playlist"];
+                };
+            };
+            /** @description Invalid name */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getPlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The playlist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistDetails"];
+                };
+            };
+            /** @description No such playlist, or not shared with you */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    deletePlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted; its songs stay in the library */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not yours, or no such playlist */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    updatePlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlaylist"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Playlist"];
+                };
+            };
+            /** @description Invalid, not yours, or no such playlist */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sharePlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewShare"];
+            };
+        };
+        responses: {
+            /** @description Shared */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Playlist"];
+                };
+            };
+            /** @description Not yours, or no such playlist or person */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    unsharePlaylist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not shared with them any more */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not yours, or no such playlist */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    addPlaylistSongs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSongs"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddedSongs"];
+                };
+            };
+            /** @description Not editable by you, full, or no such playlist */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    removePlaylistSong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It is not on the playlist any more */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not editable by you, or no such playlist */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    movePlaylistSong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                recording_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveSong"];
+            };
+        };
+        responses: {
+            /** @description Moved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not editable by you, or a song is not on it */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     listReleases: {
         parameters: {
             query?: {
@@ -1364,6 +2043,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @description Words, or beginnings of words. Accents and case do not matter. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Best matches first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
                 };
             };
         };

@@ -3,6 +3,15 @@
 The Cantus web app: a static, installable SvelteKit site that connects to any
 [cantus-server](../cantus-server).
 
+![Home on a desktop: a grid of albums, with the sidebar and player](docs/images/home-desktop.webp)
+
+<p>
+	<img src="docs/images/home-phone.webp" width="300" alt="Home on a phone: albums above the floating navigation">
+	<img src="docs/images/album-phone.webp" width="300" alt="An album on a phone, with a song playing">
+</p>
+
+The albums, artists and covers shown are made up.
+
     pnpm install
     pnpm dev
 

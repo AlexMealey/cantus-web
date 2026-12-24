@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, app, expectFits, newPage, PASSWORD, server, setUp, shot, useServer, web } from './server';
+import { api, app, expectFits, newPage, open, PASSWORD, server, setUp, shot, useServer, web } from './server';
 
 useServer();
 
@@ -8,7 +8,7 @@ test('invites someone, changes their access and resets their password', async ({
 	await setUp(admin);
 	await expectFits(admin);
 	await shot(admin, 'home');
-	await admin.getByRole('link', { name: 'People' }).click();
+	await open(admin, 'People');
 	await admin.getByLabel('Who is it for?').fill('Ana');
 	await admin.getByRole('button', { name: 'Create invite link' }).click();
 	const invite = await admin.getByLabel('Invite link for Ana').inputValue();

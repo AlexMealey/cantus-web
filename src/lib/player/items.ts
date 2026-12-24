@@ -1,0 +1,32 @@
+import type { Schemas } from '../api/client';
+
+/** A song as lists and the player need it. */
+export type QueueItem = {
+	recordingId: string;
+	audioId: string;
+	title: string;
+	artists: Schemas['ArtistRef'][];
+	album: string;
+	albumId: string;
+	coverId?: string | null;
+	/** Seconds */
+	duration: number;
+	/** Colour of the playlist it is played from */
+	accent?: string | null;
+};
+
+type Song = Pick<Schemas['Song'], 'recording_id' | 'title' | 'artists' | 'audio'>;
+
+const item = (song: Song, album: Schemas['SongAlbum']): QueueItem => ({
+	recordingId: song.recording_id,
+	audioId: song.audio.id,
+	title: song.title,
+	artists: song.artists,
+	album: album.title,
+	albumId: album.id,
+	coverId: album.cover_id,
+	duration: song.audio.duration_ms / 1000
+});
+
+export const fromSongs = (songs: Schemas['Song'][]) => songs.map((song) => item(song, song.album));
+export const fromAlbum = ({ release, tracks }: Schemas['ReleaseDetails']) => tracks.map((track) => item(track, release));

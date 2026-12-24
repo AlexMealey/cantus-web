@@ -78,3 +78,18 @@ export async function shot(page: Page, name: string) {
 	await page.evaluate(() => document.fonts.ready);
 	await page.screenshot({ path: `${process.env.SHOTS}/${name}-${test.info().project.name}.png` });
 }
+
+/** Opens a page from the navigation. Phones reach two of them another way. */
+export async function open(page: Page, name: 'Home' | 'Search' | 'Playlists' | 'Add music' | 'People' | 'Settings') {
+	const nav = page.getByRole('navigation');
+	const phone = test.info().project.name === 'phone';
+	if (phone && name === 'Add music') {
+		await nav.getByRole('link', { name: 'Home' }).click();
+		await page.getByRole('link', { name }).first().click();
+	} else if (phone && name === 'People') {
+		await nav.getByRole('link', { name: 'Settings' }).click();
+		await page.getByRole('link', { name: 'Manage people' }).click();
+	} else {
+		await nav.getByRole('link', { name }).click();
+	}
+}

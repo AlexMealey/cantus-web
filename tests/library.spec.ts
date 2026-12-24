@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { expectFits, newPage, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -11,7 +11,7 @@ const choose = (page: Page, files: Parameters<ReturnType<Page['getByLabel']>['se
 test('uploads an album, plays it through and deletes it', async ({ browser }) => {
 	const page = await newPage(browser);
 	await setUp(page);
-	await page.getByRole('navigation').getByRole('link', { name: 'Add music' }).click();
+	await open(page, 'Add music');
 
 	// The connection drops once while sending.
 	let drops = 1;
@@ -30,7 +30,7 @@ test('uploads an album, plays it through and deletes it', async ({ browser }) =>
 
 	// Looking around does not lose anything.
 	await page.getByRole('link', { name: 'Settings' }).click();
-	await page.getByRole('navigation').getByRole('link', { name: 'Add music' }).click();
+	await open(page, 'Add music');
 	await expect(album.getByLabel('Song title').nth(1)).toHaveValue('Second Tone');
 	await expectFits(page);
 	await shot(page, 'upload');
@@ -50,7 +50,7 @@ test('uploads an album, plays it through and deletes it', async ({ browser }) =>
 	// It continues by itself, also on another page.
 	await page.getByRole('link', { name: 'Home' }).click();
 	await expect(player.getByText('Second Tone')).toBeVisible();
-	await expect(player.getByRole('slider')).not.toHaveValue('0');
+	await expect(player.getByRole('slider', { name: 'Position' })).not.toHaveValue('0');
 	await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 	await expect.poll(() => page.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 	await expectFits(page);
@@ -69,7 +69,7 @@ test('uploads an album, plays it through and deletes it', async ({ browser }) =>
 test('explains broken files and songs that are already there', async ({ browser }) => {
 	const page = await newPage(browser);
 	await setUp(page);
-	await page.getByRole('navigation').getByRole('link', { name: 'Add music' }).click();
+	await open(page, 'Add music');
 	await choose(page, fixture('tone.flac'));
 	await page.getByRole('button', { name: 'Add to library' }).click();
 	await expect(page.getByRole('status').getByRole('link', { name: 'Tones' })).toBeVisible();
