@@ -6,6 +6,7 @@
 	import { getAlbum } from '#lib/offline/library.js';
 	import { fromAlbum } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
+	import { quality as choice } from '#lib/player/quality.svelte.js';
 	import { commonTags } from '#lib/tags.js';
 	import Combine from '#lib/ui/Combine.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
@@ -61,7 +62,7 @@
 			{#each album.tracks as track, index (track.id)}
 				{#if discs > 1 && track.disc !== album.tracks[index - 1]?.disc}<li class="disc"><h2>Disc {track.disc}</h2></li>{/if}
 				<li>
-					<SongRow item={songs[index]} number={track.number} detail={quality(track.audio)}
+					<SongRow item={songs[index]} number={track.number} detail={quality(track.audio) + (choice.small(songs[index]) ? ' → Opus' : '')}
 						albumArtists={names(release.artists)} onplay={() => player.play(app.server!, songs, index)} />
 				</li>
 			{/each}

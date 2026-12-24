@@ -217,7 +217,9 @@ class Downloads {
 					gone.push(known);
 					await db.songs.delete(known.key);
 				} else {
-					const fits = known.file && (known.file.quality === need.wanted || (need.wanted === 'opus' && known.keepOriginal));
+					// The server may have made a smaller file since this device failed to.
+					const kept = known.keepOriginal && !need.song.audio.small_size;
+					const fits = known.file && (known.file.quality === need.wanted || (need.wanted === 'opus' && kept));
 					const state = fits ? 'ready' : known.state === 'failed' ? 'failed' : 'waiting';
 					await db.songs.update(known.key, { ...need, state });
 				}
@@ -278,7 +280,7 @@ class Downloads {
 			const song = await db.songs.where({ owner }).filter(({ state }) => state === 'waiting').first();
 			if (!song || signal.aborted) break;
 			// Converting needs no connection.
-			if (!song.file || song.file.quality !== 'original') {
+			if (song.file?.quality !== 'original' || this.fetchesSmall(song)) {
 				if (!navigator.onLine) return void (this.problem = 'Waiting for a connection.');
 				if (this.wifiOnly && network()?.type === 'cellular') return void (this.problem = 'Waiting for Wi-Fi.');
 				// Before the songs, so that something downloaded is complete.
@@ -303,25 +305,45 @@ class Downloads {
 		await this.savePictures(signal);
 	}
 
+	/** Whether to get the server's smaller file, rather than to make one from an original that is here already */
+	private fetchesSmall({ wanted, file, song: { audio }, keepOriginal }: SavedSong) {
+		if (wanted !== 'opus' || !audio.small_size) return false;
+		return file?.quality !== 'original' || audio.format !== 'flac' || !this.canConvert || !!keepOriginal;
+	}
+
 	private async process(song: SavedSong, signal: AbortSignal) {
 		const { server, owner } = this.account!;
 		const { audioId } = song;
 		this.active = { audioId, progress: 0, converting: false };
 		const onprogress = (progress: number) => this.active && (this.active.progress = progress);
 
-		let file = song.file;
-		if (file?.quality !== 'original') {
-			const name = `${audioId}.${song.song.audio.format}`;
-			const { body, late } = await this.fetchSong(server, song, signal, onprogress);
+		const get = async (quality: Quality) => {
+			const small = quality === 'opus';
+			const name = `${audioId}.${small ? 'opus' : song.song.audio.format}`;
+			const expected = small ? song.song.audio.small_size! : song.song.audio.size;
+			const { body, late } = await this.fetchSong(server, audioId, small ? 'small' : 'audio', expected, signal, onprogress);
 			const size = await writeFile(owner, name, body, late);
-			if (size !== song.song.audio.size) {
+			if (size !== expected) {
 				await deleteFile(owner, name);
 				throw new Error('The song arrived incomplete.');
 			}
-			file = { name, quality: 'original', size };
+			const file = { name, quality, size };
 			const lyrics = await this.fetchLyrics(server, song.song.recording_id);
-			if (!(await this.stored(song, file, { lyrics }))) return;
+			return (await this.stored(song, file, { lyrics })) ? file : undefined;
+		};
+
+		if (this.fetchesSmall(song)) {
+			try {
+				await get('opus');
+				return;
+			} catch (error) {
+				// It is gone, but the original may still be there.
+				if (!(error instanceof Refused)) throw error;
+			}
 		}
+		let file = song.file;
+		if (file?.quality !== 'original') file = await get('original');
+		if (!file) return;
 		if (song.wanted === 'original') return;
 
 		this.active = { audioId, progress: 0, converting: true };
@@ -354,13 +376,15 @@ class Downloads {
 		return kept;
 	}
 
-	private async fetchSong(server: SavedServer, song: SavedSong, signal: AbortSignal, onprogress: (part: number) => void) {
+	private async fetchSong(
+		server: SavedServer, audioId: string, kind: 'audio' | 'small', size: number, signal: AbortSignal, onprogress: (part: number) => void
+	) {
 		const stalled = new AbortController();
 		const late = AbortSignal.any([signal, stalled.signal]);
 		let timer = setTimeout(() => stalled.abort(), STALLED);
 		const ask = async (renew: boolean) => {
 			await media.prepare(server, renew);
-			return fetch(media.url('audio', song.audioId), { signal: late, cache: 'no-store' });
+			return fetch(media.url(kind, audioId), { signal: late, cache: 'no-store' });
 		};
 		let reply = await ask(false);
 		if (reply.status === 401) reply = await ask(true);
@@ -372,7 +396,7 @@ class Downloads {
 				clearTimeout(timer);
 				timer = setTimeout(() => stalled.abort(), STALLED);
 				received += chunk.length;
-				onprogress(received / song.song.audio.size);
+				onprogress(received / size);
 				controller.enqueue(chunk);
 			},
 			flush: () => clearTimeout(timer)

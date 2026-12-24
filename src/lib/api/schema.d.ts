@@ -551,6 +551,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/small/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream the smaller copy of a song
+         * @description Only for songs with a `small_size`. Supports byte ranges.
+         */
+        get: operations["getSmallAudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parties": {
         parameters: {
             query?: never;
@@ -978,6 +998,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/small-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the progress of making smaller files */
+        get: operations["getSmallFiles"];
+        put?: never;
+        /**
+         * Make smaller files for all large songs that have none
+         * @description Continues in the background, also after a restart.
+         */
+        post: operations["makeSmallFiles"];
+        /**
+         * Stop making smaller files
+         * @description Forgets all songs that are waiting. Finished files stay.
+         */
+        delete: operations["stopSmallFiles"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tag-search": {
         parameters: {
             query?: never;
@@ -1220,6 +1265,11 @@ export interface components {
              * @description Bytes
              */
             size: number;
+            /**
+             * Format: int64
+             * @description Bytes of the smaller copy at `/media/small/{id}`, once there is one
+             */
+            small_size?: number | null;
         };
         BackupStatus: {
             last?: components["schemas"]["LastBackup"] | null;
@@ -1516,6 +1566,8 @@ export interface components {
             name: string;
         };
         NewRelease: components["schemas"]["ReleaseInfo"] & {
+            /** @description Also make smaller copies of songs with a `smaller_size`, in the background */
+            make_smaller?: boolean;
             tracks: components["schemas"]["NewTrack"][];
         };
         NewShare: {
@@ -1910,6 +1962,31 @@ export interface components {
             refresh_token: string;
             user: components["schemas"]["Account"];
         };
+        SmallFiles: {
+            /** @description Whether this server can make them */
+            available: boolean;
+            /** Format: int64 */
+            failed: number;
+            /**
+             * Format: int64
+             * @description Large songs that nobody asked a copy of
+             */
+            missing: number;
+            /**
+             * Format: int64
+             * @description Bytes of the originals of these copies
+             */
+            original_size: number;
+            /** Format: int64 */
+            ready: number;
+            /**
+             * Format: int64
+             * @description Bytes that the copies use
+             */
+            size: number;
+            /** Format: int64 */
+            waiting: number;
+        };
         /** @description A song outside the context of one album. */
         Song: {
             /** @description Account ID */
@@ -2012,6 +2089,12 @@ export interface components {
             received: number;
             /** Format: int64 */
             size: number;
+            /**
+             * Format: int64
+             * @description About how large a smaller copy would be. Missing if it is not worth making
+             *     one, there is one already, or this server cannot.
+             */
+            smaller_size?: number | null;
             state: components["schemas"]["UploadState"];
         };
         /** @enum {string} */
@@ -3005,6 +3088,50 @@ export interface operations {
                 };
             };
             /** @description Invalid token or no such image */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getSmallAudio: {
+        parameters: {
+            query: {
+                /** @description From `/me/media-token` */
+                token: string;
+            };
+            header?: never;
+            path: {
+                /** @description The same as for the original */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The whole file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/ogg": unknown;
+                };
+            };
+            /** @description The requested range */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/ogg": unknown;
+                };
+            };
+            /** @description Invalid token or no such file */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -4035,6 +4162,91 @@ export interface operations {
             };
             /** @description Wrong token, invalid input or already set up */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getSmallFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts of songs in the library */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmallFiles"];
+                };
+            };
+            /** @description Only for administrators */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    makeSmallFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description They are waiting now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmallFiles"];
+                };
+            };
+            /** @description Not available, or not an administrator */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stopSmallFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nothing is waiting any more */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only for administrators */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

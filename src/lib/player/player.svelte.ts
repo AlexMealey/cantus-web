@@ -4,6 +4,7 @@ import { downloads } from '../offline/downloads.svelte';
 import { load, save } from '../preferences';
 import type { SavedServer } from '../servers/db';
 import type { QueueItem } from './items';
+import { quality } from './quality.svelte';
 import { findRelated } from './related';
 import * as queues from './queue';
 import type { Loop, Queue } from './queue';
@@ -56,6 +57,8 @@ class Player {
 	private audio?: HTMLAudioElement;
 	private preload?: HTMLAudioElement;
 	private recovered = false;
+	/** Whether the audio element streams the smaller file */
+	private small = false;
 	/** Counts queues, to notice that another one has replaced it */
 	private round = 0;
 	private growing = 0;
@@ -330,7 +333,8 @@ class Player {
 		if (!saved && !media.url('audio', item.audioId)) await media.prepare(this.server!).catch(() => {});
 		if (this.current !== item) return false;
 		this.loading = false;
-		audio.src = saved ?? media.url('audio', item.audioId);
+		this.small = !saved && quality.small(item);
+		audio.src = saved ?? quality.url(item);
 		this.describe(item);
 		return true;
 	}
@@ -348,6 +352,15 @@ class Player {
 		if (position) audio.currentTime = position;
 		await this.begin();
 		void media.prepare(this.server).catch(() => {});
+	}
+
+	/** After the choice of quality has changed: goes on with the other file. In a party, the next song is the first. */
+	async applyQuality() {
+		const { current: item, audio, position, playing } = this;
+		if (!item || !audio || this.remote || downloads.has(item.audioId) || quality.small(item) === this.small) return;
+		if (!(await this.load(item))) return;
+		audio.currentTime = position;
+		if (playing) await this.begin();
 	}
 
 	async begin() {
@@ -396,25 +409,28 @@ class Player {
 		const next = this.queue.items[this.queue.index + 1];
 		if (!next || this.loop === 'one' || audio.duration - audio.currentTime > 20) return;
 		if (downloads.has(next.audioId)) return void downloads.source(next.audioId);
-		const url = media.url('audio', next.audioId);
+		const url = quality.url(next);
 		this.preload ??= new Audio();
 		if (this.preload.src === url) return;
 		this.preload.preload = 'auto';
 		this.preload.src = url;
 	}
 
-	/** After a long pause the address may have expired, or the server restarted. Tries once with a new one. */
+	/** After a long pause the address may have expired, or the server restarted. Tries once with a new one, and then the original. */
 	private async recover() {
 		const item = this.current;
 		const audio = this.audio!;
 		if (!item || !this.server || !audio.getAttribute('src')) return;
 		const position = this.position;
-		if (!this.recovered) {
+		// The second time, a smaller file is given up for the original.
+		if (!this.recovered || this.small) {
+			const again = !this.recovered;
 			this.recovered = true;
 			try {
-				await media.prepare(this.server, true);
+				if (again) await media.prepare(this.server, true);
 				if (this.current !== item) return;
-				audio.src = media.url('audio', item.audioId);
+				this.small = again && quality.small(item);
+				audio.src = media.url(this.small ? 'small' : 'audio', item.audioId);
 				if (this.remote) return;
 				audio.currentTime = position;
 				await this.begin();

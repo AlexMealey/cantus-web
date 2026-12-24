@@ -21,7 +21,7 @@ class Media {
 	}
 
 	/** Empty until `prepare` has finished, except for downloaded covers. */
-	url(kind: 'audio' | 'images', id: string): string {
+	url(kind: 'audio' | 'small' | 'images', id: string): string {
 		const picture = kind === 'images' && this.pictures.get(id);
 		if (picture) return picture;
 		if (!this.current) return '';

@@ -31,8 +31,8 @@ export function neededSongs(collections: SavedCollection[]) {
 	const needed = new Map<string, { song: Schemas['Song']; wanted: Quality }>();
 	for (const collection of collections) {
 		for (const song of songsOf(collection)) {
-			// Converting a compressed file again would only make it sound worse.
-			const quality = song.audio.format === 'flac' ? collection.quality : 'original';
+			// This device only converts FLAC. The server may have a smaller file of others.
+			const quality = song.audio.format === 'flac' || song.audio.small_size ? collection.quality : 'original';
 			const known = needed.get(song.audio.id);
 			needed.set(song.audio.id, { song: known?.song ?? song, wanted: known?.wanted === 'original' ? 'original' : quality });
 		}

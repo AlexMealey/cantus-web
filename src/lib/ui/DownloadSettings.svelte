@@ -7,13 +7,14 @@
 	<label for="quality">Quality of new downloads</label>
 	<select id="quality" aria-describedby="quality-hint" bind:value={() => downloads.quality, (quality: Quality) => downloads.set({ quality })}>
 		<option value="original">Original files</option>
-		<option value="opus" disabled={!downloads.canConvert}>Smaller files (Opus, 128 kbps)</option>
+		<option value="opus">Smaller files (Opus)</option>
 	</select>
 	<small id="quality-hint">
+		Smaller files come from the server if it has them, which also saves mobile data.
 		{#if downloads.canConvert}
-			This device makes the smaller files itself, from the FLAC originals. That saves space here, but not mobile data. MP3 and M4A stay as they are.
+			Otherwise this device makes them itself from FLAC originals. Other songs stay as they are.
 		{:else}
-			This browser cannot make smaller files.
+			Other songs stay as they are, because this browser cannot make smaller files itself.
 		{/if}
 	</small>
 </div>

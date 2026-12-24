@@ -5,6 +5,8 @@ import { library } from '../library.svelte';
 import { getAlbum, getArtist, getPlaylist } from '../offline/library';
 import { fromAlbum, fromSongs, type QueueItem } from '../player/items';
 import { player } from '../player/player.svelte';
+import { quality } from '../player/quality.svelte';
+import { downloads } from '../offline/downloads.svelte';
 import { openRecord } from '../record/open';
 import { menu, type Action, type Target } from './menu.svelte';
 import { songEditor } from './songEditor.svelte';
@@ -14,11 +16,51 @@ import { songEditor } from './songEditor.svelte';
 const goToArtists = (artists: Schemas['ArtistRef'][]): Action[] =>
 	artists.map(({ id, name }) => ({ label: `Go to ${name}`, icon: 'artist', run: () => goto(`/artist/${id}`) }));
 
+/** Says what a change of quality does, because it is not always heard at once. */
+function sayQuality(original: boolean, saved: boolean) {
+	void player.applyQuality();
+	if (saved) menu.say('This device keeps playing its download');
+	else menu.say(original ? 'High quality on this device' : 'Smaller files on this device');
+}
+
+const songQuality = (song: QueueItem): Action[] => {
+	if (!song.audio.small_size || !quality.supported || quality.always) return [];
+	const original = !quality.original(song);
+	return [{
+		label: original ? 'Play in high quality' : 'Play smaller file',
+		icon: 'quality',
+		run: () => {
+			quality.setSong(song.recordingId, original);
+			sayQuality(original, downloads.has(song.audioId));
+		}
+	}];
+};
+
+function albumQuality(id: string): Action[] {
+	if (!quality.supported || quality.always) return [];
+	const original = !quality.hasAlbum(id);
+	return [{
+		label: original ? 'Play album in high quality' : 'Play smaller files',
+		icon: 'quality',
+		run: async () => {
+			try {
+				const { tracks } = await getAlbum(id);
+				quality.setAlbum(id, original, tracks.map((track) => track.recording_id));
+				if (original && !tracks.some((track) => track.audio.small_size)) menu.say('This album has no smaller files, so it plays the originals already');
+				else sayQuality(original, tracks.every((track) => downloads.has(track.audio.id)));
+			} catch (e) {
+				menu.say(messageOf(e));
+			}
+		}
+	}];
+}
+
 export function songTarget(song: QueueItem, more: Action[] = []): Target {
 	const { recordingId, title, artists, audio, album, albumId, coverId } = song;
 	const actions: Action[] = [
 		{ label: 'Go to album', icon: 'album', run: () => goto(`/album/${albumId}`) },
-		...goToArtists(artists)
+		...goToArtists(artists),
+		...songQuality(song)
 	];
 	if (player.canControl) {
 		actions.unshift({ label: 'Song radio', icon: 'radio', run: () => player.radio(app.server!, song).catch((e) => menu.say(messageOf(e))) });
@@ -60,7 +102,7 @@ export function deleteAlbum({ id, title }: Schemas['Release']) {
 
 export function albumTarget(release: Schemas['Release']): Target {
 	const { id } = release;
-	const actions = goToArtists(release.artists);
+	const actions = [...goToArtists(release.artists), ...albumQuality(id)];
 	if (app.canEdit(release.added_by)) actions.push({ label: 'Edit', icon: 'edit', run: () => goto(`/album/${id}/edit`) });
 	if (app.can('merge')) actions.push({ label: 'Combine', icon: 'combine', run: () => goto(`/album/${id}?do=combine`) });
 	if (mayDelete(release)) actions.push({ label: 'Delete', icon: 'delete', run: () => deleteAlbum(release) });

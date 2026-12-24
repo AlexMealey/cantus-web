@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { app } from '#lib/app.svelte.js';
-	import { count } from '#lib/format.js';
+	import { count, size } from '#lib/format.js';
 	import AlbumFields from '#lib/ui/AlbumFields.svelte';
 	import { droppedFiles } from '#lib/upload/files.js';
 	import { uploads, type AlbumUpload, type TrackUpload } from '#lib/upload/uploads.svelte.js';
@@ -69,7 +69,7 @@
 			{/each}
 		</div>
 
-		{#each uploads.albums as album (album)}
+		{#each uploads.albums as album, index (album)}
 			<form class="card" aria-label={album.title || 'Untitled album'} onsubmit={(e) => publish(e, album)}>
 				<AlbumFields {album} onremove={(track) => uploads.removeTrack(album, track)}>
 					{#snippet note(track)}
@@ -80,6 +80,14 @@
 						{#if track.state === 'sending'}<progress value={track.progress} aria-label="Upload of {track.title}"></progress>{/if}
 					{/snippet}
 				</AlbumFields>
+				{#if album.large.count}
+					<div class="smaller">
+						<label class="check"><input type="checkbox" bind:checked={album.makeSmaller} aria-describedby="smaller-{index}" /> Also make smaller files for streaming</label>
+						<small id="smaller-{index}">
+							{count(album.large.count, 'large song')}: {size(album.large.size)} become about {size(album.large.smaller)} (Opus). The server does this slowly in the background. The originals stay, and everyone can switch to them.
+						</small>
+					</div>
+				{/if}
 				<p class="error" role="alert">{album.error}</p>
 				<div class="row">
 					<button disabled={!album.ready || album.busy}><Icon name="add" size={20} />{album.busy ? 'Adding…' : 'Add to library'}</button>
@@ -107,6 +115,9 @@
 	form {
 		margin-top: 1.5rem;
 		padding: 1.25rem;
+	}
+	.smaller {
+		margin-top: 1rem;
 	}
 	small.error {
 		color: var(--danger);

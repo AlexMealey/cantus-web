@@ -26,6 +26,13 @@ it('needs each file once, in the best quality anyone asked for', () => {
 	expect(neededSongs([again, ...all]).get('file-1')!.wanted).toBe('original');
 });
 
+it('takes the smaller file of a compressed song if the server has one', () => {
+	const large = song('4', 'mp3');
+	large.audio.small_size = 1;
+	const saved = { ...base, kind: 'song', details: large, quality: 'opus' } as SavedCollection;
+	expect(neededSongs([saved]).get('file-4')!.wanted).toBe('opus');
+});
+
 it('finds artists and songs without a server', () => {
 	const library = savedLibrary(all);
 	expect(library.artist('ana')).toMatchObject({ releases: [{ id: 'album' }], appears_on: [], songs: [{ recording_id: '1' }] });

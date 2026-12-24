@@ -2,6 +2,7 @@ import { media } from '../media.svelte';
 import type { SavedServer } from '../servers/db';
 import type { QueueItem } from './items';
 import { player } from './player.svelte';
+import { quality } from './quality.svelte';
 
 const SECONDS = 30;
 
@@ -29,7 +30,7 @@ class Preview {
 		// Songs often start quietly.
 		const start = item.duration > SECONDS * 2 ? item.duration * 0.3 : 0;
 		this.end = start + SECONDS;
-		audio.src = media.url('audio', item.audioId);
+		audio.src = quality.url(item);
 		audio.currentTime = start;
 		audio.volume = player.volume ** 2;
 		await audio.play().catch(() => this.current === item.recordingId && this.stop());

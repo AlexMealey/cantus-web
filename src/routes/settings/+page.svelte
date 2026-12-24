@@ -8,9 +8,12 @@
 	import { theme, type AccentSource } from '#lib/theme/theme.svelte.js';
 	import { install } from '#lib/install.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
+	import { player } from '#lib/player/player.svelte.js';
+	import { quality } from '#lib/player/quality.svelte.js';
 	import ColourPicker from '#lib/ui/ColourPicker.svelte';
 	import DownloadSettings from '#lib/ui/DownloadSettings.svelte';
 	import LogoSettings from '#lib/ui/LogoSettings.svelte';
+	import SmallFiles from '#lib/ui/SmallFiles.svelte';
 	import TagSettings from '#lib/ui/TagSettings.svelte';
 	import Password from '#lib/ui/Password.svelte';
 
@@ -119,6 +122,18 @@
 		<LogoSettings />
 	</section>
 
+	{#if quality.supported}
+		<section>
+			<h2>Sound</h2>
+			<label class="check">
+				<input type="checkbox" role="switch" aria-describedby="original-hint"
+					bind:checked={() => quality.always, (always) => (quality.setAlways(always), void player.applyQuality())} />
+				Always play originals
+			</label>
+			<small id="original-hint">Otherwise this device streams smaller files where the server has them. You can also choose high quality for single songs and albums in their menus.</small>
+		</section>
+	{/if}
+
 	{#if install.possible}
 		<section>
 			<h2>App</h2>
@@ -149,6 +164,10 @@
 		<section>
 			<h2>Tags</h2>
 			<TagSettings />
+		</section>
+		<section>
+			<h2>Smaller files</h2>
+			<SmallFiles />
 		</section>
 		{#if backup}
 			<section>

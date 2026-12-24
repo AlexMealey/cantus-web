@@ -46,6 +46,9 @@ export class TrackUpload extends TrackForm {
 }
 
 export class AlbumUpload extends AlbumForm<TrackUpload> {
+	/** Whether the server should also make smaller files for streaming */
+	makeSmaller = $state(true);
+
 	constructor({ tracks, cover, ...draft }: AlbumDraft) {
 		super();
 		Object.assign(this, draft);
@@ -55,6 +58,13 @@ export class AlbumUpload extends AlbumForm<TrackUpload> {
 
 	get ready() {
 		return this.tracks.length > 0 && this.tracks.every((track) => track.state === 'ready');
+	}
+
+	/** The songs of which the server can make a smaller file, and what that saves */
+	get large() {
+		const songs = this.tracks.flatMap(({ result }) => (result?.audio && result.smaller_size ? [result] : []));
+		const sum = (sizes: number[]) => sizes.reduce((total, size) => total + size, 0);
+		return { count: songs.length, size: sum(songs.map((song) => song.audio!.size)), smaller: sum(songs.map((song) => song.smaller_size!)) };
 	}
 
 	publish(server: SavedServer) {
@@ -68,7 +78,7 @@ export class AlbumUpload extends AlbumForm<TrackUpload> {
 				const fingerprint = (await track.fingerprint?.catch(() => '')) || null;
 				tracks.push({ ...place, fingerprint });
 			}
-			return unwrap(api.POST('/api/v1/releases', { body: { ...info, tracks } }));
+			return unwrap(api.POST('/api/v1/releases', { body: { ...info, tracks, make_smaller: this.makeSmaller } }));
 		});
 	}
 }

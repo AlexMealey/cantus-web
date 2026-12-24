@@ -66,7 +66,7 @@
 							<select aria-label="Quality of {nameOf(collection)}" bind:value={() => collection.quality,
 								(quality: Quality) => run(() => downloads.setQuality(collection, quality))}>
 								<option value="original">Original files</option>
-								<option value="opus" disabled={!downloads.canConvert}>Smaller files</option>
+								<option value="opus">Smaller files</option>
 							</select>
 						{/if}
 					</div>
