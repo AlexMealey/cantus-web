@@ -53,6 +53,7 @@
 		event.currentTarget.value = '';
 		if (file) text = await file.text();
 	}
+	import Icon from './Icon.svelte';
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="lyrics-title" onclose={() => lyrics.close()}>
@@ -62,8 +63,8 @@
 		<textarea aria-label="Lyrics" rows="12" bind:value={text} disabled={!!busy} placeholder="Type or paste lyrics"></textarea>
 		<p><small>{synced ? 'These have times and will follow the music.' : 'Lines that start with a time, such as [01:23.45], follow the music.'}</small></p>
 		<div class="row">
-			{#if lookup.enabled}<button class="quiet" disabled={!!busy} onclick={find}>Find online</button>{/if}
-			<label class="button quiet">Open a file<input type="file" accept=".lrc,.txt,text/plain" onchange={choose} /></label>
+			{#if lookup.enabled}<button class="quiet" disabled={!!busy} onclick={find}><Icon name="find" size={20} />Find online</button>{/if}
+			<label class="button quiet"><Icon name="folder" size={20} />Open a file<input type="file" accept=".lrc,.txt,text/plain" onchange={choose} /></label>
 		</div>
 		<p role="status">{busy || (found && !found.length ? 'No lyrics found.' : '')}</p>
 		{#if found?.length}

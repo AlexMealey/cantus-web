@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { expectFits, newPage, open, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, press, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -60,7 +60,7 @@ test('uploads an album, plays it through and deletes it', async ({ browser }) =>
 	await expect(page.getByText('2 songs')).toBeVisible();
 	await expectFits(page);
 	await shot(page, 'album');
-	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+	await press(page, 'Delete');
 	await page.getByRole('button', { name: 'Delete album' }).click();
 	await expect(page.getByRole('heading', { name: 'Your music starts here' })).toBeVisible();
 	await expect(player).toBeHidden();

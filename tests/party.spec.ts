@@ -1,20 +1,8 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { flac, melody } from './flac';
-import { api, expectFits, newPage, open, PASSWORD, setUp, shot, useServer } from './server';
+import { expect, test, type Page } from '@playwright/test';
+import { addSongs, guest, watchAudio } from './people';
+import { api, expectFits, newPage, open, setUp, shot, useServer } from './server';
 
 useServer();
-
-/** Keeps hold of the audio elements, which are never part of the page. */
-const watchAudio = (page: Page) =>
-	page.addInitScript(() => {
-		const { Audio } = window;
-		const all: HTMLAudioElement[] = ((window as never as { players: HTMLAudioElement[] }).players = []);
-		window.Audio = function () {
-			const audio = new Audio();
-			all.push(audio);
-			return audio;
-		} as never;
-	});
 
 type Sample = { at: number; position: number; paused: boolean; speed: number };
 const sample = (page: Page) =>
@@ -48,34 +36,9 @@ const slowDown = (page: Page, there: number, back: number) =>
 		server.onMessage((message) => void setTimeout(() => socket.send(message), back));
 	});
 
-async function addSongs(page: Page, songs: Record<string, number>) {
-	await open(page, 'Add music');
-	const files = Object.values(songs).map((seconds, index) => ({
-		name: `${index}.flac`, mimeType: 'audio/flac', buffer: flac(melody(index + 1, 44100, { seconds }), 44100)
-	}));
-	await page.getByLabel('Choose files').setInputFiles(files);
-	await page.getByLabel('Album title').fill('Evening');
-	await page.getByLabel('Album artists').fill('Ana');
-	for (const [index, title] of Object.keys(songs).entries()) await page.getByLabel('Song title').nth(index).fill(title);
-	await page.getByRole('button', { name: 'Add to library' }).click();
-	await page.getByRole('status').getByRole('link', { name: 'Evening' }).click();
-	await expect(page.getByRole('heading', { name: 'Evening' })).toBeVisible();
-}
-
-async function guest(browser: Browser, admin: Page, name: string, prepare?: (page: Page) => Promise<unknown>) {
-	await open(admin, 'People');
-	await admin.getByLabel('Who is it for?').fill(name);
-	await admin.getByRole('button', { name: 'Create invite link' }).click();
-	const link = await admin.getByLabel(`Invite link for ${name}`).inputValue();
-	const page = await newPage(browser);
-	await watchAudio(page);
-	await prepare?.(page);
-	await page.goto(link);
-	await page.getByLabel('Username').fill(name);
-	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-	await page.getByRole('button', { name: 'Create account' }).click();
-	await expect(page.getByRole('heading', { name: `Hi, ${name}` })).toBeVisible();
-	return page;
+async function startParty(page: Page) {
+	await page.getByRole('button', { name: 'Start a listening party' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Start party' }).click();
 }
 
 const player = (page: Page) => page.getByRole('region', { name: 'Player' });
@@ -93,7 +56,7 @@ test('keeps devices together in spite of slow connections', async ({ browser }) 
 	await root.locator('main').getByRole('link', { name: 'Evening' }).click();
 	await root.getByRole('button', { name: 'Play', exact: true }).first().click();
 	await player(root).getByRole('link').click();
-	await root.getByRole('button', { name: 'Start a listening party' }).click();
+	await startParty(root);
 	await expect(root.getByRole('heading', { name: 'Your party' })).toBeVisible();
 	await expect(player(root).getByRole('button', { name: 'Pause' })).toBeVisible();
 	await ana.reload();
@@ -142,7 +105,7 @@ test('lets the host decide who controls the music', async ({ browser }) => {
 	await root.getByRole('link', { name: 'Listen together' }).last().click();
 	await expect(root.getByText('No party is running right now.')).toBeVisible();
 	await shot(root, 'party-none');
-	await root.getByRole('button', { name: 'Start a listening party' }).click();
+	await startParty(root);
 	await expect(root.getByText('Nothing is playing yet. Choose a song')).toBeVisible();
 	await expect(root.getByText('nobody else is here yet')).toBeVisible();
 	await ana.reload();
@@ -226,7 +189,7 @@ test('reconnects after a lost connection', async ({ browser }) => {
 	await addSongs(root, { One: 30 });
 	await root.getByRole('button', { name: 'One' }).first().click();
 	await player(root).getByRole('link').click();
-	await root.getByRole('button', { name: 'Start a listening party' }).click();
+	await startParty(root);
 	await expect(root.getByText('nobody else is here yet')).toBeVisible();
 	await expect.poll(async () => (await sample(root)).paused).toBe(false);
 	refuse = true;

@@ -39,6 +39,9 @@ export async function readTags(file: File): Promise<Tags> {
 			disc: common.discNumber,
 			number: common.trackNumber,
 			compilation: common.compilation,
+			// Some programs write several genres into one field.
+			genres: common.genres?.flatMap((genre) => genre.split(';')),
+			moods: common.mood?.split(';'),
 			lyrics: timed ? toLrc(timed.syncText) : common.lyrics?.find((tag) => tag.text)?.text,
 			cover: picture ? new Blob([new Uint8Array(picture.data)], { type: picture.format }) : undefined
 		};

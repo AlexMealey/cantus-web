@@ -14,6 +14,7 @@
 
 	const labels: Record<string, string> = {
 		edit_album: 'Edited album',
+		edit_song: 'Edited song',
 		delete_album: 'Deleted album',
 		merge_albums: 'Combined albums into',
 		edit_artist: 'Renamed artist',
@@ -21,7 +22,8 @@
 		merge_songs: 'Combined copies of',
 		edit_lyrics: 'Changed lyrics of'
 	};
-	const describe = ({ kind, summary }: Change) => `${labels[kind] ?? 'Changed'} “${summary}”`;
+	const describe = ({ kind, summary }: Change) =>
+		kind === 'find_tags' ? 'Added tags to songs without any' : `${labels[kind] ?? 'Changed'} “${summary}”`;
 	const date = (seconds: number) => new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 	async function run(work: () => Promise<unknown>) {
@@ -47,6 +49,7 @@
 			dialog?.close();
 			await unwrap(app.api.DELETE('/api/v1/changes/{id}', { params: { path: { id: forgetting!.id } } }));
 		});
+	import IconButton from '#lib/ui/IconButton.svelte';
 </script>
 
 <main>
@@ -63,9 +66,9 @@
 					{#if change.blockers}<small>Undo the newer changes to the same music first.</small>{/if}
 				</div>
 				<div class="row">
-					<button disabled={busy || change.blockers > 0} aria-label="Undo: {describe(change)}" onclick={() => undo(change)}>Undo</button>
+					<IconButton label="Undo: {describe(change)}" icon="undo" disabled={busy || change.blockers > 0} onclick={() => undo(change)} />
 					{#if change.kept_bytes && (change.username === app.user?.username || app.can('delete_any'))}
-						<button disabled={busy} aria-label="Free space: {describe(change)}" onclick={() => ((forgetting = change), dialog?.showModal())}>Free space</button>
+						<IconButton label="Free space: {describe(change)}" icon="delete" disabled={busy} onclick={() => ((forgetting = change), dialog?.showModal())} />
 					{/if}
 				</div>
 			</li>
@@ -82,10 +85,6 @@
 </main>
 
 <style>
-	li button {
-		color: var(--text);
-		font-weight: 500;
-	}
 	li .row {
 		justify-content: end;
 		flex-shrink: 0;

@@ -1,13 +1,17 @@
 <script lang="ts" generics="T extends TrackForm">
 	import { onMount, type Snippet } from 'svelte';
 	import type { AlbumForm, TrackForm } from '#lib/albums/form.svelte.js';
-	import { ApiError, messageOf } from '#lib/api/client.js';
+	import { ApiError, messageOf, unwrap } from '#lib/api/client.js';
+	import { app } from '#lib/app.svelte.js';
 	import { count, kinds } from '#lib/format.js';
 	import { lookup } from '#lib/lookup.svelte.js';
 	import { findLyrics, lyrics } from '#lib/lyrics/lyrics.svelte.js';
 	import { splitArtists } from '#lib/upload/albums.js';
+	import { sharedTags, shareTags } from '#lib/tags.js';
 	import FindAlbum from './FindAlbum.svelte';
 	import Icon from './Icon.svelte';
+	import { knownTags } from './knownTags.svelte.js';
+	import TagInput from './TagInput.svelte';
 
 	type Props = { album: AlbumForm<T>; onremove: (track: T) => void; note?: Snippet<[T]> };
 	let { album, onremove, note }: Props = $props();
@@ -16,7 +20,26 @@
 	let artists = $state('');
 	let status = $state('');
 	let searching = $state(false);
-	onMount(() => void lookup.check().catch(() => {}));
+	/** The songs whose own tags are shown */
+	let tagging = $state.raw<T[]>([]);
+	const shared = $derived(sharedTags(album.tracks));
+	onMount(() => {
+		void lookup.check().catch(() => {});
+		void knownTags.load();
+	});
+
+	async function findTags() {
+		searching = true;
+		status = 'Looking for tags…';
+		try {
+			const query = { artist: splitArtists(album.artists)[0] ?? '', album: album.title, tracks: album.tracks.length };
+			album.suggested = await unwrap(app.api.GET('/api/v1/lookup/tags', { params: { query } }));
+			status = album.suggested.length ? '' : 'No tags found.';
+		} catch (e) {
+			status = messageOf(e);
+		}
+		searching = false;
+	}
 
 	async function chooseCover(event: Event & { currentTarget: HTMLInputElement }) {
 		const file = event.currentTarget.files?.[0];
@@ -68,7 +91,7 @@
 <div class="details">
 	<div class="cover">
 		{#if album.coverUrl}<img src={album.coverUrl} alt="Cover" />{/if}
-		<label class="button quiet">{album.coverUrl ? 'Change' : 'Add cover'}
+		<label class="button quiet"><Icon name="picture" size={20} />{album.coverUrl ? 'Change' : 'Add cover'}
 			<input type="file" accept="image/jpeg,image/png,image/webp" onchange={chooseCover} /></label>
 	</div>
 	<div class="fields">
@@ -92,8 +115,9 @@
 
 <div class="row">
 	{#if lookup.enabled}
-		<button type="button" class="quiet" onclick={() => (finding = true)}>Find on MusicBrainz</button>
-		<button type="button" class="quiet" disabled={searching} onclick={findAllLyrics}>Find all lyrics</button>
+		<button type="button" class="quiet" onclick={() => (finding = true)}><Icon name="find" size={20} />Find on MusicBrainz</button>
+		<button type="button" class="quiet" disabled={searching} onclick={findAllLyrics}><Icon name="lyrics" size={20} />Find all lyrics</button>
+		<button type="button" class="quiet" disabled={searching} onclick={findTags}><Icon name="tag" size={20} />Find tags</button>
 	{/if}
 	<details>
 		<summary>Change all songs</summary>
@@ -103,11 +127,15 @@
 				for (const track of album.tracks) track.artists = artists;
 				artists = '';
 			}}>Use for all</button>
-			<button type="button" class="quiet" onclick={() => album.renumber()}>Number in this order</button>
+			<button type="button" class="quiet" onclick={() => album.renumber()}><Icon name="number" size={20} />Number in this order</button>
 		</div>
 	</details>
 </div>
 <p role="status">{status}</p>
+<div class="field">
+	<span>Tags for all songs</span>
+	<TagInput label="Tags for all songs" tags={shared} suggested={album.suggested} onchange={(tags) => shareTags(album.tracks, tags)} />
+</div>
 
 <ol>
 	{#each album.tracks as track (track)}
@@ -118,8 +146,13 @@
 				<label class="grow"><small aria-hidden="true">Title</small><input aria-label="Song title" bind:value={track.title} required maxlength="300" /></label>
 				<label class="grow"><small aria-hidden="true">Artists</small><input aria-label="Song artists" bind:value={track.artists} placeholder={album.artists} /></label>
 				<button type="button" class="quiet icon" aria-label="Lyrics of {track.title}" onclick={() => editLyrics(track)}><Icon name="lyrics" /></button>
+				<button type="button" class="quiet icon" aria-label="Tags of {track.title}" title="Tags" aria-expanded={tagging.includes(track)}
+					onclick={() => (tagging = tagging.includes(track) ? tagging.filter((other) => other !== track) : [...tagging, track])}><Icon name="tag" /></button>
 				<button type="button" class="quiet icon" aria-label="Leave out {track.title}" onclick={() => onremove(track)}><Icon name="remove" /></button>
 			</div>
+			{#if tagging.includes(track)}
+				<div class="own"><TagInput label="Tags of {track.title}" tags={track.tags} onchange={(tags) => (track.tags = tags)} /></div>
+			{/if}
 			{@render note?.(track)}
 		</li>
 	{/each}
@@ -182,6 +215,9 @@
 		flex-wrap: wrap;
 		align-items: end;
 		gap: 0.5rem;
+	}
+	.own {
+		margin-top: 0.75rem;
 	}
 	.tiny {
 		width: 4.5rem;

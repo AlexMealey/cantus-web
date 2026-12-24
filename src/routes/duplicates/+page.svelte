@@ -62,6 +62,7 @@
 				checking = '';
 			}
 		});
+	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
 <main>
@@ -76,8 +77,8 @@
 				<section class="card">
 					<p>{count(found.data.unchecked.length, 'song')} {found.data.unchecked.length === 1 ? 'has' : 'have'} not been compared yet. This device can do that. It loads each song once, so use Wi-Fi.</p>
 					<p role="status">{checking}</p>
-					{#if checking}<button class="quiet" onclick={() => (stop = true)}>Stop</button>
-					{:else}<button disabled={busy} onclick={check}>Compare now</button>{/if}
+					{#if checking}<button class="quiet" onclick={() => (stop = true)}><Icon name="stop" size={20} />Stop</button>
+					{:else}<button disabled={busy} onclick={check}><Icon name="refresh" size={20} />Compare now</button>{/if}
 				</section>
 			{/if}
 			{#each found.data.pairs as pair (pair.first.recording_id + pair.second.recording_id)}

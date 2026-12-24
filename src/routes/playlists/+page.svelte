@@ -5,6 +5,8 @@
 	import { fetched } from '#lib/fetched.svelte.js';
 	import { count } from '#lib/format.js';
 	import { getPlaylists } from '#lib/offline/library.js';
+	import { contextMenu } from '#lib/ui/contextMenu.js';
+	import { playlistTarget } from '#lib/ui/targets.js';
 	import PlaylistCover from '#lib/ui/PlaylistCover.svelte';
 
 	const playlists = fetched(getPlaylists);
@@ -24,13 +26,14 @@
 		}
 		busy = false;
 	}
+	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
 <main class="wide">
 	<h1>Playlists</h1>
 	<form onsubmit={create}>
 		<input aria-label="New playlist name" placeholder="New playlist" bind:value={name} required maxlength="300" />
-		<button disabled={busy}>Create</button>
+		<button disabled={busy}><Icon name="add" size={20} />Create</button>
 	</form>
 	<p class="error" role="alert">{error || playlists.error}</p>
 	{#if playlists.data?.length === 0}
@@ -38,7 +41,7 @@
 	{/if}
 	<ul class="grid">
 		{#each playlists.data ?? [] as playlist (playlist.id)}
-			<li>
+			<li {@attach contextMenu(() => playlistTarget(playlist))}>
 				<a href="/playlist/{playlist.id}">
 					<PlaylistCover ids={playlist.cover_ids} />
 					<strong>{playlist.name}</strong>

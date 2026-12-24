@@ -1,4 +1,6 @@
+import { untrack } from 'svelte';
 import { messageOf } from './api/client';
+import { library } from './library.svelte';
 import { isSaved } from './offline/connection.svelte';
 
 /** Loads data for a screen, again whenever something that `get` reads at once changes. */
@@ -23,6 +25,13 @@ export function fetched<T>(get: () => Promise<T>) {
 		error = '';
 		void reload();
 		return () => void latest++;
+	});
+
+	let version = library.version;
+	$effect(() => {
+		if (library.version === version) return;
+		version = library.version;
+		untrack(() => void reload());
 	});
 
 	// Coming back online replaces what was missing or came from downloads.

@@ -3,6 +3,8 @@
 	import { app } from '#lib/app.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
+	import IconButton from './IconButton.svelte';
+	import { sidebar } from './sidebar.svelte.js';
 
 	/** The phone's bar has no room for `wide` ones; Home and Settings link to them. */
 	type Link = { href: string; label: string; icon: IconName; wide?: boolean };
@@ -16,14 +18,21 @@
 		...(app.can('manage_users') ? [{ href: '/people', label: 'People', icon: 'people', wide: true } as const] : []),
 		{ href: '/settings', label: 'Settings', icon: 'settings' }
 	]);
+
+	// Everything next to the navigation keeps this much room.
+	$effect(() => document.documentElement.style.setProperty('--nav-width', sidebar.wide ? '16rem' : '7rem'));
 </script>
 
-<nav aria-label="Main">
-	<strong>{app.server?.name}</strong>
+<nav aria-label="Main" class={{ narrow: !sidebar.wide }}>
+	<div class="top">
+		<strong>{app.server?.name}</strong>
+		<IconButton label={sidebar.wide ? 'Shrink navigation' : 'Widen navigation'} icon="sidebar" class="bare" onclick={() => sidebar.toggle()} />
+	</div>
 	{#each links as { href, label, icon, wide } (href)}
-		<a {href} class={{ wide }} aria-current={page.url.pathname === href ? 'page' : undefined}>
+		<a {href} class={{ wide }} aria-current={page.url.pathname === href ? 'page' : undefined}
+			title={sidebar.wide ? undefined : label}>
 			<Icon name={icon} />
-			{label}
+			<span>{label}</span>
 		</a>
 	{/each}
 </nav>
@@ -63,7 +72,7 @@
 			width: min(22rem, 100% - 2rem);
 			border-radius: var(--pill);
 		}
-		strong,
+		.top,
 		.wide {
 			display: none;
 		}
@@ -87,14 +96,39 @@
 			border-radius: 28px;
 			overflow-y: auto;
 		}
+		.top {
+			display: flex;
+			align-items: start;
+			justify-content: space-between;
+			margin-bottom: 0.5rem;
+		}
+		.narrow {
+			width: 5rem;
+			padding: 0.75rem 0.65rem;
+		}
+		.narrow strong,
+		.narrow a span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.narrow .top,
+		.narrow a {
+			justify-content: center;
+			padding: 0;
+		}
 		strong {
-			padding: 0.75rem 1rem 1.25rem;
+			min-width: 0;
+			padding: 0.65rem 0.25rem 0.65rem 1rem;
 			font-size: 1.2rem;
 			font-weight: 600;
 			line-height: 1.3;
 			overflow-wrap: anywhere;
 		}
 		a {
+			flex-shrink: 0;
 			gap: 0.85rem;
 			min-height: 48px;
 			padding: 0 1rem;

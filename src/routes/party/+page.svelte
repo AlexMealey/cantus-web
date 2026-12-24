@@ -5,10 +5,12 @@
 	import { party } from '#lib/party/party.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import PartyButton from '#lib/ui/PartyButton.svelte';
+	import InvitePeople from '#lib/ui/InvitePeople.svelte';
+	import { nearby } from '#lib/party/nearby.svelte.js';
+	import ScreenGuests from '#lib/ui/ScreenGuests.svelte';
 	import RunningParties from '#lib/ui/RunningParties.svelte';
 
 	type Member = Schemas['PartyMember'];
-	let running = $state<number>();
 	let ending = $state<HTMLDialogElement>();
 
 	const now = $derived(party.state);
@@ -23,18 +25,41 @@
 		if (role === 'host') party.manage({ type: 'make_host', user_id: id });
 		else party.manage({ type: 'allow', user_id: id, allowed: role === 'control' });
 	}
+	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
 <main>
 	{#if !party.id}
 		<h1>Listen together</h1>
 		<p class="muted">Everyone in a party hears the same song at the same moment, each on their own device.</p>
-		<RunningParties onlist={(parties) => (running = parties)} />
-		{#if running === 0}<p>No party is running right now.</p>{/if}
+		<RunningParties />
+		{#if nearby.all?.length === 0}<p>No party is running right now.</p>{/if}
 		{#if app.can('create_party')}
-			<p class="muted">{song ? 'A new party starts with your current queue.' : 'Start one, then choose the music.'} Everyone on this server can join it.</p>
+			<p class="muted">{song ? 'A new party starts with your current queue.' : 'Start one, then choose the music.'} Everyone on this server can join it, unless you make it private.</p>
 		{/if}
 		<PartyButton />
+	{:else if now?.kind === 'screen'}
+		<h1>{now.name}</h1>
+		{#if song}
+			<p>Now playing: <a href="/playing">{song.title}</a> <span class="muted">· {names(song.artists)}</span></p>
+		{:else}
+			<p>Nothing is playing yet. Choose a song, album or playlist.</p>
+		{/if}
+		<p class="muted">
+			{#if party.role === 'speaker'}This device plays the music.
+			{:else if party.canControl}The music comes from the screen, and this device stays silent. Your buttons control the screen.
+			{:else}Add songs to the queue of {now.host.username}’s screen: open a song’s menu and choose “Add to queue”.{/if}
+		</p>
+		{#if party.isHost}<ScreenGuests />{/if}
+		<div class="row buttons">
+			{#if party.role === 'remote'}<button class="quiet" onclick={() => party.leave()}><Icon name="leave" size={20} />{party.canControl ? 'Stop controlling' : 'Leave'}</button>{/if}
+			{#if party.role === 'speaker'}
+				<button class="quiet" onclick={() => party.stopSharing()}><Icon name="stop" size={20} />Stop sharing</button>
+			{:else if party.isHost}
+				<button class="quiet" onclick={() => ending?.showModal()}><Icon name="stop" size={20} />Turn the screen off</button>
+			{/if}
+		</div>
+		{@render end('Turn the screen off?', 'The music stops there, and nobody can control it until it is shared again.', 'Turn off', 'Keep it on')}
 	{:else if !now}
 		<h1>Listen together</h1>
 		<p role="status">Connecting…</p>
@@ -56,6 +81,10 @@
 				<input type="checkbox" bind:checked={() => now.everyone_controls, (allowed) => party.manage({ type: 'allow_everyone', allowed })} />
 				Everyone can control the music
 			</label>
+			<label class="check">
+				<input type="checkbox" bind:checked={() => now.private, (on) => party.manage({ type: 'set_private', private: on })} />
+				<span>Private <small>Only invited people see the party. Who is in it can stay.</small></span>
+			</label>
 		{/if}
 		<ul class="list">
 			{#each now.members as member (member.id)}
@@ -76,25 +105,37 @@
 				</li>
 			{/each}
 		</ul>
+		{#if party.isHost}<div class="invite"><InvitePeople invited={now.invited.map(({ id }) => id)} onchange={(id, on) => party.invite(id, on)} /></div>{/if}
 		<div class="row">
-			<button class="quiet" onclick={() => party.leave()}>Leave</button>
-			{#if party.isHost}<button class="quiet" onclick={() => ending?.showModal()}>End for everyone</button>{/if}
+			<button class="quiet" onclick={() => party.leave()}><Icon name="leave" size={20} />Leave</button>
+			{#if party.isHost}<button class="quiet" onclick={() => ending?.showModal()}><Icon name="stop" size={20} />End for everyone</button>{/if}
 		</div>
 		{#if party.isHost && now.members.length > 1}
 			<p class="muted">If you leave, someone who can control the music becomes the host. Otherwise it pauses.</p>
 		{/if}
-		<dialog bind:this={ending} aria-labelledby="end-title">
-			<h2 id="end-title">End the party?</h2>
-			<p>The music stops for everyone in it.</p>
-			<div class="row">
-				<button class="danger" onclick={() => (ending?.close(), party.manage({ type: 'end' }))}>End party</button>
-				<button class="quiet" onclick={() => ending?.close()}>Keep listening</button>
-			</div>
-		</dialog>
+		{@render end('End the party?', 'The music stops for everyone in it.', 'End party', 'Keep listening')}
 	{/if}
 </main>
 
+{#snippet end(title: string, text: string, yes: string, no: string)}
+	<dialog bind:this={ending} aria-labelledby="end-title">
+		<h2 id="end-title">{title}</h2>
+		<p>{text}</p>
+		<div class="row">
+			<button class="danger" onclick={() => (ending?.close(), party.manage({ type: 'end' }))}>{yes}</button>
+			<button class="quiet" onclick={() => ending?.close()}>{no}</button>
+		</div>
+	</dialog>
+{/snippet}
+
 <style>
+	.invite,
+	.buttons {
+		margin-block: 1.5rem;
+	}
+	.check small {
+		display: block;
+	}
 	h2 {
 		margin-top: 2rem;
 	}

@@ -9,6 +9,7 @@
 	import { install } from '#lib/install.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import DownloadSettings from '#lib/ui/DownloadSettings.svelte';
+	import TagSettings from '#lib/ui/TagSettings.svelte';
 	import Password from '#lib/ui/Password.svelte';
 
 	let devices = $state.raw<Schemas['Device'][]>([]);
@@ -76,6 +77,7 @@
 		});
 
 	const date = (seconds: number) => new Date(seconds * 1000).toLocaleDateString(undefined, { dateStyle: 'medium' });
+	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
 <main>
@@ -85,13 +87,13 @@
 	<p role="status">{status}</p>
 
 	<nav class="row" aria-label="Library">
-		<a class="button quiet" href="/party">Listen together</a>
-		{#if downloads.supported}<a class="button quiet" href="/downloads">Downloads</a>{/if}
-		{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history">History and undo</a>{/if}
-		{#if app.can('merge')}<a class="button quiet" href="/duplicates">Duplicates</a>{/if}
+		<a class="button quiet" href="/party"><Icon name="party" size={20} />Listen together</a>
+		{#if downloads.supported}<a class="button quiet" href="/downloads"><Icon name="download" size={20} />Downloads</a>{/if}
+		{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history"><Icon name="history" size={20} />History and undo</a>{/if}
+		{#if app.can('merge')}<a class="button quiet" href="/duplicates"><Icon name="copy" size={20} />Duplicates</a>{/if}
 	</nav>
 
-	{#if app.can('manage_users')}<p class="people"><a class="button quiet" href="/people">Manage people</a></p>{/if}
+	{#if app.can('manage_users')}<p class="people"><a class="button quiet" href="/people"><Icon name="people" size={20} />Manage people</a></p>{/if}
 
 	<section>
 		<h2>Look</h2>
@@ -117,7 +119,7 @@
 		<section>
 			<h2>App</h2>
 			<p>Install Cantus to open it like any other app, with its own window and icon.</p>
-			<button onclick={() => install.start()}>Install</button>
+			<button onclick={() => install.start()}><Icon name="download" size={20} />Install</button>
 		</section>
 	{/if}
 
@@ -139,6 +141,10 @@
 				</div>
 				<button disabled={busy}>Save address</button>
 			</form>
+		</section>
+		<section>
+			<h2>Tags</h2>
+			<TagSettings />
 		</section>
 		{#if backup}
 			<section>
@@ -171,7 +177,7 @@
 				</li>
 			{/each}
 		</ul>
-		<button class="quiet" disabled={busy} onclick={() => (downloads.collections.length ? leaving?.showModal() : leave())}>Sign out of this device</button>
+		<button class="quiet" disabled={busy} onclick={() => (downloads.collections.length ? leaving?.showModal() : leave())}><Icon name="leave" size={20} />Sign out of this device</button>
 	</section>
 
 	<section>

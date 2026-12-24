@@ -14,17 +14,19 @@
 		current?: number;
 	};
 	let { items, onplay, onmove, onremove, removeLabel = 'Remove', current }: Props = $props();
+	/** A long press opens the menu on touch screens, so only a mouse can drag. */
+	const mouse = matchMedia('(pointer: fine)').matches;
 	let dragged = $state<number>();
 	let over = $state<number>();
 
 	function actions(index: number): Action[] {
 		const list: Action[] = [];
 		if (onmove && index > 0) {
-			list.push({ label: 'Move up', run: () => onmove(index, index - 1) });
-			list.push({ label: 'Move to top', run: () => onmove(index, 0) });
+			list.push({ label: 'Move up', icon: 'up', run: () => onmove(index, index - 1) });
+			list.push({ label: 'Move to top', icon: 'top', run: () => onmove(index, 0) });
 		}
-		if (onmove && index + 1 < items.length) list.push({ label: 'Move down', run: () => onmove(index, index + 1) });
-		if (onremove && index !== current) list.push({ label: removeLabel, run: () => onremove(index) });
+		if (onmove && index + 1 < items.length) list.push({ label: 'Move down', icon: 'down', run: () => onmove(index, index + 1) });
+		if (onremove && index !== current) list.push({ label: removeLabel, icon: 'remove', run: () => onremove(index) });
 		return list;
 	}
 
@@ -40,7 +42,7 @@
 		<!-- Dragging is an extra; the menu offers the same moves. -->
 		<li
 			class={{ over: over === index && dragged !== index, dragged: dragged === index }}
-			draggable={!!onmove}
+			draggable={!!onmove && mouse}
 			ondragstart={() => (dragged = index)}
 			ondragover={(e) => dragged !== undefined && (e.preventDefault(), (over = index))}
 			ondragend={() => (dragged = over = undefined)}

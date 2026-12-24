@@ -4,11 +4,12 @@ import { downloads } from '../offline/downloads.svelte';
 import { load, save } from '../preferences';
 import type { SavedServer } from '../servers/db';
 import type { QueueItem } from './items';
+import { findRelated } from './related';
 import * as queues from './queue';
 import type { Loop, Queue } from './queue';
 
 /** What a device remembers between visits. */
-type Preferences = { shuffle: boolean; loop: Loop; volume: number; muted: boolean };
+type Preferences = { shuffle: boolean; loop: Loop; volume: number; muted: boolean; autoplay: boolean };
 const PREFERENCES = 'cantus.player';
 const loops: Loop[] = ['off', 'all', 'one'];
 
@@ -17,6 +18,10 @@ export interface Remote {
 	readonly shuffle: boolean;
 	readonly loop: Loop;
 	readonly canControl: boolean;
+	readonly canAdd: boolean;
+	/** Set if the volume is not this device's own */
+	readonly volume: number | undefined;
+	setVolume(volume: number): void;
 	toggle(): void;
 	play(items: QueueItem[], index?: number): void;
 	/** Returns whether it was allowed. */
@@ -39,14 +44,23 @@ class Player {
 	playing = $state(false);
 	position = $state(0);
 	error = $state('');
-	private preferences = $state.raw(load<Preferences>(PREFERENCES, { shuffle: false, loop: 'off', volume: 1, muted: false }));
+	private preferences = $state.raw(load<Preferences>(PREFERENCES, { shuffle: false, loop: 'off', volume: 1, muted: false, autoplay: false }));
 	private remote = $state.raw<Remote>();
+	/** The song that a radio started from. It never runs out of songs. */
+	station = $state.raw<QueueItem>();
+	/** Ignores the keyboard's media keys. */
+	locked = false;
 	/** Finding out where the current song is stored */
 	loading = false;
 	private server?: SavedServer;
 	private audio?: HTMLAudioElement;
 	private preload?: HTMLAudioElement;
 	private recovered = false;
+	/** Counts queues, to notice that another one has replaced it */
+	private round = 0;
+	private growing = 0;
+	/** The last song has ended, and more are on their way. */
+	private waiting = false;
 
 	get current(): QueueItem | undefined {
 		return this.queue.items[this.queue.index];
@@ -65,12 +79,27 @@ class Player {
 		return this.remote?.canControl ?? true;
 	}
 
+	/** Whether this person may add songs to the end of the queue */
+	get canAdd() {
+		return this.remote?.canAdd ?? true;
+	}
+
+	/** Whether this device decides by itself what it plays */
+	get independent() {
+		return !this.remote;
+	}
+
+	/** Whether related songs follow when the queue ends */
+	get autoplay() {
+		return this.preferences.autoplay;
+	}
+
 	get volume() {
-		return this.preferences.volume;
+		return this.remote?.volume ?? this.preferences.volume;
 	}
 
 	get muted() {
-		return this.preferences.muted;
+		return this.remote?.volume === undefined && this.preferences.muted;
 	}
 
 	get hasNext() {
@@ -82,8 +111,53 @@ class Player {
 		if (!items.length) return;
 		if (this.remote) return this.remote.play(items, index);
 		this.server = server;
+		this.round++;
+		this.station = undefined;
 		// Copies, because the same song can be queued twice.
 		await this.open(queues.startQueue(items.map((item) => ({ ...item })), index, this.shuffle));
+	}
+
+	/** Plays a song and then others that go with it, without end. */
+	async radio(server: SavedServer, item: QueueItem) {
+		if (this.remote) {
+			const more = await findRelated(server, { songs: [item.recordingId], limit: 50, fill: true });
+			return this.remote.play([item, ...more], 0);
+		}
+		const playing = this.play(server, [item], 0);
+		this.station = item;
+		void this.grow();
+		await playing;
+	}
+
+	toggleAutoplay() {
+		this.prefer({ autoplay: !this.autoplay });
+		void this.grow();
+	}
+
+	/** Adds related songs before the queue ends, early enough for a phone that is locked by then. */
+	private async grow() {
+		const { items, index } = this.queue;
+		const { server, round, station } = this;
+		const endless = station || this.autoplay;
+		// Looping has no end to reach, but a radio with one song so far should not repeat it.
+		if (this.loop === 'one' || (this.loop === 'all' && !station)) return;
+		if (!endless || this.remote || !server || !items.length) return;
+		if (items.length - index > 3 || this.growing === round || !navigator.onLine) return;
+		this.growing = round;
+		const recent = items.slice(-20).map((item) => item.recordingId);
+		// A radio stays close to where it started.
+		const songs = station ? [station.recordingId, ...recent.slice(-4)] : recent;
+		try {
+			const exclude = items.map((item) => item.recordingId);
+			const more = await findRelated(server, { songs, exclude, limit: 20, fill: true });
+			if (round !== this.round || !(this.station || this.autoplay)) return;
+			this.queue = queues.insert(this.queue, more, 'end');
+			if (this.waiting && more.length) this.next();
+		} catch {
+			// The next song tries again.
+		} finally {
+			if (this.growing === round) [this.growing, this.waiting] = [0, false];
+		}
 	}
 
 	/** Adds songs after the current one, or at the end. Starts playing if nothing was queued. Returns whether it worked. */
@@ -111,6 +185,13 @@ class Player {
 		else this.queue = queues.discard(this.queue, unwanted);
 	}
 
+	/** Shows corrected details of a song that is queued already. */
+	correct(recordingId: string, details: Pick<QueueItem, 'title' | 'artists'>) {
+		// The same objects stay, because the queue's two orders share them.
+		for (const item of this.queue.original) if (item.recordingId === recordingId) Object.assign(item, details);
+		this.queue = { ...this.queue, items: [...this.queue.items] };
+	}
+
 	toggleShuffle() {
 		if (this.remote) return this.remote.setShuffle(!this.shuffle);
 		this.prefer({ shuffle: !this.shuffle });
@@ -125,10 +206,12 @@ class Player {
 	}
 
 	setVolume(volume: number) {
+		if (this.remote?.volume !== undefined) return this.remote.setVolume(volume);
 		this.prefer({ volume, muted: false });
 	}
 
 	toggleMuted() {
+		if (this.remote?.volume !== undefined) return this.remote.setVolume(this.volume > 0 ? 0 : 0.5);
 		// Unmuting at zero would change nothing anyone can hear.
 		this.prefer(this.muted || this.volume > 0 ? { muted: !this.muted } : { volume: 0.5, muted: false });
 	}
@@ -136,6 +219,11 @@ class Player {
 	private prefer(change: Partial<Preferences>) {
 		this.preferences = { ...this.preferences, ...change };
 		save(PREFERENCES, this.preferences);
+		this.applyPreferences();
+	}
+
+	/** For whoever is followed */
+	applyVolume() {
 		this.applyPreferences();
 	}
 
@@ -163,7 +251,9 @@ class Player {
 			if (downloads.has(queue.items[queue.index].audioId)) break;
 			queue = queues.following(queue, this.loop, this.shuffle);
 		}
-		if (queue) void this.open(queue);
+		if (queue) return void this.open(queue);
+		this.waiting = !!this.audio?.ended;
+		void this.grow();
 	}
 
 	/** Goes back to the start of the song first, like most players. */
@@ -184,6 +274,9 @@ class Player {
 	}
 
 	stop() {
+		this.round++;
+		this.station = undefined;
+		this.waiting = false;
 		this.queue = queues.emptyQueue();
 		this.position = 0;
 		this.playing = false;
@@ -210,6 +303,15 @@ class Player {
 		this.stop();
 		if (this.audio) this.audio.playbackRate = 1;
 		this.applyPreferences();
+	}
+
+	/** Goes on with a queue that someone else led until now. */
+	async takeOver(server: SavedServer, queue: Queue<QueueItem>, position: number, playing: boolean) {
+		if (!queue.items.length) return;
+		this.server = server;
+		this.round++;
+		await this.open(queue, position);
+		if (!playing) this.audio?.pause();
 	}
 
 	/** For whoever is followed */
@@ -240,6 +342,8 @@ class Player {
 		this.applyPreferences();
 		this.queue = queue;
 		this.position = position;
+		this.waiting = false;
+		void this.grow();
 		if (!(await this.load(item))) return;
 		if (position) audio.currentTime = position;
 		await this.begin();
@@ -276,11 +380,13 @@ class Player {
 		audio.addEventListener('error', () => void this.recover());
 		if ('mediaSession' in navigator) {
 			const session = navigator.mediaSession;
-			session.setActionHandler('play', () => (this.remote ? this.playing || this.toggle() : void this.begin()));
-			session.setActionHandler('pause', () => (this.remote ? this.playing && this.toggle() : audio.pause()));
-			session.setActionHandler('nexttrack', () => this.next());
-			session.setActionHandler('previoustrack', () => this.previous());
-			session.setActionHandler('seekto', ({ seekTime }) => this.seek(seekTime ?? 0));
+			const handle = (action: MediaSessionAction, work: (details: MediaSessionActionDetails) => void) =>
+				session.setActionHandler(action, (details) => void (this.locked || work(details)));
+			handle('play', () => (this.remote ? this.playing || this.toggle() : void this.begin()));
+			handle('pause', () => (this.remote ? this.playing && this.toggle() : audio.pause()));
+			handle('nexttrack', () => this.next());
+			handle('previoustrack', () => this.previous());
+			handle('seekto', ({ seekTime }) => this.seek(seekTime ?? 0));
 		}
 		return audio;
 	}

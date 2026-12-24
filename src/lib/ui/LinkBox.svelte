@@ -10,13 +10,14 @@
 			status = 'Copying is blocked. Select the link and copy it.';
 		}
 	}
+	import Icon from './Icon.svelte';
 </script>
 
 <div class="card field">
 	<label for="new-link">{label}</label>
 	<input id="new-link" readonly value={link} onfocus={(e) => e.currentTarget.select()} />
 	<div class="row">
-		<button type="button" onclick={copy}>Copy link</button>
+		<button type="button" onclick={copy}><Icon name="copy" size={20} />Copy link</button>
 		<span role="status">{status}</span>
 	</div>
 	<small>Send it privately. It works once and cannot be shown again.</small>

@@ -2,6 +2,7 @@ import { messageOf, unwrap, type Schemas } from '../api/client';
 import { authorizedApi } from '../auth/session';
 import { media } from '../media.svelte';
 import type { SavedServer } from '../servers/db';
+import { cleanTags, type NewTag } from '../tags';
 import { joinArtists, splitArtists, type Kind } from '../upload/albums';
 import { prepareCover } from '../upload/files';
 import { matchTracks } from './match';
@@ -14,6 +15,7 @@ export abstract class TrackForm {
 	artists = $state('');
 	disc = $state(1);
 	number = $state(1);
+	tags = $state.raw<NewTag[]>([]);
 
 	/** Known once the server has read the file */
 	abstract readonly seconds: number | undefined;
@@ -28,6 +30,8 @@ export class AlbumForm<T extends TrackForm = TrackForm> {
 	year = $state('');
 	kind = $state<Kind>('album');
 	tracks = $state<T[]>([]);
+	/** Found online, for someone to accept */
+	suggested = $state.raw<Schemas['FoundTag'][]>([]);
 	busy = $state(false);
 	error = $state('');
 	/** A picture that is not on the server yet */
@@ -72,6 +76,7 @@ export class AlbumForm<T extends TrackForm = TrackForm> {
 		this.title = found.title;
 		this.artists = joinArtists(found.artists);
 		this.kind = found.kind;
+		this.suggested = found.tags;
 		if (found.year) this.year = String(found.year);
 		const matches = matchTracks(this.tracks, found.tracks);
 		for (const [index, match] of matches.entries()) {
@@ -103,7 +108,7 @@ export class AlbumForm<T extends TrackForm = TrackForm> {
 
 	protected place(track: T) {
 		const { disc, number, title } = track;
-		return { disc, number, title, artists: splitArtists(track.artists || this.artists) };
+		return { disc, number, title, artists: splitArtists(track.artists || this.artists), tags: track.tags };
 	}
 
 	protected async saving<R>(work: () => Promise<R>): Promise<R | undefined> {
@@ -131,6 +136,7 @@ class SavedTrack extends TrackForm {
 		this.artists = joinArtists(track.artists.map((artist) => artist.name));
 		this.disc = track.disc;
 		this.number = track.number;
+		this.tags = cleanTags(track.tags);
 		this.seconds = track.audio.duration_ms / 1000;
 	}
 

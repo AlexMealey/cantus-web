@@ -91,6 +91,7 @@
 		run(() => unwrap(app.api.DELETE('/api/v1/invites/{id}', { params: { path: { id } } })));
 
 	const date = (seconds: number) => new Date(seconds * 1000).toLocaleDateString(undefined, { dateStyle: 'medium' });
+	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
 <main>
@@ -123,7 +124,7 @@
 					</select>
 				</div>
 			</div>
-			<button disabled={busy}>Create invite link</button>
+			<button disabled={busy}><Icon name="invite" size={20} />Create invite link</button>
 		</form>
 		{#if invites.length}
 			<h3>Waiting for a reply</h3>

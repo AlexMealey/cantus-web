@@ -93,3 +93,14 @@ export async function open(page: Page, name: 'Home' | 'Search' | 'Playlists' | '
 		await nav.getByRole('link', { name }).click();
 	}
 }
+
+/** Presses one of an album's or playlist's buttons. Phones keep the less common ones in the menu. */
+export async function press(page: Page, name: string) {
+	if (test.info().project.name === 'phone') {
+		await page.getByRole('button', { name: 'More', exact: true }).click();
+		await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+	} else {
+		const main = page.locator('main');
+		await main.getByRole('button', { name, exact: true }).or(main.getByRole('link', { name, exact: true })).click();
+	}
+}

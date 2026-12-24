@@ -1,12 +1,15 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { messageOf, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
+	import { library } from '#lib/library.svelte.js';
 	import { install } from '#lib/install.svelte.js';
 	import { isSaved } from '#lib/offline/connection.svelte.js';
 	import { getAlbums } from '#lib/offline/library.js';
 	import RunningParties from '#lib/ui/RunningParties.svelte';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
+	import { knownTags } from '#lib/ui/knownTags.svelte.js';
+	import TagLinks from '#lib/ui/TagLinks.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	const name = $derived(app.user?.username ?? '');
@@ -31,7 +34,21 @@
 		}
 		busy = false;
 	}
-	onMount(load);
+	const genres = $derived(knownTags.all.filter((tag) => tag.kind !== 'other').slice(0, 12));
+	onMount(() => {
+		void load();
+		void knownTags.load();
+	});
+	let version = library.version;
+	$effect(() => {
+		if (library.version === version) return;
+		version = library.version;
+		untrack(() => {
+			releases = [];
+			void load();
+			void knownTags.load();
+		});
+	});
 
 	function online() {
 		if (!fromDevice && !error) return;
@@ -62,7 +79,7 @@
 			<h2>Your music starts here</h2>
 			{#if app.can('upload')}
 				<p>Add songs and albums from this device.</p>
-				<a class="button" href="/upload">Add music</a>
+				<a class="button" href="/upload"><Icon name="add" size={20} />Add music</a>
 			{:else}
 				<p>Songs and albums will appear here once someone adds them.</p>
 			{/if}
@@ -70,14 +87,18 @@
 	{/if}
 	<p class="error" role="alert">{error}</p>
 	{#if error && total === undefined}
-		<button class="quiet" onclick={load}>Try again</button>
+		<button class="quiet" onclick={load}><Icon name="refresh" size={20} />Try again</button>
+	{/if}
+	{#if genres.length}
+		<h2 class="albums">Genres and moods</h2>
+		<TagLinks tags={genres} label="Genres and moods" />
 	{/if}
 	{#if releases.length}
 		<h2 class="albums">Albums</h2>
 		<AlbumGrid {releases} />
 	{/if}
 	{#if total && releases.length < total}
-		<button class="quiet" disabled={busy} onclick={load}>Show more</button>
+		<button class="quiet" disabled={busy} onclick={load}><Icon name="down" size={20} />Show more</button>
 	{/if}
 	<p class="muted">Signed in as {name}</p>
 </main>

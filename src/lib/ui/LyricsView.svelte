@@ -26,6 +26,7 @@
 		box.scrollTo({ top: line.offsetTop - box.clientHeight / 3, behavior: calm ? 'instant' : 'smooth' });
 	});
 	const scrolling = () => (scrolledAt = Date.now());
+	import Icon from './Icon.svelte';
 </script>
 
 <p class="error" role="alert">{loaded.error}</p>
@@ -46,7 +47,7 @@
 	{/if}
 	{#if loaded.data.can_edit}
 		<button class="quiet" onclick={() => lyrics.editSong(id, song.title, names(song.artists.slice(0, 1)), song.duration)}>
-			{loaded.data.text ? 'Edit lyrics' : 'Add lyrics'}
+			<Icon name="edit" size={20} />{loaded.data.text ? 'Edit lyrics' : 'Add lyrics'}
 		</button>
 	{/if}
 {/if}

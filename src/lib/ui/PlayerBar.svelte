@@ -1,16 +1,20 @@
 <script lang="ts">
 	import { clock, names } from '#lib/format.js';
 	import { player } from '#lib/player/player.svelte.js';
+	import { contextMenu } from './contextMenu.js';
 	import Controls from './Controls.svelte';
+	import { openRecord } from '#lib/record/open.js';
+	import IconButton from './IconButton.svelte';
 	import Cover from './Cover.svelte';
 	import Seek from './Seek.svelte';
+	import { playingTarget } from './targets.js';
 	import Volume from './Volume.svelte';
 
 	const song = $derived(player.current);
 </script>
 
 {#if song}
-	<section aria-label="Player">
+	<section aria-label="Player" {@attach contextMenu(() => playingTarget(song))}>
 		<Seek />
 		<div class="bar">
 			<a class="song" href="/playing" aria-label="Now playing: {song.title}">
@@ -28,6 +32,7 @@
 			<div class="side">
 				<span class="faint">{clock(player.position)} / {clock(song.duration)}</span>
 				<Volume />
+				<IconButton label="Record view" icon="record" class="bare" onclick={openRecord} />
 			</div>
 		</div>
 	</section>
@@ -90,7 +95,7 @@
 	}
 	@media (width >= 800px) {
 		section {
-			inset: auto 1rem 1rem 16rem;
+			inset: auto 1rem 1rem var(--nav-width);
 		}
 		.side {
 			flex: 1;

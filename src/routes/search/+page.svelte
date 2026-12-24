@@ -9,6 +9,8 @@
 	import { player } from '#lib/player/player.svelte.js';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
 	import ArtistList from '#lib/ui/ArtistList.svelte';
+	import { knownTags } from '#lib/ui/knownTags.svelte.js';
+	import TagLinks from '#lib/ui/TagLinks.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
 
 	let text = $state(untrack(() => page.url.searchParams.get('q') ?? ''));
@@ -16,6 +18,7 @@
 	let input = $state<HTMLInputElement>();
 	let timer: ReturnType<typeof setTimeout>;
 	onMount(() => {
+		void knownTags.load();
 		if (matchMedia('(pointer: fine)').matches) input?.focus();
 		return () => clearTimeout(timer);
 	});
@@ -36,18 +39,22 @@
 	const artists = fetched(getArtists);
 	const songs = $derived(fromSongs(results.data?.songs ?? []));
 	const nothing = $derived(
-		results.data && !results.data.artists.length && !results.data.releases.length && !results.data.songs.length
+		results.data && !results.data.tags.length && !results.data.artists.length && !results.data.releases.length && !results.data.songs.length
 	);
 </script>
 
 <main class="wide">
 	<h1>Search</h1>
 	<form role="search" onsubmit={(e) => e.preventDefault()}>
-		<input bind:this={input} type="search" aria-label="Search" placeholder="Songs, albums, artists" bind:value={text} oninput={typed} />
+		<input bind:this={input} type="search" aria-label="Search" placeholder="Songs, albums, artists, tags" bind:value={text} oninput={typed} />
 	</form>
 	<p class="error" role="alert">{query ? results.error : artists.error}</p>
 	<p role="status">{nothing ? `Nothing found for “${query}”.` : ''}</p>
 	{#if results.data}
+		{#if results.data.tags.length}
+			<h2>Tags</h2>
+			<TagLinks tags={results.data.tags} />
+		{/if}
 		{#if results.data.artists.length}
 			<h2>Artists</h2>
 			<ArtistList artists={results.data.artists} />
@@ -61,6 +68,10 @@
 			<SongList items={songs} onplay={(index) => player.play(app.server!, songs, index)} />
 		{/if}
 	{:else if !query && artists.data?.items.length}
+		{#if knownTags.all.length}
+			<h2>All tags</h2>
+			<div class="tags"><TagLinks tags={knownTags.all.slice(0, 100)} /></div>
+		{/if}
 		<h2>All artists</h2>
 		<ArtistList artists={artists.data.items} />
 		{#if artists.data.total > artists.data.items.length}
@@ -70,6 +81,9 @@
 </main>
 
 <style>
+	.tags {
+		margin-bottom: 2rem;
+	}
 	form {
 		max-width: 36rem;
 		margin-bottom: 2rem;

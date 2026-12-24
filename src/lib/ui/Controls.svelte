@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { player } from '#lib/player/player.svelte.js';
-	import Icon, { type IconName } from './Icon.svelte';
+	import type { IconName } from './Icon.svelte';
+	import IconButton from './IconButton.svelte';
 
 	/** The phone's small bar only has room for the main three. */
 	let { compact = false }: { compact?: boolean } = $props();
@@ -10,9 +11,7 @@
 </script>
 
 {#snippet control(label: string, icon: IconName, onclick: () => void, look?: unknown, disabled = false, pressed?: boolean)}
-	<button class={['icon', look as string]} aria-label={label} title={label} aria-pressed={pressed} {onclick} {disabled}>
-		<Icon name={icon} />
-	</button>
+	<IconButton {label} {icon} class={['control', look as string]} aria-pressed={pressed} {onclick} {disabled} />
 {/snippet}
 
 <div class={['controls', compact && 'compact']}>
@@ -30,20 +29,20 @@
 		justify-content: center;
 		gap: 0.25rem;
 	}
-	button {
+	.controls :global(button) {
 		position: relative;
 		background: none;
 		color: var(--text);
 	}
-	.main {
+	.controls :global(.main) {
 		background: var(--accent);
 		color: var(--on-accent);
 	}
-	.on {
+	.controls :global(.on) {
 		color: var(--accent);
 	}
 	/* Not only colour shows that it is on. */
-	.on::after {
+	.controls :global(.on::after) {
 		content: '';
 		position: absolute;
 		bottom: 5px;
@@ -55,7 +54,7 @@
 	.controls:not(.compact) {
 		gap: 0.75rem;
 	}
-	.controls:not(.compact) .main {
+	.controls:not(.compact) :global(.main) {
 		width: 68px;
 		height: 68px;
 	}
@@ -63,11 +62,11 @@
 		.compact {
 			gap: 0;
 		}
-		.compact button {
+		.compact :global(button) {
 			width: 44px;
 			min-height: 44px;
 		}
-		.compact .extra {
+		.compact :global(.extra) {
 			display: none;
 		}
 	}

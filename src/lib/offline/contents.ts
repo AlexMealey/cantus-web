@@ -15,8 +15,8 @@ export function songsOf(content: Content): Schemas['Song'][] {
 	if (content.kind === 'playlist') return content.details.songs;
 	if (content.kind === 'song') return [content.details];
 	const { id, title, cover_id } = content.details.release;
-	return content.details.tracks.map(({ recording_id, title: name, artists, audio }) => ({
-		recording_id, title: name, artists, audio, album: { id, title, cover_id }
+	return content.details.tracks.map(({ recording_id, title: name, artists, audio, added_by }) => ({
+		recording_id, title: name, artists, audio, added_by, album: { id, title, cover_id }
 	}));
 }
 
@@ -67,13 +67,14 @@ export function savedLibrary(collections: Content[]) {
 			const theirs = songs.filter(by);
 			const own = releases.filter(by);
 			const others = albums.filter((album) => !by(album.release) && album.tracks.some(by)).map((album) => album.release);
-			return { artist, releases: own, appears_on: others, songs: theirs };
+			return { artist, releases: own, appears_on: others, songs: theirs, tags: [] };
 		},
 		search(query: string) {
 			const words = plain(query).split(/\s+/).filter(Boolean);
 			const fits = (...texts: string[]) => words.every((word) => plain(texts.join(' ')).includes(word));
 			const named = (item: { artists: { name: string }[] }) => item.artists.map((artist) => artist.name).join(' ');
 			return {
+				tags: [], // Songs are saved without theirs.
 				artists: artists.filter((artist) => fits(artist.name)),
 				releases: releases.filter((release) => fits(release.title, named(release))),
 				songs: songs.filter((song) => fits(song.title, named(song), song.album.title)).slice(0, 50)

@@ -31,6 +31,8 @@
 		error = '';
 		work().catch((e) => (error = messageOf(e)));
 	};
+	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 </script>
 
 <main>
@@ -69,13 +71,13 @@
 						{/if}
 					</div>
 					<div class="row">
-						<button aria-label="Play {nameOf(collection)}" onclick={() => player.play(app.server!, fromSongs(songsOf(collection)))}>Play</button>
-						<button aria-label="Remove {nameOf(collection)}" onclick={() => run(() => downloads.remove(collection))}>Remove</button>
+						<IconButton label="Play {nameOf(collection)}" icon="play" onclick={() => player.play(app.server!, fromSongs(songsOf(collection)))} />
+						<IconButton label="Remove {nameOf(collection)}" icon="delete" onclick={() => run(() => downloads.remove(collection))} />
 					</div>
 				</li>
 			{/each}
 		</ul>
-		{#if all.length}<button class="quiet" onclick={() => dialog?.showModal()}>Remove all downloads</button>{/if}
+		{#if all.length}<button class="quiet" onclick={() => dialog?.showModal()}><Icon name="delete" size={20} />Remove all downloads</button>{/if}
 
 		<section>
 			<h2>Download settings</h2>
@@ -103,10 +105,6 @@
 		margin-top: 0.5rem;
 		min-height: 44px;
 		background-color: var(--bg);
-	}
-	li button {
-		color: var(--text);
-		font-weight: 500;
 	}
 	li .row {
 		justify-content: end;

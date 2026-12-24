@@ -37,6 +37,7 @@
 		heard = index;
 		await element.play().catch(() => (heard = undefined));
 	}
+	import Icon from './Icon.svelte';
 </script>
 
 <section class="card" aria-label="Copies of {pair.first.title}">
@@ -49,7 +50,7 @@
 				<small>{quality(song.audio)} · {size(song.audio.size)} · {clock(song.audio.duration_ms / 1000)}</small>
 				{#if index === suggested}<small class="best">Better quality</small>{/if}
 				<div class="row">
-					<button class="quiet" aria-pressed={heard === index} onclick={() => hear(index)}>{heard === index ? 'Pause' : 'Listen'}</button>
+					<button class="quiet" aria-pressed={heard === index} onclick={() => hear(index)}><Icon name={heard === index ? 'pause' : 'play'} size={18} />{heard === index ? 'Pause' : 'Listen'}</button>
 					<button class={{ quiet: index !== suggested }} disabled={busy} onclick={() => onkeep(song, songs[1 - index])}>Keep this one</button>
 				</div>
 			</div>

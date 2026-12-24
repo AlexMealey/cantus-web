@@ -2,7 +2,9 @@
 	import '@fontsource-variable/plus-jakarta-sans';
 	import '../app.css';
 	import { onMount, untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { lock } from '#lib/record/lock.svelte.js';
 	import { count } from '#lib/format.js';
 	import { app } from '#lib/app.svelte.js';
 	import { media } from '#lib/media.svelte.js';
@@ -12,13 +14,18 @@
 	import { install } from '#lib/install.svelte.js';
 	import { connection } from '#lib/offline/connection.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
+	import { nearby } from '#lib/party/nearby.svelte.js';
 	import { party } from '#lib/party/party.svelte.js';
+	import Invitations from '#lib/ui/Invitations.svelte';
+	import { knownTags } from '#lib/ui/knownTags.svelte.js';
 	import Nav from '#lib/ui/Nav.svelte';
 	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
 	import { theme } from '#lib/theme/theme.svelte.js';
 	import { menu } from '#lib/ui/menu.svelte.js';
+	import SongEditor from '#lib/ui/SongEditor.svelte';
 	import SongMenu from '#lib/ui/SongMenu.svelte';
+	import { songEditor } from '#lib/ui/songEditor.svelte.js';
 	import { uploads } from '#lib/upload/uploads.svelte.js';
 	import type { LayoutProps } from './$types';
 
@@ -30,6 +37,11 @@
 	// Music and uploads belong to one account on one server.
 	const account = $derived(app.server && app.user ? `${app.server.id} ${app.user.id}` : '');
 	const others = $derived((party.state?.members.length ?? 1) - 1);
+	// A locked screen offers nothing but the record, whatever address someone opens.
+	$effect(() => {
+		player.locked = lock.on;
+		if (lock.on && app.user && page.route.id !== '/record') void goto('/record', { replace: true });
+	});
 	const prepareMedia = () => {
 		if (app.server && app.user) media.prepare(app.server).catch(() => {}); // Offline: covers stay empty.
 	};
@@ -37,14 +49,19 @@
 		if (!account) return;
 		untrack(prepareMedia);
 		const close = untrack(() => downloads.open(app.server!, app.user!));
+		const unwatch = untrack(() => nearby.watch());
 		return () => {
 			close();
+			unwatch();
 			menu.close();
 			party.leave();
 			lyrics.close();
+			songEditor.close();
 			player.stop();
+			lock.clear();
 			uploads.reset();
 			media.reset();
+			knownTags.all = [];
 		};
 	});
 </script>
@@ -57,13 +74,21 @@
 	<main class="narrow" aria-busy="true"></main>
 {:else if !app.user}
 	<Welcome />
+{:else if page.route.id === '/record'}
+	{#key account}
+		{@render children()}
+	{/key}
 {:else}
 	<Nav />
 	<div class={['page', player.current && 'playing']}>
 		{#if connection.offline}<p class="offline" role="status">Offline. Only <a href="/downloads">downloads</a> can be played.</p>{/if}
 		{#if party.id}
 			<p class="offline" role="status">
-				{#if party.away}
+				{#if party.role === 'speaker'}
+					This device is the screen “{party.state?.name ?? '…'}”. <a href="/record">Record view</a>
+				{:else if party.role === 'remote'}
+					<a href="/party">{party.canControl ? 'Controlling' : 'Adding to'} “{party.state?.name}”</a>{party.connected ? (party.state?.speaker ? '' : ': the screen is not connected') : ': connecting…'}
+				{:else if party.away}
 					Paused on this device. <button class="link" onclick={() => party.comeBack()}>Listen again</button>
 				{:else if party.connected}
 					<a href="/party">Listening party</a>{others ? ` with ${count(others, 'other')}` : ': nobody else is here yet'}
@@ -72,6 +97,7 @@
 				{/if}
 			</p>
 		{/if}
+		{#if !['/', '/party'].includes(page.route.id ?? '')}<Invitations />{/if}
 		{#key account}
 			{@render children()}
 		{/key}
@@ -79,6 +105,7 @@
 	{#if page.route.id !== '/playing'}<PlayerBar />{/if}
 	<SongMenu />
 	<LyricsDialog />
+	<SongEditor />
 {/if}
 
 <style>
@@ -100,7 +127,7 @@
 	}
 	@media (width >= 800px) {
 		.page {
-			padding: 0 0 0 16rem;
+			padding: 0 0 0 var(--nav-width);
 		}
 		.playing {
 			padding-bottom: 6rem;

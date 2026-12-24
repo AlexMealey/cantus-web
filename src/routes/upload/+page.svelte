@@ -38,6 +38,7 @@
 		const existing = track.result?.existing;
 		return existing ? `Already in the library as “${existing.title}”. It will be linked, not stored twice.` : 'Uploaded';
 	}
+	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
 <main>
@@ -50,8 +51,8 @@
 			ondragover={(e) => (e.preventDefault(), (over = true))} ondragleave={() => (over = false)} ondrop={drop}>
 			<p>FLAC, MP3 or M4A. Drop files or folders here, or choose them. Lyrics in .lrc files are added to songs of the same name.</p>
 			<div class="row">
-				<label class="button">Choose files<input type="file" multiple accept=".flac,.mp3,.m4a,.m4b,.lrc,audio/*" onchange={choose} /></label>
-				<label class="button quiet">Choose a folder<input type="file" webkitdirectory onchange={choose} /></label>
+				<label class="button"><Icon name="file" size={20} />Choose files<input type="file" multiple accept=".flac,.mp3,.m4a,.m4b,.lrc,audio/*" onchange={choose} /></label>
+				<label class="button quiet"><Icon name="folder" size={20} />Choose a folder<input type="file" webkitdirectory onchange={choose} /></label>
 			</div>
 		</div>
 		<div role="status">
@@ -81,8 +82,8 @@
 				</AlbumFields>
 				<p class="error" role="alert">{album.error}</p>
 				<div class="row">
-					<button disabled={!album.ready || album.busy}>{album.busy ? 'Adding…' : 'Add to library'}</button>
-					<button type="button" class="quiet" disabled={album.busy} onclick={() => uploads.removeAlbum(album)}>Discard</button>
+					<button disabled={!album.ready || album.busy}><Icon name="add" size={20} />{album.busy ? 'Adding…' : 'Add to library'}</button>
+					<button type="button" class="quiet" disabled={album.busy} onclick={() => uploads.removeAlbum(album)}><Icon name="delete" size={20} />Discard</button>
 					{#if !album.ready}<small>Available once every song is uploaded.</small>{/if}
 				</div>
 			</form>

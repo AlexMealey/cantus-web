@@ -11,7 +11,7 @@ function crc(bytes: Uint8Array, width: 8 | 16, polynomial: number) {
 }
 
 /** Writes 16-bit mono FLAC without compressing it, so that tests can make their own music. */
-export function flac(samples: Float32Array, rate: 44100 | 48000): Buffer {
+export function flac(samples: Float32Array, rate: 44100 | 48000, tags: Record<string, string> = {}): Buffer {
 	const SIZE = 4096;
 	const pcm = Buffer.alloc(samples.length * 2);
 	samples.forEach((sample, i) => pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, sample)) * 32767), i * 2));
@@ -23,7 +23,17 @@ export function flac(samples: Float32Array, rate: 44100 | 48000): Buffer {
 	info.writeBigUInt64BE((BigInt(rate) << 44n) | (15n << 36n) | BigInt(samples.length), 10);
 	createHash('md5').update(pcm).digest().copy(info, 18);
 
-	const parts = [Buffer.from('fLaC'), Buffer.from([0x80, 0, 0, 34]), info];
+	const sized = (text: string) => {
+		const bytes = Buffer.from(text);
+		const size = Buffer.alloc(4);
+		size.writeUInt32LE(bytes.length);
+		return Buffer.concat([size, bytes]);
+	};
+	const count = Buffer.alloc(4);
+	count.writeUInt32LE(Object.keys(tags).length);
+	const comments = Buffer.concat([sized('test'), count, ...Object.entries(tags).map(([name, value]) => sized(`${name}=${value}`))]);
+	const head = Buffer.from([0x84, 0, comments.length >> 8, comments.length & 255]);
+	const parts = [Buffer.from('fLaC'), Buffer.from([0, 0, 0, 34]), info, head, comments];
 	for (let start = 0, number = 0; start < samples.length; start += SIZE, number++) {
 		const length = Math.min(SIZE, samples.length - start);
 		// The frame number is written like a character in UTF-8.

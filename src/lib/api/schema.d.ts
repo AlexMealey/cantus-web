@@ -409,6 +409,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lookup/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find tags for an album or a song */
+        get: operations["lookupTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -542,15 +559,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List running parties
-         * @description Everyone with an account can join them.
+         * List running parties and screens
+         * @description Leaves out private parties and screens that you are not invited to.
          */
         get: operations["listParties"];
         put?: never;
         /**
-         * Start a party
+         * Start a party or share a screen
          * @description Connect to it afterwards, to join it as its host. It ends ten minutes after
-         *     the last person has left.
+         *     the last person has left, or the screen's device.
          */
         post: operations["createParty"];
         delete?: never;
@@ -709,6 +726,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recordings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a song
+         * @description With its own title. Albums can name it differently.
+         */
+        get: operations["getSong"];
+        /**
+         * Change a song
+         * @description Albums that name it differently keep their title.
+         */
+        put: operations["editSong"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recordings/{id}/lyrics": {
         parameters: {
             query?: never;
@@ -741,6 +782,23 @@ export interface paths {
          * @description Albums keep their own titles. The replaced file is deleted after 30 days.
          */
         post: operations["mergeSongs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find songs that go with others */
+        post: operations["findRelated"];
         delete?: never;
         options?: never;
         head?: never;
@@ -822,7 +880,7 @@ export interface paths {
         };
         /**
          * Search artists, albums and songs
-         * @description Returns the best 20 artists, 20 albums and 50 songs.
+         * @description Returns the best 20 artists, 20 albums, 50 songs and 10 tags.
          */
         get: operations["search"];
         put?: never;
@@ -867,6 +925,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/lastfm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ask whether Last.fm is set up */
+        get: operations["getLastfmStatus"];
+        /** Set the API key for Last.fm */
+        put: operations["setLastfmKey"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/lookup": {
         parameters: {
             query?: never;
@@ -896,6 +972,62 @@ export interface paths {
         put?: never;
         /** Create the first administrator */
         post: operations["setUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tag-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the progress of the search for tags */
+        get: operations["getTagSearch"];
+        put?: never;
+        /**
+         * Find tags for songs without any
+         * @description Continues in the background. Everything it adds can be undone at once.
+         */
+        post: operations["startTagSearch"];
+        /** Stop looking for tags */
+        delete: operations["stopTagSearch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tags in use */
+        get: operations["listTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a tag with albums and songs */
+        get: operations["getTag"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1053,6 +1185,8 @@ export interface components {
             releases: components["schemas"]["Release"][];
             /** @description At most 500 */
             songs: components["schemas"]["Song"][];
+            /** @description The ten most common ones of the songs */
+            tags: components["schemas"]["TagCount"][];
         };
         ArtistPage: {
             items: components["schemas"]["Artist"][];
@@ -1114,7 +1248,7 @@ export interface components {
             kept_bytes: number;
             /**
              * @description `edit_album`, `delete_album`, `merge_albums`, `edit_artist`,
-             *     `merge_artists`, `merge_songs` or `edit_lyrics`
+             *     `merge_artists`, `merge_songs`, `edit_song`, `edit_lyrics` or `find_tags`
              */
             kind: string;
             /** @description What it was about, such as an album's title */
@@ -1173,6 +1307,13 @@ export interface components {
              */
             tracks: components["schemas"]["EditTrack"][];
         };
+        EditSong: {
+            /** @description Names in order; matching artists are reused */
+            artists: string[];
+            /** @description Stay as they are if left out */
+            tags?: components["schemas"]["NewTag"][] | null;
+            title: string;
+        };
         EditTrack: {
             artists: string[];
             /** Format: int64 */
@@ -1180,6 +1321,8 @@ export interface components {
             id: string;
             /** Format: int64 */
             number: number;
+            /** @description Stay as they are if left out */
+            tags?: components["schemas"]["NewTag"][] | null;
             title: string;
         };
         /** @description Body of every error response. */
@@ -1229,6 +1372,8 @@ export interface components {
             artists: string[];
             id: string;
             kind: components["schemas"]["ReleaseKind"];
+            /** @description Genres of the album, or of its artists if it has none */
+            tags: components["schemas"]["FoundTag"][];
             title: string;
             tracks: components["schemas"]["FoundTrack"][];
             /**
@@ -1236,6 +1381,12 @@ export interface components {
              * @description When the album first came out, not this edition
              */
             year?: number | null;
+        };
+        FoundTag: {
+            kind: components["schemas"]["TagKind"];
+            name: string;
+            /** @description `musicbrainz` or `lastfm` */
+            source: string;
         };
         FoundTrack: {
             artists: string[];
@@ -1275,6 +1426,14 @@ export interface components {
              * @description Bytes
              */
             size: number;
+        };
+        LastfmKey: {
+            /** @description Empty removes it */
+            key: string;
+        };
+        LastfmStatus: {
+            /** @description Whether there is a key. It is never shown again. */
+            enabled: boolean;
         };
         LinkInfo: {
             /** @enum {string} */
@@ -1362,6 +1521,11 @@ export interface components {
         NewShare: {
             can_edit: boolean;
         };
+        /** @description A tag that may be new. A known one keeps its name and kind. */
+        NewTag: {
+            kind?: components["schemas"]["TagKind"];
+            name: string;
+        };
         NewTrack: {
             artists: string[];
             /** Format: int64 */
@@ -1371,11 +1535,15 @@ export interface components {
             lyrics?: string | null;
             /** Format: int64 */
             number: number;
+            /** @description Ignored if the song is in the library already, like the lyrics */
+            tags?: components["schemas"]["NewTag"][];
             title: string;
             /** @description A finished upload of yours */
             upload_id: string;
         };
         PartyBasicCommand: {
+            /** @description This device plays for a screen. Only its owner can say so. */
+            speaker?: boolean;
             token: string;
             /** @enum {string} */
             type: "hello";
@@ -1401,6 +1569,10 @@ export interface components {
             recording_ids: string[];
             /** @enum {string} */
             type: "enqueue";
+        } | {
+            /** @enum {string} */
+            type: "invite";
+            user_ids: string[];
         } | {
             /** @enum {string} */
             type: "leave";
@@ -1453,6 +1625,11 @@ export interface components {
             mode: components["schemas"]["PartyLoop"];
             /** @enum {string} */
             type: "loop";
+        } | {
+            /** Format: double */
+            level: number;
+            /** @enum {string} */
+            type: "volume";
         };
         /** @description Something that only the host may do. */
         PartyHostControl: {
@@ -1469,9 +1646,19 @@ export interface components {
             type: "make_host";
             user_id: string;
         } | {
+            private: boolean;
+            /** @enum {string} */
+            type: "set_private";
+        } | {
+            /** @enum {string} */
+            type: "uninvite";
+            user_id: string;
+        } | {
             /** @enum {string} */
             type: "end";
         };
+        /** @enum {string} */
+        PartyKind: "party" | "screen";
         /** @enum {string} */
         PartyLoop: "off" | "all" | "one";
         PartyMember: components["schemas"]["PartyPerson"] & {
@@ -1509,6 +1696,25 @@ export interface components {
             /** @enum {string} */
             type: "ended";
         };
+        PartyOptions: {
+            /**
+             * @description Account IDs
+             * @default []
+             */
+            invited: string[];
+            /** @default party */
+            kind: components["schemas"]["PartyKind"];
+            /**
+             * @description Of a screen
+             * @default
+             */
+            name: string;
+            /**
+             * @description Only invited people see it. Screens always are.
+             * @default false
+             */
+            private: boolean;
+        };
         PartyPerson: {
             id: string;
             username: string;
@@ -1525,26 +1731,44 @@ export interface components {
             entry?: number | null;
             everyone_controls: boolean;
             host: components["schemas"]["PartyPerson"];
+            invited: components["schemas"]["PartyPerson"][];
+            kind: components["schemas"]["PartyKind"];
             loop: components["schemas"]["PartyLoop"];
             members: components["schemas"]["PartyMember"][];
+            /** @description Of a screen */
+            name: string;
             playing: boolean;
             /** Format: int64 */
             position_ms: number;
+            private: boolean;
             shuffle: boolean;
             /** Format: int64 */
             since_ms: number;
+            /** @description Whether the device that plays for a screen is connected */
+            speaker: boolean;
             /**
              * Format: int64
              * @description Changes with every new start or jump
              */
             turn: number;
+            /**
+             * Format: double
+             * @description Of a screen, from 0 to 1
+             */
+            volume: number;
             /** @description About to start, once everyone has loaded the song and sent `ready` */
             waiting: boolean;
         };
         PartySummary: {
             host: components["schemas"]["PartyPerson"];
             id: string;
+            /** @description Whether the host has invited you */
+            invited: boolean;
+            kind: components["schemas"]["PartyKind"];
             listeners: number;
+            /** @description Of a screen */
+            name: string;
+            private: boolean;
             song?: components["schemas"]["Song"] | null;
         };
         /** @enum {string} */
@@ -1577,9 +1801,23 @@ export interface components {
             playlist: components["schemas"]["Playlist"];
             /** @description In playing order */
             songs: components["schemas"]["Song"][];
+            /** @description The ten most common ones of the songs */
+            tags: components["schemas"]["TagCount"][];
         };
         RefreshRequest: {
             refresh_token: string;
+        };
+        RelatedQuery: {
+            /** @description More recordings to leave out */
+            exclude?: string[];
+            /** @description Add any other songs if too few are related */
+            fill?: boolean;
+            /** @description Up to 50 */
+            limit: number;
+            /** @description Recordings that the others should go with */
+            songs: string[];
+            /** @description Only songs with this tag */
+            tag_id?: string | null;
         };
         Release: {
             /** @description Account ID */
@@ -1635,6 +1873,7 @@ export interface components {
             artists: components["schemas"]["Artist"][];
             releases: components["schemas"]["Release"][];
             songs: components["schemas"]["Song"][];
+            tags: components["schemas"]["TagCount"][];
         };
         ServerInfo: {
             /**
@@ -1673,6 +1912,8 @@ export interface components {
         };
         /** @description A song outside the context of one album. */
         Song: {
+            /** @description Account ID */
+            added_by: string;
             /** @description The album it is shown with, if it is on several */
             album: components["schemas"]["SongAlbum"];
             artists: components["schemas"]["ArtistRef"][];
@@ -1685,11 +1926,47 @@ export interface components {
             id: string;
             title: string;
         };
+        SongDetails: components["schemas"]["Song"] & {
+            tags: components["schemas"]["Tag"][];
+        };
         SongPair: {
             first: string;
             second: string;
         };
+        Tag: {
+            id: string;
+            kind: components["schemas"]["TagKind"];
+            name: string;
+        };
+        TagCount: {
+            id: string;
+            kind: components["schemas"]["TagKind"];
+            name: string;
+            /** Format: int64 */
+            song_count: number;
+        };
+        TagDetails: {
+            /** @description Albums where at least half of the songs have it, at most 100 */
+            releases: components["schemas"]["Release"][];
+            /** @description At most 500 */
+            songs: components["schemas"]["Song"][];
+            tag: components["schemas"]["TagCount"];
+        };
+        /** @enum {string} */
+        TagKind: "genre" | "mood" | "other";
+        TagSearch: {
+            /** @description Albums looked at so far */
+            done: number;
+            /** @description Why it stopped early */
+            error?: string | null;
+            running: boolean;
+            /** @description Albums that got tags */
+            tagged: number;
+            total: number;
+        };
         Track: {
+            /** @description Account ID of whoever added the song */
+            added_by: string;
             artists: components["schemas"]["ArtistRef"][];
             audio: components["schemas"]["AudioInfo"];
             /** Format: int64 */
@@ -1699,6 +1976,7 @@ export interface components {
             number: number;
             /** @description The song itself, which can be on several albums */
             recording_id: string;
+            tags: components["schemas"]["Tag"][];
             title: string;
         };
         Unchecked: {
@@ -2495,6 +2773,42 @@ export interface operations {
             };
         };
     };
+    lookupTags: {
+        parameters: {
+            query: {
+                artist: string;
+                album?: string;
+                /** @description Number of songs on the album */
+                tracks?: number;
+                /** @description For tags of one song */
+                title?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestions from MusicBrainz, and from Last.fm if there is a key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundTag"][];
+                };
+            };
+            /** @description Off, busy or not allowed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -2728,7 +3042,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PartyOptions"] | null;
+            };
+        };
         responses: {
             /** @description Started, without songs */
             200: {
@@ -2761,7 +3079,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Connected. If the party is over, `ended` follows */
+            /** @description Connected. If the party is over or not for you, `ended` follows */
             101: {
                 headers: {
                     [name: string]: unknown;
@@ -3112,6 +3430,72 @@ export interface operations {
             };
         };
     };
+    getSong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The song */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongDetails"];
+                };
+            };
+            /** @description No such song */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    editSong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditSong"];
+            };
+        };
+        responses: {
+            /** @description Changed; can be undone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongDetails"];
+                };
+            };
+            /** @description Invalid, not yours, or no such song */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     getLyrics: {
         parameters: {
             query?: never;
@@ -3201,6 +3585,39 @@ export interface operations {
             };
             /** @description No such song, or needs `merge` */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    findRelated: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelatedQuery"];
+            };
+        };
+        responses: {
+            /** @description The best first, a little different each time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Song"][];
+                };
+            };
+            /** @description Too many songs */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3470,6 +3887,68 @@ export interface operations {
             };
         };
     };
+    getLastfmStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastfmStatus"];
+                };
+            };
+            /** @description Only for administrators */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    setLastfmKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LastfmKey"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastfmStatus"];
+                };
+            };
+            /** @description Not a key, or not an administrator */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     getLookupSettings: {
         parameters: {
             query?: never;
@@ -3556,6 +4035,142 @@ export interface operations {
             };
             /** @description Wrong token, invalid input or already set up */
             "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getTagSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current or last one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagSearch"];
+                };
+            };
+            /** @description Only for administrators */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    startTagSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started, or running already */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagSearch"];
+                };
+            };
+            /** @description Lookups are off, or not an administrator */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stopTagSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stops after the current album */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only for administrators */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Most used first, at most 1000 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagCount"][];
+                };
+            };
+        };
+    };
+    getTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tag */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagDetails"];
+                };
+            };
+            /** @description No song has such a tag */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

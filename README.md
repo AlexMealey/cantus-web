@@ -42,6 +42,23 @@ fastest of several pings, then keeps the audio element at the right place: small
 or slower, large ones by jumping. Pausing without control over the party only pauses that device.
 The browser test compares two devices, one with a slow and uneven connection, which must stay within 200 ms.
 
+An invitation shows on every page while the app is open. `nearby.svelte.ts` asks for running parties and screens every
+ten seconds.
+
+## Record view and screens
+
+`/record` shows a turntable that fills the screen, made for a television. Its look and an optional PIN are remembered
+on the device. The PIN only keeps passers-by from changing things: a browser can always be closed.
+
+"Use as a screen" shares that device. Its owner chooses "Control" on another device, whose player then steers the
+screen without making a sound. Invited people can add songs. A screen uses the same connection as a listening party
+(`party.role` tells what this device does in it).
+
+## Tags and related songs
+
+Tags come from the files (`upload/files.ts`), from people, or as suggestions from MusicBrainz and Last.fm. "Add more" in
+a playlist, song radio and Autoplay all ask the server for related songs (`player/related.ts`).
+
 ## Hosting
 
 Upload `build/` to any static host that answers unknown paths with `index.html`, or let cantus-server serve it.

@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, press, setUp, shot, useServer } from './server';
 
 // Stands in for MusicBrainz, the Cover Art Archive and LRCLIB.
 const mbid = 'e32a3f0b-1c19-3170-bb1c-650893774744';
@@ -85,7 +85,7 @@ test('fills in an album from MusicBrainz, follows its lyrics and undoes an edit'
 	await page.getByRole('status').getByRole('link', { name: 'Real Tones' }).click();
 
 	// Edit it, with other lyrics.
-	await page.getByRole('link', { name: 'Edit' }).click();
+	await press(page, 'Edit');
 	await page.getByRole('button', { name: 'Lyrics of Opening' }).click();
 	const lyrics = page.getByRole('dialog', { name: 'Lyrics of Opening' });
 	await expect(lyrics.getByLabel('Lyrics', { exact: true })).toHaveValue('[00:00.50]From a file');
@@ -206,8 +206,8 @@ test('renames and combines artists and albums, and empties the trash', async ({ 
 		await page.getByRole('button', { name: 'Add to library' }).click();
 		await expect(page.getByRole('status').getByRole('link', { name: `By ${artist}`, exact: true })).toBeVisible();
 	}
-	const combine = async (other: string) => {
-		await page.getByRole('button', { name: 'Combine', exact: true }).click();
+	const combine = async (other: string, start: () => Promise<void>) => {
+		await start();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByRole('searchbox').fill(other);
 		await dialog.getByRole('button', { name: 'Search' }).click();
@@ -218,7 +218,7 @@ test('renames and combines artists and albums, and empties the trash', async ({ 
 	};
 	await page.getByRole('link', { name: 'By Ana', exact: true }).click();
 	await page.locator('main').getByRole('link', { name: 'Ana', exact: true }).click();
-	await combine('Anna');
+	await combine('Anna', () => page.getByRole('button', { name: 'Combine', exact: true }).click());
 	await expect(page.getByText('2 albums · 2 songs')).toBeVisible();
 	await page.getByRole('button', { name: 'Rename' }).click();
 	await page.getByRole('dialog').getByLabel('Name').fill('Ana B.');
@@ -227,9 +227,9 @@ test('renames and combines artists and albums, and empties the trash', async ({ 
 	await shot(page, 'artist');
 
 	await page.locator('main').getByRole('link', { name: /By Ana(?!n)/ }).first().click();
-	await combine('By Anna');
+	await combine('By Anna', () => press(page, 'Combine'));
 	await expect(page.getByText('2 songs ·')).toBeVisible();
-	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+	await press(page, 'Delete');
 	await page.getByRole('button', { name: 'Delete album' }).click();
 	await expect(page.getByRole('heading', { name: 'Your music starts here' })).toBeVisible();
 	await open(page, 'Settings');

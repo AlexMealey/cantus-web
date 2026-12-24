@@ -11,11 +11,15 @@
 	import { moved } from '#lib/player/queue.js';
 	import { LIME } from '#lib/theme/theme.svelte.js';
 	import { menu } from '#lib/ui/menu.svelte.js';
+	import AddMore from '#lib/ui/AddMore.svelte';
 	import DownloadButton from '#lib/ui/DownloadButton.svelte';
 	import PlaylistCover from '#lib/ui/PlaylistCover.svelte';
+	import { requested } from '#lib/ui/requested.svelte.js';
+	import { playlistTarget } from '#lib/ui/targets.js';
 	import SongList from '#lib/ui/SongList.svelte';
 
-	const path = $derived({ id: page.params.id! });
+	const id = $derived(page.params.id!);
+	const path = $derived({ id });
 	const details = fetched(() => getPlaylist(path.id));
 	const playlist = $derived(details.data?.playlist);
 	const owner = $derived(playlist?.access === 'owner');
@@ -26,6 +30,7 @@
 	let deleting = $state<HTMLDialogElement>();
 	let form = $state({ name: '', description: '', coloured: false, accent: LIME });
 	let people = $state.raw<Schemas['Person'][]>([]);
+	let adding = $state(false);
 	let busy = $state(false);
 	let error = $state('');
 
@@ -109,6 +114,10 @@
 			() => unwrap(app.api.DELETE('/api/v1/playlists/{id}/songs/{recording_id}', { params }))
 		);
 	}
+
+	requested(() => !!playlist, { share, edit, leave, delete: () => deleting?.showModal() });
+	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 </script>
 
 <!-- Others may have changed a shared playlist meanwhile. -->
@@ -128,19 +137,20 @@
 				{#if playlist.shares.length}
 					<p class="muted">Shared with {playlist.shares.map(({ user }) => user.username).join(', ')}</p>
 				{/if}
-				<div class="row">
+				<div class="row actions">
 					{#if songs.length}
-						<button onclick={() => player.play(app.server!, songs)}>Play</button>
-						<button class="quiet" onclick={() => menu.open(playlist.name, songs)}>More</button>
+						<button onclick={() => player.play(app.server!, songs)}><Icon name="play" size={18} />Play</button>
 						<DownloadButton content={{ kind: 'playlist', details: details.data! }} />
 					{/if}
+					{#if playlist.access !== 'view'}<IconButton label="Add more" icon="add" words onclick={() => (adding = true)} />{/if}
 					{#if owner}
-						<button class="quiet" onclick={share}>Share</button>
-						<button class="quiet" onclick={edit}>Edit</button>
-						<button class="quiet" onclick={() => deleting?.showModal()}>Delete</button>
+						<IconButton label="Share" icon="share" class="quiet roomy" onclick={share} />
+						<IconButton label="Edit" icon="edit" class="quiet roomy" onclick={edit} />
+						<IconButton label="Delete" icon="delete" class="quiet roomy" onclick={() => deleting?.showModal()} />
 					{:else}
-						<button class="quiet" disabled={busy} onclick={leave}>Leave</button>
+						<IconButton label="Leave" icon="leave" class="quiet roomy" disabled={busy} onclick={leave} />
 					{/if}
+					<IconButton label="More" icon="more" onclick={(e) => menu.openAt(playlistTarget(playlist), e)} />
 				</div>
 			</div>
 		</div>
@@ -153,11 +163,12 @@
 				removeLabel="Remove from this playlist"
 			/>
 		{:else}
-			<p class="muted">Nothing here yet. Open a song's menu and choose “Add to playlist”.</p>
-			<a class="button quiet" href="/search">Find songs</a>
+			<p class="muted">Nothing here yet.</p>
 		{/if}
 	{/if}
 </main>
+
+{#if adding && details.data}<AddMore playlist={details.data} onadd={details.reload} onclose={() => (adding = false)} />{/if}
 
 <dialog bind:this={editing} aria-labelledby="edit-title">
 	<h2 id="edit-title">Edit playlist</h2>

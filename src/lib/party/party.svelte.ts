@@ -1,11 +1,13 @@
 import { ApiError, unwrap, type Schemas } from '../api/client';
 import { accessToken, authorizedApi } from '../auth/session';
 import { fromSongs, type QueueItem } from '../player/items';
+import { findRelated } from '../player/related';
 import { player, type Remote } from '../player/player.svelte';
 import { emptyQueue, type Loop } from '../player/queue';
 import type { Account, SavedServer } from '../servers/db';
 import { menu } from '../ui/menu.svelte';
 import { Clock } from './clock';
+import { rememberedScreen, rememberScreen } from './screen';
 import { correct, positionAt } from './sync';
 
 type Command = Schemas['PartyCommand'];
@@ -25,13 +27,27 @@ function fitting(items: QueueItem[], index = 0) {
 	return { ids: items.slice(start, start + MOST_SONGS).map((item) => item.recordingId), start };
 }
 
-/** The listening party that this device takes part in. While it does, the player follows the party. */
+/**
+ * A `listener` plays along with a party. A screen has one `speaker`, and every
+ * `remote` only steers it and stays silent.
+ */
+type Role = 'listener' | 'speaker' | 'remote';
+
+/** The listening party or screen that this device takes part in. While it does, the player follows it. */
 class Party implements Remote {
 	id = $state<string>();
 	state = $state.raw<State>();
 	connected = $state(false);
 	/** Not playing along on this device, while the party goes on */
 	away = $state(false);
+
+	role = $state<Role>('listener');
+	/** The browser wants a click before it lets a screen play. */
+	blocked = $state(false);
+	private level = $state<number>();
+	private levelSet = 0;
+	private growing = false;
+	private asked = '';
 
 	private me?: { server: SavedServer; user: Account };
 	private socket?: WebSocket;
@@ -66,6 +82,28 @@ class Party implements Remote {
 		return !!this.state?.members.find((member) => member.id === this.me?.user.id)?.can_control;
 	}
 
+	/** What to call it in messages */
+	private get place() {
+		return this.role === 'listener' ? 'party' : 'screen';
+	}
+
+	/** Whether this person may add songs to the end of the queue */
+	get canAdd() {
+		return this.canControl || this.state?.kind === 'screen';
+	}
+
+	/** How loud the screen is. Everyone in a party has their own volume. */
+	get volume() {
+		return this.role === 'listener' ? undefined : (this.level ?? 1);
+	}
+
+	setVolume(level: number) {
+		if (!this.control({ type: 'volume', level })) return;
+		// The slider must not jump back while the answer is on its way.
+		this.level = level;
+		this.levelSet = performance.now();
+	}
+
 	get shuffle() {
 		return !!this.state?.shuffle;
 	}
@@ -75,26 +113,55 @@ class Party implements Remote {
 	}
 
 	/** Starts a party with what is playing now. */
-	async start(server: SavedServer, user: Account) {
+	start(server: SavedServer, user: Account, options: Partial<Schemas['PartyOptions']> = {}) {
+		return this.create(server, user, options, 'listener');
+	}
+
+	/** Lets this person and those they invite choose the music on this device from others. */
+	async share(server: SavedServer, user: Account, name: string, invited: string[]) {
+		const id = await this.create(server, user, { kind: 'screen', name, invited }, 'speaker');
+		rememberScreen({ name, id, user: user.id });
+	}
+
+	/** Goes on being the screen that this device was before the page loaded again. */
+	resumeSharing(server: SavedServer, user: Account) {
+		const id = rememberedScreen(user.id);
+		if (id && !this.id && !player.current) this.join(server, user, id, [], 'speaker');
+	}
+
+	/** The music goes on, only for this device again. */
+	stopSharing() {
+		const { queue, position, playing } = player;
+		const server = this.me?.server;
+		this.send({ type: 'end' });
+		this.close();
+		rememberScreen({ id: '' });
+		if (server) void player.takeOver(server, queue, position, playing);
+	}
+
+	private async create(server: SavedServer, user: Account, options: Partial<Schemas['PartyOptions']>, role: Role) {
 		const { items, index } = player.queue;
 		const { ids, start } = fitting(items, index);
-		const { id } = await unwrap(authorizedApi(server).POST('/api/v1/parties'));
-		const first: Command[] = [];
+		const body = { kind: 'party' as const, name: '', private: false, invited: [], ...options };
+		const { id } = await unwrap(authorizedApi(server).POST('/api/v1/parties', { body }));
+		const first: Command[] = role === 'speaker' ? [{ type: 'volume', level: player.muted ? 0 : player.volume }] : [];
 		if (ids.length) {
 			first.push({ type: 'play', recording_ids: ids, index: index - start, position_ms: Math.round(player.position * 1000) });
 			if (!player.playing) first.push({ type: 'pause' });
 		}
 		if (player.loop !== 'off') first.push({ type: 'loop', mode: player.loop });
-		this.join(server, user, id, first);
+		this.join(server, user, id, first, role);
+		return id;
 	}
 
-	/** Must follow a click, or the browser refuses to play. */
-	join(server: SavedServer, user: Account, id: string, first: Command[] = []) {
+	/** Must follow a click, or the browser refuses to play. Whether it is a screen shows with the first answer. */
+	join(server: SavedServer, user: Account, id: string, first: Command[] = [], role: Role = 'listener') {
 		if (this.id === id) return;
 		this.leave();
 		player.stop();
 		this.me = { server, user };
 		this.id = id;
+		this.role = role;
 		this.first = first;
 		player.follow(server, this);
 		this.timers = [setInterval(() => this.sync(), CHECK), setInterval(() => this.ping(), PING)];
@@ -104,7 +171,8 @@ class Party implements Remote {
 
 	leave() {
 		if (!this.id) return;
-		this.send({ type: 'leave' });
+		// A screen that just goes away can come back.
+		if (this.role !== 'speaker') this.send({ type: 'leave' });
 		this.close();
 	}
 
@@ -117,7 +185,10 @@ class Party implements Remote {
 		this.socket = undefined;
 		socket?.close();
 		this.id = this.state = this.loaded = this.rejected = this.me = undefined;
-		this.connected = this.away = this.started = false;
+		this.connected = this.away = this.started = this.blocked = false;
+		this.level = undefined;
+		this.asked = '';
+		this.role = 'listener';
 		this.entries = [];
 		this.first = [];
 		this.failures = this.readyFor = 0;
@@ -148,7 +219,7 @@ class Party implements Remote {
 		socket.onopen = () => {
 			this.heard = performance.now();
 			this.clock.reset();
-			socket.send(JSON.stringify({ type: 'hello', token } satisfies Command));
+			socket.send(JSON.stringify({ type: 'hello', token, speaker: this.role === 'speaker' } satisfies Command));
 			// Several, because one answer can be slow by chance.
 			for (let n = 0; n < 5; n++) setTimeout(() => this.socket === socket && this.ping(), n * 80);
 		};
@@ -206,8 +277,13 @@ class Party implements Remote {
 				this.rejected = token;
 				return;
 			case 'ended':
-				this.close();
-				menu.say('The party is over');
+				if (this.role === 'speaker') {
+					rememberScreen({ id: '' });
+					// Remembered from an earlier visit, which nobody needs to hear about
+					if (!this.state) return this.close();
+				}
+				menu.say(this.role === 'listener' ? 'The party is over' : 'The screen is no longer shared');
+				return this.close();
 		}
 	}
 
@@ -216,6 +292,9 @@ class Party implements Remote {
 	private follow(state: State) {
 		const turned = state.turn !== this.state?.turn;
 		this.state = state;
+		if (state.kind === 'screen' && this.role === 'listener') this.role = 'remote';
+		if (performance.now() - this.levelSet > 700) this.level = state.volume;
+		if (this.role === 'speaker') player.applyVolume();
 		const items = this.entries.map((entry) => entry.item);
 		const index = this.entries.findIndex((entry) => entry.id === state.entry);
 		player.queue = index < 0 ? emptyQueue() : { items, original: items, index };
@@ -223,9 +302,36 @@ class Party implements Remote {
 		if (state.entry !== this.loaded) {
 			this.loaded = state.entry ?? undefined;
 			this.started = false;
-			if (index >= 0) void player.load(items[index]).then(() => this.sync());
+			if (index >= 0 && this.role !== 'remote') void player.load(items[index]).then(() => this.sync());
 		}
 		this.sync();
+		void this.grow();
+	}
+
+	/** The screen itself adds related songs before its queue ends, if its owner wants that. */
+	private async grow() {
+		const { state, me, id } = this;
+		const { items, index } = player.queue;
+		if (this.role !== 'speaker' || !player.autoplay || this.growing || !me || !state?.playing || state.loop !== 'off') return;
+		if (!items.length || items.length - index > 3) return;
+		const known = items.map((item) => item.recordingId);
+		// The same queue would only bring the same answer.
+		const asked = known.join();
+		if (asked === this.asked) return;
+		this.asked = asked;
+		this.growing = true;
+		try {
+			const more = await findRelated(me.server, { songs: known.slice(-20), exclude: known, limit: 20, fill: true });
+			if (this.id === id && more.length) this.enqueue(more, 'end');
+		} catch {
+			setTimeout(() => {
+				this.asked = '';
+				void this.grow();
+			}, 5000);
+		}
+		this.growing = false;
+		// The queue may have changed meanwhile.
+		void this.grow();
 	}
 
 	/** Brings the audio in line with the party. Called often, and whenever something changes. */
@@ -234,6 +340,7 @@ class Party implements Remote {
 		const { state } = this;
 		if (!state || !this.clock.known) return;
 		player.playing = state.playing && !this.away;
+		if (this.role === 'remote') return void (player.position = positionAt(state, this.clock.now()));
 		const audio = player.element;
 		if (!audio || player.loading || state.entry !== this.loaded) return;
 
@@ -307,8 +414,21 @@ class Party implements Remote {
 	/** The browser or the system paused it: a call, unplugged headphones, or playing is not allowed yet. */
 	interrupted() {
 		if (!this.started) return;
+		if (this.role === 'speaker') {
+			// Phones should see that it is silent.
+			this.started = false;
+			this.blocked = true;
+			return void this.control({ type: 'pause' });
+		}
 		this.away = true;
 		this.sync();
+	}
+
+	/** After a click on a screen that was not allowed to play */
+	unblock() {
+		if (!this.blocked) return;
+		this.blocked = false;
+		this.control({ type: 'resume' });
 	}
 
 	comeBack() {
@@ -320,8 +440,14 @@ class Party implements Remote {
 
 	/** Sends a command, or explains why not. */
 	private control(command: Command) {
-		if (!this.connected) menu.say('Reconnecting to the party. Try again in a moment.');
-		else if (!this.canControl) menu.say(`${this.state?.host.username} decides who can control this party.`);
+		if (!this.connected) menu.say(`Reconnecting to the ${this.place}. Try again in a moment.`);
+		else if (command.type === 'enqueue' && !command.next && this.canAdd) {
+			this.send(command);
+			return true;
+		} else if (!this.canControl) {
+			const { host, kind } = this.state!;
+			menu.say(kind === 'screen' ? `You can add songs to the queue. ${host.username} decides the rest.` : `${host.username} decides who can control this party.`);
+		}
 		else {
 			this.send(command);
 			return true;
@@ -334,8 +460,10 @@ class Party implements Remote {
 	}
 
 	toggle() {
+		this.blocked = false;
 		if (this.away) this.comeBack();
 		else if (this.canControl) this.control({ type: this.state?.playing ? 'pause' : 'resume' });
+		else if (this.role === 'remote') this.control({ type: 'pause' });
 		else if (this.state?.playing) {
 			this.away = true;
 			this.sync();
@@ -378,6 +506,11 @@ class Party implements Remote {
 
 	setLoop(mode: Loop) {
 		this.control({ type: 'loop', mode });
+	}
+
+	/** For the host */
+	invite(user_id: string, invited: boolean) {
+		this.control(invited ? { type: 'invite', user_ids: [user_id] } : { type: 'uninvite', user_id });
 	}
 
 	/** For the host */

@@ -1,36 +1,37 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { unwrap, type Schemas } from '#lib/api/client.js';
+	import { goto } from '$app/navigation';
+	import type { Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { count, names } from '#lib/format.js';
+	import { nearby } from '#lib/party/nearby.svelte.js';
 	import { party } from '#lib/party/party.svelte.js';
 
-	let { onlist }: { onlist?: (parties: number) => void } = $props();
-	let parties = $state.raw<Schemas['PartySummary'][]>([]);
-	const others = $derived(parties.filter(({ id }) => id !== party.id));
-
-	async function load() {
-		if (document.hidden) return;
-		// Nobody is told about a failure: the next try follows soon.
-		parties = await unwrap(app.api.GET('/api/v1/parties')).catch(() => []);
-		onlist?.(parties.length);
-	}
-	onMount(() => {
-		void load();
-		const timer = setInterval(load, 10_000);
-		return () => clearInterval(timer);
-	});
+	const mine = ({ host }: Schemas['PartySummary']) => host.id === app.user?.id;
 </script>
 
-<svelte:document onvisibilitychange={load} />
+{#snippet song({ song }: Schemas['PartySummary'])}
+	{#if song}<p>{song.title} · {names(song.artists)}</p>{/if}
+{/snippet}
 
-{#each others as { id, host, listeners, song } (id)}
-	<section class="feature" aria-label="Party of {host.username}">
+{#each nearby.parties as one (one.id)}
+	<section class="feature" aria-label="Party of {one.host.username}">
 		<div>
-			<strong>{host.username} is listening{listeners > 1 ? ` with ${count(listeners - 1, 'other')}` : ''}</strong>
-			{#if song}<p>{song.title} · {names(song.artists)}</p>{/if}
+			<strong>{one.host.username} is listening{one.listeners > 1 ? ` with ${count(one.listeners - 1, 'other')}` : ''}</strong>
+			{@render song(one)}
 		</div>
-		<button onclick={() => party.join(app.server!, app.user!, id)}>Join</button>
+		<button onclick={() => party.join(app.server!, app.user!, one.id)}>Join</button>
+	</section>
+{/each}
+{#each nearby.screens as one (one.id)}
+	<section class="feature" aria-label="Screen {one.name}">
+		<div>
+			<strong>{mine(one) ? one.name : `${one.name} of ${one.host.username}`}</strong>
+			{@render song(one)}
+		</div>
+		<button onclick={() => {
+			party.join(app.server!, app.user!, one.id);
+			void goto('/party');
+		}}>{mine(one) ? 'Control' : 'Add music'}</button>
 	</section>
 {/each}
 

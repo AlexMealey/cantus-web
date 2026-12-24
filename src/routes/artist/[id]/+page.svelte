@@ -9,14 +9,24 @@
 	import { player } from '#lib/player/player.svelte.js';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
 	import Combine from '#lib/ui/Combine.svelte';
+	import { requested } from '#lib/ui/requested.svelte.js';
+	import TagLinks from '#lib/ui/TagLinks.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
 
-	const details = fetched(() => getArtist(page.params.id!));
+	const id = $derived(page.params.id!);
+	const details = fetched(() => getArtist(id));
 	const songs = $derived(fromSongs(details.data?.songs ?? []));
 	let combining = $state(false);
 	let dialog = $state<HTMLDialogElement>();
 	let name = $state('');
 	let error = $state('');
+
+	function startRename() {
+		name = details.data!.artist.name;
+		error = '';
+		dialog?.showModal();
+	}
+	requested(() => !!details.data, { rename: startRename, combine: () => (combining = true) });
 
 	async function rename() {
 		error = '';
@@ -29,6 +39,8 @@
 			error = messageOf(e);
 		}
 	}
+	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 </script>
 
 <main class="wide">
@@ -38,15 +50,16 @@
 	{/if}
 </main>
 
-{#snippet content({ artist, releases, appears_on }: NonNullable<typeof details.data>)}
+{#snippet content({ artist, releases, appears_on, tags }: NonNullable<typeof details.data>)}
 	<h1>{artist.name}</h1>
 	<p class="muted">{count(releases.length, 'album')} · {count(artist.song_count, 'song')}</p>
+	<TagLinks {tags} />
 	<div class="row actions">
-		{#if songs.length}<button onclick={() => player.play(app.server!, songs)}>Play</button>{/if}
+		{#if songs.length}<button onclick={() => player.play(app.server!, songs)}><Icon name="play" size={18} />Play</button>{/if}
 		{#if app.can('edit_any')}
-			<button class="quiet" onclick={() => ((name = artist.name), (error = ''), dialog?.showModal())}>Rename</button>
+			<IconButton label="Rename" icon="edit" onclick={startRename} />
 		{/if}
-		{#if app.can('merge')}<button class="quiet" onclick={() => (combining = true)}>Combine</button>{/if}
+		{#if app.can('merge')}<IconButton label="Combine" icon="combine" words onclick={() => (combining = true)} />{/if}
 	</div>
 	<dialog bind:this={dialog} aria-labelledby="rename-title">
 		<h2 id="rename-title">Rename artist</h2>

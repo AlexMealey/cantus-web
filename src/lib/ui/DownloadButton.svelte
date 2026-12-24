@@ -19,10 +19,12 @@
 	});
 
 	const run = (work: () => Promise<unknown>) => work().catch((error) => menu.say(messageOf(error)));
+	import IconButton from './IconButton.svelte';
 </script>
 
 {#if downloads.supported && (saved || app.can('download_offline'))}
-	<button class="quiet" onclick={() => (saved ? dialog?.showModal() : run(() => downloads.add(content)))}>{label}</button>
+	<IconButton {label} icon={saved && progress.ready === progress.total ? 'downloaded' : 'download'} words={!!saved && progress.ready < progress.total}
+		onclick={() => (saved ? dialog?.showModal() : run(() => downloads.add(content)))} />
 	<dialog bind:this={dialog} aria-labelledby="download-title">
 		{#if saved}
 			<h2 id="download-title">“{nameOf(content)}” on this device</h2>
@@ -41,9 +43,6 @@
 {/if}
 
 <style>
-	button {
-		font-variant-numeric: tabular-nums;
-	}
 	p:last-child {
 		margin-bottom: 0;
 	}

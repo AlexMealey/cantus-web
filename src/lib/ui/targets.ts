@@ -1,0 +1,97 @@
+import { goto } from '$app/navigation';
+import { messageOf, unwrap, type Schemas } from '../api/client';
+import { app } from '../app.svelte';
+import { library } from '../library.svelte';
+import { getAlbum, getArtist, getPlaylist } from '../offline/library';
+import { fromAlbum, fromSongs, type QueueItem } from '../player/items';
+import { player } from '../player/player.svelte';
+import { openRecord } from '../record/open';
+import { menu, type Action, type Target } from './menu.svelte';
+import { songEditor } from './songEditor.svelte';
+
+// What the menu offers for each kind of thing. `?do=` makes a page open one of its dialogs.
+
+const goToArtists = (artists: Schemas['ArtistRef'][]): Action[] =>
+	artists.map(({ id, name }) => ({ label: `Go to ${name}`, icon: 'artist', run: () => goto(`/artist/${id}`) }));
+
+export function songTarget(song: QueueItem, more: Action[] = []): Target {
+	const { recordingId, title, artists, audio, album, albumId, coverId } = song;
+	const actions: Action[] = [
+		{ label: 'Go to album', icon: 'album', run: () => goto(`/album/${albumId}`) },
+		...goToArtists(artists)
+	];
+	if (player.canControl) {
+		actions.unshift({ label: 'Song radio', icon: 'radio', run: () => player.radio(app.server!, song).catch((e) => menu.say(messageOf(e))) });
+	}
+	if (song.addedBy && app.canEdit(song.addedBy)) {
+		actions.push({ label: 'Edit song', icon: 'edit', run: () => songEditor.open(song) });
+	}
+	const details = { recording_id: recordingId, title, artists, audio, added_by: song.addedBy ?? '', album: { id: albumId, title: album, cover_id: coverId } };
+	return {
+		title,
+		song,
+		songs: [song],
+		download: { kind: 'song', id: recordingId, load: async () => ({ kind: 'song', details }) },
+		actions: [...actions, ...more]
+	};
+}
+
+/** The song that is playing */
+export const playingTarget = (song: QueueItem) => songTarget(song, [{ label: 'Record view', icon: 'record', run: openRecord }]);
+
+export const mayDelete = (release: Schemas['Release']) =>
+	app.can('delete_any') || (app.can('upload') && release.added_by === app.user?.id);
+
+export function deleteAlbum({ id, title }: Schemas['Release']) {
+	menu.ask({
+		title: `Delete “${title}”?`,
+		text: "Its songs are deleted for everyone, except those that are also on another album. They also leave everyone's playlists. You can undo this for 30 days.",
+		yes: 'Delete album',
+		no: 'Keep it',
+		run: async () => {
+			await unwrap(app.api.DELETE('/api/v1/releases/{id}', { params: { path: { id } } }));
+			player.remove((item) => item.albumId === id);
+			menu.say('Album deleted. You can undo this in the history.');
+			library.changed();
+			await goto('/');
+		}
+	});
+}
+
+export function albumTarget(release: Schemas['Release']): Target {
+	const { id } = release;
+	const actions = goToArtists(release.artists);
+	if (app.canEdit(release.added_by)) actions.push({ label: 'Edit', icon: 'edit', run: () => goto(`/album/${id}/edit`) });
+	if (app.can('merge')) actions.push({ label: 'Combine', icon: 'combine', run: () => goto(`/album/${id}?do=combine`) });
+	if (mayDelete(release)) actions.push({ label: 'Delete', icon: 'delete', run: () => deleteAlbum(release) });
+	return {
+		title: release.title,
+		songs: async () => fromAlbum(await getAlbum(id)),
+		download: { kind: 'album', id, load: async () => ({ kind: 'album', details: await getAlbum(id) }) },
+		actions
+	};
+}
+
+export function playlistTarget({ id, name, access, accent }: Schemas['Playlist']): Target {
+	const ask = (what: string) => () => goto(`/playlist/${id}?do=${what}`);
+	return {
+		title: name,
+		songs: async () => fromSongs((await getPlaylist(id)).songs).map((song) => ({ ...song, accent })),
+		download: { kind: 'playlist', id, load: async () => ({ kind: 'playlist', details: await getPlaylist(id) }) },
+		actions:
+			access === 'owner'
+				? [
+						{ label: 'Share', icon: 'share', run: ask('share') },
+						{ label: 'Edit', icon: 'edit', run: ask('edit') },
+						{ label: 'Delete', icon: 'delete', run: ask('delete') }
+					]
+				: [{ label: 'Leave', icon: 'leave', run: ask('leave') }]
+	};
+}
+
+export function artistTarget({ id, name }: { id: string; name: string }): Target {
+	const actions: Action[] = [{ label: `Go to ${name}`, icon: 'artist', run: () => goto(`/artist/${id}`) }];
+	if (app.can('edit_any')) actions.push({ label: 'Rename', icon: 'edit', run: () => goto(`/artist/${id}?do=rename`) });
+	if (app.can('merge')) actions.push({ label: 'Combine', icon: 'combine', run: () => goto(`/artist/${id}?do=combine`) });
+	return { title: name, songs: async () => fromSongs((await getArtist(id)).songs), actions };
+}

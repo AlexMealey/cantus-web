@@ -1,49 +1,36 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { messageOf, unwrap } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
 	import { count, kinds, length, names, quality } from '#lib/format.js';
 	import { getAlbum } from '#lib/offline/library.js';
 	import { fromAlbum } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
+	import { commonTags } from '#lib/tags.js';
 	import Combine from '#lib/ui/Combine.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
 	import DownloadButton from '#lib/ui/DownloadButton.svelte';
 	import { menu } from '#lib/ui/menu.svelte.js';
+	import { requested } from '#lib/ui/requested.svelte.js';
+	import { albumTarget, deleteAlbum, mayDelete } from '#lib/ui/targets.js';
+	import TagLinks from '#lib/ui/TagLinks.svelte';
 	import SongRow from '#lib/ui/SongRow.svelte';
 
-	const details = fetched(() => getAlbum(page.params.id!));
+	const id = $derived(page.params.id!);
+	const details = fetched(() => getAlbum(id));
 	const album = $derived(details.data);
 	const release = $derived(album?.release);
-	let error = $state('');
-	let busy = $state(false);
-	let dialog = $state<HTMLDialogElement>();
 	const discs = $derived(new Set(album?.tracks.map((track) => track.disc)).size);
-	const mayDelete = $derived(app.can('delete_any') || (app.can('upload') && release?.added_by === app.user?.id));
 	const songs = $derived(album ? fromAlbum(album) : []);
 	let combining = $state(false);
 
-	async function remove() {
-		busy = true;
-		error = '';
-		try {
-			const id = album!.release.id;
-			await unwrap(app.api.DELETE('/api/v1/releases/{id}', { params: { path: { id } } }));
-			player.remove((item) => item.albumId === id);
-			menu.say('Album deleted. You can undo this in the history.');
-			await goto('/');
-		} catch (e) {
-			error = messageOf(e);
-		}
-		dialog?.close();
-		busy = false;
-	}
+	requested(() => !!album, { combine: () => (combining = true) });
+	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 </script>
 
 <main class="wide">
-	<p class="error" role="alert">{error || details.error}</p>
+	<p class="error" role="alert">{details.error}</p>
 	{#if album && release}
 		<div class="head">
 			<div class="art"><Cover id={release.cover_id} /></div>
@@ -56,13 +43,14 @@
 					{[kinds[release.kind], release.year, count(release.track_count, 'song'),
 						length(release.duration_ms / 1000)].filter(Boolean).join(' · ')}
 				</p>
-				<div class="row">
-					<button onclick={() => player.play(app.server!, songs)}>Play</button>
-					<button class="quiet" onclick={() => menu.open(release.title, songs)}>More</button>
+				<TagLinks tags={commonTags(album.tracks)} />
+				<div class="row actions">
+					<button onclick={() => player.play(app.server!, songs)}><Icon name="play" size={18} />Play</button>
 					<DownloadButton content={{ kind: 'album', details: album }} />
-					{#if app.canEdit(release.added_by)}<a class="button quiet" href="/album/{release.id}/edit">Edit</a>{/if}
-					{#if app.can('merge')}<button class="quiet" onclick={() => (combining = true)}>Combine</button>{/if}
-					{#if mayDelete}<button class="quiet" onclick={() => dialog?.showModal()}>Delete</button>{/if}
+					{#if app.canEdit(release.added_by)}<IconButton label="Edit" icon="edit" class="quiet roomy" href="/album/{release.id}/edit" />{/if}
+					{#if app.can('merge')}<IconButton label="Combine" icon="combine" class="quiet roomy" onclick={() => (combining = true)} />{/if}
+					{#if mayDelete(release)}<IconButton label="Delete" icon="delete" class="quiet roomy" onclick={() => deleteAlbum(release)} />{/if}
+					<IconButton label="More" icon="more" onclick={(e) => menu.openAt(albumTarget(release), e)} />
 				</div>
 			</div>
 		</div>
@@ -78,14 +66,6 @@
 				</li>
 			{/each}
 		</ol>
-		<dialog bind:this={dialog} aria-labelledby="delete-title">
-			<h2 id="delete-title">Delete “{release.title}”?</h2>
-			<p>Its songs are deleted for everyone, except those that are also on another album. They also leave everyone's playlists. You can undo this for 30 days.</p>
-			<div class="row">
-				<button class="danger" disabled={busy} onclick={remove}>Delete album</button>
-				<button class="quiet" disabled={busy} onclick={() => dialog?.close()}>Keep it</button>
-			</div>
-		</dialog>
 		{#if combining}
 			<Combine kind="album" id={release.id} name={release.title} onclose={() => (combining = false)} ondone={details.reload} />
 		{/if}

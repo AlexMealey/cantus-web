@@ -273,6 +273,7 @@ class Downloads {
 		const { owner } = this.account!;
 		this.problem = '';
 		if (!app.can('download_offline')) return;
+		let covers = false;
 		for (;;) {
 			const song = await db.songs.where({ owner }).filter(({ state }) => state === 'waiting').first();
 			if (!song || signal.aborted) break;
@@ -280,6 +281,9 @@ class Downloads {
 			if (!song.file || song.file.quality !== 'original') {
 				if (!navigator.onLine) return void (this.problem = 'Waiting for a connection.');
 				if (this.wifiOnly && network()?.type === 'cellular') return void (this.problem = 'Waiting for Wi-Fi.');
+				// Before the songs, so that something downloaded is complete.
+				if (!covers) await this.savePictures(signal);
+				covers = true;
 			}
 			try {
 				await this.process(song, signal);

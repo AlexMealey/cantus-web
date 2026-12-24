@@ -14,9 +14,11 @@ export type QueueItem = {
 	audio: Schemas['AudioInfo'];
 	/** Colour of the playlist it is played from */
 	accent?: string | null;
+	/** Account ID. Unknown for older downloads. */
+	addedBy?: string;
 };
 
-type Song = Pick<Schemas['Song'], 'recording_id' | 'title' | 'artists' | 'audio'>;
+type Song = Pick<Schemas['Song'], 'recording_id' | 'title' | 'artists' | 'audio' | 'added_by'>;
 
 const item = (song: Song, album: Schemas['SongAlbum']): QueueItem => ({
 	recordingId: song.recording_id,
@@ -27,7 +29,8 @@ const item = (song: Song, album: Schemas['SongAlbum']): QueueItem => ({
 	albumId: album.id,
 	coverId: album.cover_id,
 	duration: song.audio.duration_ms / 1000,
-	audio: song.audio
+	audio: song.audio,
+	addedBy: song.added_by
 });
 
 export const fromSongs = (songs: Schemas['Song'][]) => songs.map((song) => item(song, song.album));

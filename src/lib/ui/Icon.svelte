@@ -1,45 +1,141 @@
 <script module lang="ts">
-	// Outlines on a 24 by 24 grid.
-	const paths = {
-		home: 'M4 10.5 12 4l8 6.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9.5 20v-4a2.5 2.5 0 0 1 5 0v4',
-		search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13M15.3 15.3 20 20',
-		playlist: 'M4 6h12M4 11h8M4 16h6M14.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M17 17.5V10l3.5 1.5',
-		shuffle: 'M3 7h3.5c1.5 0 2.7.7 3.5 2l4 6c.8 1.3 2 2 3.5 2H21M3 17h3.5c1.5 0 2.7-.7 3.5-2M14 9c.8-1.3 2-2 3.5-2H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5',
-		loop: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1',
-		loopOne: 'M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1M11 10.5l1.5-1v5',
-		volume: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11',
-		muted: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5',
-		add: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 8v8M8 12h8',
-		lyrics: 'M4 6h16M4 11h10M4 16h7M16.5 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18.5 18v-6.5l2.5 1',
-		download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14',
-		remove: 'M6 6l12 12M18 6 6 18',
-		party: 'M4 15v-2.5a8 8 0 0 1 16 0V15M4 15.5a1.5 1.5 0 0 1 1.5-1.5H7v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 15.5a1.5 1.5 0 0 0-1.5-1.5H17v6h1.5a1.5 1.5 0 0 0 1.5-1.5z',
-		people: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 19.5c0-3 2.9-5 6.5-5s6.5 2 6.5 5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.9c2.1.7 3.5 2.4 3.5 4.6',
-		settings: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M8 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
-		show: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
-		hide: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M4 4l16 16'
+	// Phosphor icons (MIT). Only the ones named here become part of the app.
+	import homeSvg from '@phosphor-icons/core/regular/house.svg?raw';
+	import searchSvg from '@phosphor-icons/core/regular/magnifying-glass.svg?raw';
+	import playlistSvg from '@phosphor-icons/core/regular/playlist.svg?raw';
+	import shuffleSvg from '@phosphor-icons/core/regular/shuffle.svg?raw';
+	import loopSvg from '@phosphor-icons/core/regular/repeat.svg?raw';
+	import loopOneSvg from '@phosphor-icons/core/regular/repeat-once.svg?raw';
+	import volumeSvg from '@phosphor-icons/core/regular/speaker-high.svg?raw';
+	import mutedSvg from '@phosphor-icons/core/regular/speaker-slash.svg?raw';
+	import addSvg from '@phosphor-icons/core/regular/plus.svg?raw';
+	import lyricsSvg from '@phosphor-icons/core/regular/microphone-stage.svg?raw';
+	import downloadSvg from '@phosphor-icons/core/regular/download-simple.svg?raw';
+	import downloadedSvg from '@phosphor-icons/core/regular/check-circle.svg?raw';
+	import removeSvg from '@phosphor-icons/core/regular/x.svg?raw';
+	import partySvg from '@phosphor-icons/core/regular/headphones.svg?raw';
+	import peopleSvg from '@phosphor-icons/core/regular/users-three.svg?raw';
+	import settingsSvg from '@phosphor-icons/core/regular/gear-six.svg?raw';
+	import showSvg from '@phosphor-icons/core/regular/eye.svg?raw';
+	import hideSvg from '@phosphor-icons/core/regular/eye-slash.svg?raw';
+	import moreSvg from '@phosphor-icons/core/regular/dots-three.svg?raw';
+	import shareSvg from '@phosphor-icons/core/regular/share-network.svg?raw';
+	import editSvg from '@phosphor-icons/core/regular/pencil-simple.svg?raw';
+	import deleteSvg from '@phosphor-icons/core/regular/trash.svg?raw';
+	import leaveSvg from '@phosphor-icons/core/regular/sign-out.svg?raw';
+	import backSvg from '@phosphor-icons/core/regular/arrow-left.svg?raw';
+	import refreshSvg from '@phosphor-icons/core/regular/arrows-clockwise.svg?raw';
+	import undoSvg from '@phosphor-icons/core/regular/arrow-counter-clockwise.svg?raw';
+	import combineSvg from '@phosphor-icons/core/regular/arrows-merge.svg?raw';
+	import findSvg from '@phosphor-icons/core/regular/magic-wand.svg?raw';
+	import queueSvg from '@phosphor-icons/core/regular/queue.svg?raw';
+	import playNextSvg from '@phosphor-icons/core/regular/list-plus.svg?raw';
+	import recordSvg from '@phosphor-icons/core/regular/vinyl-record.svg?raw';
+	import artistSvg from '@phosphor-icons/core/regular/user.svg?raw';
+	import radioSvg from '@phosphor-icons/core/regular/radio.svg?raw';
+	import tagSvg from '@phosphor-icons/core/regular/tag.svg?raw';
+	import sidebarSvg from '@phosphor-icons/core/regular/sidebar-simple.svg?raw';
+	import saveSvg from '@phosphor-icons/core/regular/floppy-disk.svg?raw';
+	import checkSvg from '@phosphor-icons/core/regular/check.svg?raw';
+	import folderSvg from '@phosphor-icons/core/regular/folder-open.svg?raw';
+	import fileSvg from '@phosphor-icons/core/regular/file-plus.svg?raw';
+	import pictureSvg from '@phosphor-icons/core/regular/image.svg?raw';
+	import copySvg from '@phosphor-icons/core/regular/copy.svg?raw';
+	import inviteSvg from '@phosphor-icons/core/regular/user-plus.svg?raw';
+	import upSvg from '@phosphor-icons/core/regular/arrow-up.svg?raw';
+	import downSvg from '@phosphor-icons/core/regular/arrow-down.svg?raw';
+	import topSvg from '@phosphor-icons/core/regular/arrow-line-up.svg?raw';
+	import autoplaySvg from '@phosphor-icons/core/regular/infinity.svg?raw';
+	import stopSvg from '@phosphor-icons/core/regular/stop.svg?raw';
+	import numberSvg from '@phosphor-icons/core/regular/list-numbers.svg?raw';
+	import screenSvg from '@phosphor-icons/core/regular/television.svg?raw';
+	import lockSvg from '@phosphor-icons/core/regular/lock.svg?raw';
+	import unlockSvg from '@phosphor-icons/core/regular/lock-open.svg?raw';
+	import fullscreenSvg from '@phosphor-icons/core/regular/corners-out.svg?raw';
+	import customiseSvg from '@phosphor-icons/core/regular/sliders-horizontal.svg?raw';
+	import historySvg from '@phosphor-icons/core/regular/clock-counter-clockwise.svg?raw';
+	import albumSvg from '@phosphor-icons/core/regular/music-notes.svg?raw';
+	import playSvg from '@phosphor-icons/core/fill/play-fill.svg?raw';
+	import pauseSvg from '@phosphor-icons/core/fill/pause-fill.svg?raw';
+	import nextSvg from '@phosphor-icons/core/fill/skip-forward-fill.svg?raw';
+	import previousSvg from '@phosphor-icons/core/fill/skip-back-fill.svg?raw';
+
+	const files = {
+		home: homeSvg,
+		search: searchSvg,
+		playlist: playlistSvg,
+		shuffle: shuffleSvg,
+		loop: loopSvg,
+		loopOne: loopOneSvg,
+		volume: volumeSvg,
+		muted: mutedSvg,
+		add: addSvg,
+		lyrics: lyricsSvg,
+		download: downloadSvg,
+		downloaded: downloadedSvg,
+		remove: removeSvg,
+		party: partySvg,
+		people: peopleSvg,
+		settings: settingsSvg,
+		show: showSvg,
+		hide: hideSvg,
+		more: moreSvg,
+		share: shareSvg,
+		edit: editSvg,
+		delete: deleteSvg,
+		leave: leaveSvg,
+		back: backSvg,
+		refresh: refreshSvg,
+		undo: undoSvg,
+		combine: combineSvg,
+		find: findSvg,
+		queue: queueSvg,
+		playNext: playNextSvg,
+		record: recordSvg,
+		artist: artistSvg,
+		radio: radioSvg,
+		tag: tagSvg,
+		sidebar: sidebarSvg,
+		save: saveSvg,
+		check: checkSvg,
+		folder: folderSvg,
+		file: fileSvg,
+		picture: pictureSvg,
+		copy: copySvg,
+		invite: inviteSvg,
+		up: upSvg,
+		down: downSvg,
+		top: topSvg,
+		autoplay: autoplaySvg,
+		stop: stopSvg,
+		number: numberSvg,
+		screen: screenSvg,
+		lock: lockSvg,
+		unlock: unlockSvg,
+		fullscreen: fullscreenSvg,
+		customise: customiseSvg,
+		history: historySvg,
+		album: albumSvg,
+		play: playSvg,
+		pause: pauseSvg,
+		next: nextSvg,
+		previous: previousSvg
 	};
-	// Filled shapes
-	const solid = {
-		play: 'M7 4v16l13-8z',
-		pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
-		next: 'M5 4v16l10-8zM17 4h3v16h-3z',
-		previous: 'M19 4v16L9 12zM4 4h3v16H4z',
-		more: 'M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M19 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4'
-	};
-	export type IconName = keyof typeof paths | keyof typeof solid;
+	export type IconName = keyof typeof files;
+	const shape = (svg: string) => svg.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
 </script>
 
 <script lang="ts">
-	let { name }: { name: IconName } = $props();
+	let { name, size = 24 }: { name: IconName; size?: number } = $props();
 </script>
 
-{#if name in solid}
-	<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-		<path d={solid[name as keyof typeof solid]} />
-	</svg>
-{:else}
-	<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-		<path d={paths[name as keyof typeof paths]} />
-	</svg>
-{/if}
+<svg viewBox="0 0 256 256" width={size} height={size} fill="currentColor" aria-hidden="true">
+	<!-- From the package above, never from people. -->
+	{@html shape(files[name])}
+</svg>
+
+<style>
+	svg {
+		flex-shrink: 0;
+	}
+</style>

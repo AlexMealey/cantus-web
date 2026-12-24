@@ -1,13 +1,15 @@
 <script lang="ts">
 	import type { Schemas } from '#lib/api/client.js';
 	import { count } from '#lib/format.js';
+	import { contextMenu } from './contextMenu.js';
+	import { artistTarget } from './targets.js';
 
 	let { artists }: { artists: Schemas['Artist'][] } = $props();
 </script>
 
 <ul>
 	{#each artists as artist (artist.id)}
-		<li>
+		<li {@attach contextMenu(() => artistTarget(artist))}>
 			<a href="/artist/{artist.id}">
 				{artist.name}
 				<small>{count(artist.song_count, 'song')}</small>

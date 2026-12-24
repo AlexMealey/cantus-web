@@ -29,8 +29,8 @@ export function readable(hex: string): string {
 	return '#ffffff';
 }
 
-/** The most striking colour in RGBA pixels, or undefined for a grey picture. */
-export function striking(pixels: Uint8ClampedArray): string | undefined {
+/** The most striking colours in RGBA pixels, at most `count`. A grey picture has none. */
+export function palette(pixels: Uint8ClampedArray, count: number): string[] {
 	const hues = Array.from({ length: 12 }, () => ({ weight: 0, sum: [0, 0, 0] as Rgb }));
 	for (let i = 0; i < pixels.length; i += 4) {
 		const rgb: Rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
@@ -44,8 +44,24 @@ export function striking(pixels: Uint8ClampedArray): string | undefined {
 		hue.weight += weight;
 		rgb.forEach((part, at) => (hue.sum[at] += part * weight));
 	}
-	const best = hues.reduce((a, b) => (b.weight > a.weight ? b : a));
 	// A few coloured specks do not describe a black-and-white cover.
-	if (best.weight < (pixels.length / 4) * 0.005) return undefined;
-	return toHex(best.sum.map((part) => part / best.weight) as Rgb);
+	const real = hues.filter(({ weight }) => weight >= (pixels.length / 4) * 0.005);
+	const best = real.sort((a, b) => b.weight - a.weight).slice(0, count);
+	return best.map(({ weight, sum }) => toHex(sum.map((part) => part / weight) as Rgb));
+}
+
+export const striking = (pixels: Uint8ClampedArray): string | undefined => palette(pixels, 1)[0];
+
+/** A small version of a picture as RGBA pixels, enough to find its colours. */
+export async function pixelsOf(url: string): Promise<Uint8ClampedArray> {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error('The picture cannot be loaded.');
+	const size = 32;
+	const bitmap = await createImageBitmap(await response.blob());
+	const canvas = document.createElement('canvas');
+	canvas.width = canvas.height = size;
+	const context = canvas.getContext('2d')!;
+	context.drawImage(bitmap, 0, 0, size, size);
+	bitmap.close();
+	return context.getImageData(0, 0, size, size).data;
 }

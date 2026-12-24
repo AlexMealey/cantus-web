@@ -1,7 +1,7 @@
 import { media } from '../media.svelte';
 import { player } from '../player/player.svelte';
 import { load, save } from '../preferences';
-import { readable, striking } from './colour';
+import { pixelsOf, readable, striking } from './colour';
 
 export type AccentSource = 'colour' | 'artwork' | 'playlist';
 const KEY = 'cantus.theme';
@@ -45,16 +45,7 @@ class Theme {
 	}
 
 	private async readArtwork(coverId: string, url: string) {
-		const response = await fetch(url);
-		if (!response.ok) return;
-		const size = 32;
-		const bitmap = await createImageBitmap(await response.blob());
-		const canvas = document.createElement('canvas');
-		canvas.width = canvas.height = size;
-		const context = canvas.getContext('2d')!;
-		context.drawImage(bitmap, 0, 0, size, size);
-		bitmap.close();
-		const colour = striking(context.getImageData(0, 0, size, size).data);
+		const colour = striking(await pixelsOf(url));
 		if (player.current?.coverId === coverId) this.artwork = { coverId, colour };
 	}
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api, app, expectFits, newPage, open, PASSWORD, setUp, shot, useServer } from './server';
+import { api, app, expectFits, newPage, open, PASSWORD, press, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -154,12 +154,12 @@ test('shares a playlist for listening, then for editing', async ({ browser }) =>
 	await choose(page, 'Night Bus', 'Move up');
 	expect(await titles(page)).toEqual(['Low Tide', 'Night Bus', 'Déjà Vu']);
 
-	await page.getByRole('button', { name: 'Edit' }).click();
+	await press(page, 'Edit');
 	await page.getByLabel('Give it a colour').check();
 	await page.getByLabel('Colour', { exact: true }).fill('#ff9900');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
-	await page.getByRole('button', { name: 'Share' }).click();
+	await press(page, 'Share');
 	const access = page.getByRole('combobox', { name: 'ana' });
 	await access.selectOption('view');
 	await expect(page.getByText('Shared with ana')).toBeVisible();
@@ -178,7 +178,7 @@ test('shares a playlist for listening, then for editing', async ({ browser }) =>
 	await ana.getByRole('button', { name: 'More for Low Tide' }).click();
 	await expect(ana.getByRole('dialog').getByRole('button', { name: 'Play next' })).toBeVisible();
 	await expect(ana.getByRole('dialog').getByRole('button', { name: 'Move down' })).toBeHidden();
-	await ana.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+	await ana.keyboard.press('Escape');
 	await expect(ana.getByRole('button', { name: 'Edit' })).toBeHidden();
 
 	await access.selectOption('edit');
@@ -196,6 +196,6 @@ test('shares a playlist for listening, then for editing', async ({ browser }) =>
 	await ana.getByRole('link', { name: 'Road trip' }).click();
 	await ana.getByRole('button', { name: 'Play', exact: true }).first().click();
 	await expect.poll(() => accent(ana)).toBe('#ff9900');
-	await ana.getByRole('button', { name: 'Leave' }).click();
+	await press(ana, 'Leave');
 	await expect(ana.getByText('You have no playlists yet.', { exact: false })).toBeVisible();
 });

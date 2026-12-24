@@ -1,3 +1,5 @@
+import { cleanTags, type NewTag } from '../tags';
+
 /** What a file's tags say. Everything can be missing. */
 export type Tags = {
 	title?: string;
@@ -10,6 +12,8 @@ export type Tags = {
 	compilation?: boolean;
 	cover?: Blob;
 	lyrics?: string;
+	genres?: string[];
+	moods?: string[];
 };
 export type TaggedFile = { file: File; tags: Tags };
 export type Kind = 'album' | 'ep' | 'single' | 'compilation';
@@ -19,7 +23,7 @@ export type AlbumDraft = {
 	year: string;
 	kind: Kind;
 	cover?: Blob;
-	tracks: { file: File; title: string; artists: string; disc: number; number: number; lyrics: string }[];
+	tracks: { file: File; title: string; artists: string; disc: number; number: number; lyrics: string; tags: NewTag[] }[];
 };
 
 /** Names can contain commas and "&", so only a semicolon separates artists. */
@@ -60,7 +64,14 @@ function toDraft(items: TaggedFile[]): AlbumDraft {
 		const disc = tags.disc || 1;
 		const number = numbered ? tags.number! : (nextNumber.get(disc) ?? 0) + 1;
 		nextNumber.set(disc, number);
-		return { file, title: tags.title || titleFromName(file.name), artists: joinArtists(tags.artists), disc, number, lyrics: tags.lyrics ?? '' };
+		const songTags = cleanTags([
+			...(tags.genres ?? []).map((name) => ({ name, kind: 'genre' as const })),
+			...(tags.moods ?? []).map((name) => ({ name, kind: 'mood' as const }))
+		]);
+		return {
+			file, title: tags.title || titleFromName(file.name), artists: joinArtists(tags.artists), disc, number,
+			lyrics: tags.lyrics ?? '', tags: songTags
+		};
 	});
 
 	const first = sorted[0].tags;
