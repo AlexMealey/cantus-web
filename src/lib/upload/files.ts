@@ -1,6 +1,23 @@
+import { toLrc } from '../lyrics/lrc';
 import type { Tags } from './albums';
 
 export const isAudio = (file: File) => /\.(flac|mp3|m4a|m4b|mp4)$/i.test(file.name);
+
+const withoutEnding = (file: File) => (file.webkitRelativePath || file.name).replace(/\.[^.]+$/, '').toLowerCase();
+
+/** Reads the ".lrc" files that lie next to songs of the same name, and says how many there were. */
+export async function lyricsFor(audio: File[], files: File[]) {
+	const texts = new Map(files.filter((file) => /\.lrc$/i.test(file.name)).map((file) => [withoutEnding(file), file]));
+	const found = new Map<File, string>();
+	const used = new Set<File>();
+	for (const song of audio) {
+		const file = texts.get(withoutEnding(song));
+		if (!file || file.size > 100_000) continue;
+		found.set(song, await file.text());
+		used.add(file);
+	}
+	return { lyrics: found, used: used.size };
+}
 
 const COVER_SIZE = 1000;
 
@@ -10,6 +27,8 @@ export async function readTags(file: File): Promise<Tags> {
 	try {
 		const { common } = await parseBlob(file, { duration: false });
 		const picture = selectCover(common.picture);
+		// Some files have the lyrics twice, with and without times.
+		const timed = common.lyrics?.find((tag) => tag.syncText.some((line) => line.timestamp));
 		const list = (many?: string[], one?: string) => (many?.length ? many : one ? [one] : []);
 		return {
 			title: common.title,
@@ -20,6 +39,7 @@ export async function readTags(file: File): Promise<Tags> {
 			disc: common.discNumber,
 			number: common.trackNumber,
 			compilation: common.compilation,
+			lyrics: timed ? toLrc(timed.syncText) : common.lyrics?.find((tag) => tag.text)?.text,
 			cover: picture ? new Blob([new Uint8Array(picture.data)], { type: picture.format }) : undefined
 		};
 	} catch {

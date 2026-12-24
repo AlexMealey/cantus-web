@@ -9,6 +9,7 @@ export type Tags = {
 	number?: number;
 	compilation?: boolean;
 	cover?: Blob;
+	lyrics?: string;
 };
 export type TaggedFile = { file: File; tags: Tags };
 export type Kind = 'album' | 'ep' | 'single' | 'compilation';
@@ -18,7 +19,7 @@ export type AlbumDraft = {
 	year: string;
 	kind: Kind;
 	cover?: Blob;
-	tracks: { file: File; title: string; artists: string; disc: number; number: number }[];
+	tracks: { file: File; title: string; artists: string; disc: number; number: number; lyrics: string }[];
 };
 
 /** Names can contain commas and "&", so only a semicolon separates artists. */
@@ -59,7 +60,7 @@ function toDraft(items: TaggedFile[]): AlbumDraft {
 		const disc = tags.disc || 1;
 		const number = numbered ? tags.number! : (nextNumber.get(disc) ?? 0) + 1;
 		nextNumber.set(disc, number);
-		return { file, title: tags.title || titleFromName(file.name), artists: joinArtists(tags.artists), disc, number };
+		return { file, title: tags.title || titleFromName(file.name), artists: joinArtists(tags.artists), disc, number, lyrics: tags.lyrics ?? '' };
 	});
 
 	const first = sorted[0].tags;

@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
+	import type { QueueItem } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { menu } from './menu.svelte.js';
 
@@ -30,6 +31,12 @@
 	function enqueue(where: 'next' | 'end') {
 		player.enqueue(app.server!, menu.items, where);
 		menu.say(where === 'next' ? 'Playing next' : 'Added to the queue');
+	}
+
+	/** Plays it unless it is playing already, because that is where lyrics are. */
+	function showLyrics(song: QueueItem) {
+		if (player.current?.recordingId !== song.recordingId) void player.play(app.server!, [song], 0);
+		return goto('/playing?lyrics');
 	}
 
 	async function run(work: () => Promise<unknown>) {
@@ -85,6 +92,7 @@
 			<button class="item" onclick={() => act(() => enqueue('end'))}>Add to queue</button>
 			<button class="item" onclick={choose}>Add to playlist…</button>
 			{#if song}
+				<button class="item" onclick={() => act(() => showLyrics(song))}>Lyrics</button>
 				<button class="item" onclick={() => act(() => goto(`/album/${song.albumId}`))}>Go to album</button>
 				{#each song.artists as artist (artist.id)}
 					<button class="item" onclick={() => act(() => goto(`/artist/${artist.id}`))}>Go to {artist.name}</button>

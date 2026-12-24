@@ -60,7 +60,7 @@ test('uploads an album, plays it through and deletes it', async ({ browser }) =>
 	await expect(page.getByText('2 songs')).toBeVisible();
 	await expectFits(page);
 	await shot(page, 'album');
-	await page.getByRole('button', { name: 'Delete' }).click();
+	await page.getByRole('button', { name: 'Delete', exact: true }).click();
 	await page.getByRole('button', { name: 'Delete album' }).click();
 	await expect(page.getByRole('heading', { name: 'Your music starts here' })).toBeVisible();
 	await expect(player).toBeHidden();

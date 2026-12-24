@@ -1,9 +1,11 @@
 import { Upload } from 'tus-js-client';
+import { AlbumForm, TrackForm } from '../albums/form.svelte';
 import { messageOf, unwrap, type Schemas } from '../api/client';
 import { accessToken, authorizedApi } from '../auth/session';
 import type { Account, SavedServer } from '../servers/db';
-import { groupIntoAlbums, splitArtists, type AlbumDraft, type Kind, type TaggedFile } from './albums';
-import { isAudio, prepareCover, readTags } from './files';
+import { listen } from '../duplicates/fingerprint';
+import { groupIntoAlbums, type AlbumDraft, type TaggedFile } from './albums';
+import { isAudio, lyricsFor, readTags } from './files';
 
 /** Two keep a connection busy between small files without making the server's disk jump around. */
 const PARALLEL = 2;
@@ -11,37 +13,41 @@ const PARALLEL = 2;
 const identity = (file: File) =>
 	[file.webkitRelativePath || file.name, file.size, file.lastModified].join('/');
 
-export class TrackUpload {
-	title = $state('');
-	artists = $state('');
-	disc = $state(1);
-	number = $state(1);
+export class TrackUpload extends TrackForm {
 	state = $state<'waiting' | 'sending' | 'ready' | 'failed'>('waiting');
 	progress = $state(0);
 	error = $state('');
 	result = $state.raw<Schemas['Upload']>();
+	lyrics = $state('');
 	transfer?: Upload;
+	/** What it sounds like, once this device has listened to it */
+	fingerprint?: Promise<string>;
 
 	constructor(
 		readonly file: File,
 		draft: Omit<AlbumDraft['tracks'][number], 'file'>
 	) {
+		super();
 		Object.assign(this, draft);
+	}
+
+	get seconds() {
+		const audio = this.result?.audio;
+		return audio ? audio.duration_ms / 1000 : undefined;
+	}
+
+	async loadLyrics() {
+		return this.lyrics;
+	}
+
+	async saveLyrics(text: string) {
+		this.lyrics = text;
 	}
 }
 
-export class AlbumUpload {
-	title = $state('');
-	artists = $state('');
-	year = $state('');
-	kind = $state<Kind>('album');
-	cover = $state.raw<Blob>();
-	coverUrl = $state('');
-	tracks = $state<TrackUpload[]>([]);
-	publishing = $state(false);
-	error = $state('');
-
+export class AlbumUpload extends AlbumForm<TrackUpload> {
 	constructor({ tracks, cover, ...draft }: AlbumDraft) {
+		super();
 		Object.assign(this, draft);
 		this.tracks = tracks.map(({ file, ...track }) => new TrackUpload(file, track));
 		if (cover) void this.setCover(cover).catch(() => {}); // A broken picture inside a file is not worth an error.
@@ -51,17 +57,19 @@ export class AlbumUpload {
 		return this.tracks.length > 0 && this.tracks.every((track) => track.state === 'ready');
 	}
 
-	async setCover(picture: Blob) {
-		const cover = await prepareCover(picture);
-		this.clearCover();
-		this.cover = cover;
-		this.coverUrl = URL.createObjectURL(cover);
-	}
-
-	clearCover() {
-		if (this.coverUrl) URL.revokeObjectURL(this.coverUrl);
-		this.cover = undefined;
-		this.coverUrl = '';
+	publish(server: SavedServer) {
+		return this.saving(async () => {
+			const api = authorizedApi(server);
+			const info = await this.info(api);
+			const tracks = [];
+			for (const track of this.tracks) {
+				const place = { upload_id: track.result!.id, ...this.place(track), lyrics: track.lyrics || null };
+				// Songs that this device cannot listen to can be compared later, on another one.
+				const fingerprint = (await track.fingerprint?.catch(() => '')) || null;
+				tracks.push({ ...place, fingerprint });
+			}
+			return unwrap(api.POST('/api/v1/releases', { body: { ...info, tracks } }));
+		});
 	}
 }
 
@@ -81,12 +89,14 @@ class Uploads {
 		// Choosing the same file twice would send it twice.
 		const known = new Set(this.albums.flatMap((album) => album.tracks.map((track) => identity(track.file))));
 		const audio = files.filter(isAudio);
-		this.skipped = files.length - audio.length;
+		const { lyrics, used } = await lyricsFor(audio, files);
+		this.skipped = files.length - audio.length - used;
 		for (let i = audio.length; i--; ) if (known.has(identity(audio[i]))) audio.splice(i, 1);
 		this.reading += audio.length;
 		const tagged: TaggedFile[] = [];
 		for (const file of audio) {
-			tagged.push({ file, tags: await readTags(file) });
+			const tags = await readTags(file);
+			tagged.push({ file, tags: { ...tags, lyrics: lyrics.get(file) || tags.lyrics } });
 			this.reading--;
 		}
 		if (this.owner?.user.id !== user.id) return; // Signed out in the meantime.
@@ -135,6 +145,9 @@ class Uploads {
 			if (track.result.state !== 'ready') throw new Error(track.result.error ?? 'The server could not check this file.');
 			track.progress = 1;
 			track.state = 'ready';
+			// Known audio was compared when it was first added.
+			const { audio, existing } = track.result;
+			if (audio && !existing) track.fingerprint = listen(async () => track.file, audio.duration_ms / 1000);
 		} catch (error) {
 			track.state = 'failed';
 			track.error = explain(error);
@@ -162,47 +175,14 @@ class Uploads {
 		this.startNext();
 	}
 
-	/** Returns the new album's ID. */
-	async publish(album: AlbumUpload): Promise<string | undefined> {
-		const api = authorizedApi(this.owner!.server);
-		album.publishing = true;
-		album.error = '';
-		try {
-			let cover_id = null;
-			if (album.cover) {
-				const image = api.POST('/api/v1/images', {
-					body: album.cover as never,
-					bodySerializer: (body) => body,
-					headers: { 'Content-Type': 'image/jpeg' }
-				});
-				cover_id = (await unwrap(image)).id;
-			}
-			const { release } = await unwrap(
-				api.POST('/api/v1/releases', {
-					body: {
-						title: album.title,
-						kind: album.kind,
-						year: album.year ? Number(album.year) : null,
-						artists: splitArtists(album.artists),
-						cover_id,
-						tracks: album.tracks.map((track) => ({
-							upload_id: track.result!.id,
-							disc: track.disc,
-							number: track.number,
-							title: track.title,
-							artists: splitArtists(track.artists || album.artists)
-						}))
-					}
-				})
-			);
+	/** Returns the new album. */
+	async publish(album: AlbumUpload) {
+		const published = await album.publish(this.owner!.server);
+		if (published) {
 			album.clearCover();
 			this.albums = this.albums.filter((other) => other !== album);
-			return release.id;
-		} catch (error) {
-			album.error = messageOf(error);
-		} finally {
-			album.publishing = false;
 		}
+		return published;
 	}
 
 	/** Forgets everything after signing out. The server keeps partial uploads for a week. */

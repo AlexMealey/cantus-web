@@ -6,6 +6,8 @@
 	import { app } from '#lib/app.svelte.js';
 	import { media } from '#lib/media.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
+	import { lyrics } from '#lib/lyrics/lyrics.svelte.js';
+	import LyricsDialog from '#lib/ui/LyricsDialog.svelte';
 	import Nav from '#lib/ui/Nav.svelte';
 	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
@@ -29,6 +31,7 @@
 		untrack(prepareMedia);
 		return () => {
 			menu.close();
+			lyrics.close();
 			player.stop();
 			uploads.reset();
 			media.reset();
@@ -53,6 +56,7 @@
 	</div>
 	{#if page.route.id !== '/playing'}<PlayerBar />{/if}
 	<SongMenu />
+	<LyricsDialog />
 {/if}
 
 <style>

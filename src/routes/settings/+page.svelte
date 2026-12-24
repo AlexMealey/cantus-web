@@ -13,9 +13,24 @@
 	let busy = $state(false);
 	let error = $state('');
 	let status = $state('');
+	/** Nothing until it is loaded */
+	let contact = $state<string>();
 
 	const load = async () => (devices = await unwrap(app.api.GET('/api/v1/me/devices')));
-	onMount(() => run(load));
+	onMount(() =>
+		run(async () => {
+			await load();
+			if (app.user?.role === 'admin') contact = (await unwrap(app.api.GET('/api/v1/settings/lookup'))).contact ?? '';
+		})
+	);
+
+	const saveContact = () =>
+		run(async () => {
+			const saved = await unwrap(app.api.PUT('/api/v1/settings/lookup', { body: { contact } }));
+			contact = saved.contact ?? '';
+			status = contact ? 'Online lookups are on.' : 'Online lookups are off.';
+		});
+
 
 	async function run(work: () => Promise<unknown>) {
 		busy = true;
@@ -57,6 +72,11 @@
 	<p class="error" role="alert">{error}</p>
 	<p role="status">{status}</p>
 
+	<nav class="row" aria-label="Library">
+		{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history">History and undo</a>{/if}
+		{#if app.can('merge')}<a class="button quiet" href="/duplicates">Duplicates</a>{/if}
+	</nav>
+
 	{#if app.can('manage_users')}<p class="people"><a class="button quiet" href="/people">Manage people</a></p>{/if}
 
 	<section>
@@ -78,6 +98,20 @@
 			<small id="colour-hint">Also used when a cover or playlist has no colour. Dark colours are lightened so that text stays readable.</small>
 		</div>
 	</section>
+
+	{#if app.user?.role === 'admin'}
+		<section>
+			<h2>Online lookups</h2>
+			<form onsubmit={(e) => (e.preventDefault(), saveContact())}>
+				<div class="field">
+					<label for="contact">Contact address</label>
+					<input id="contact" bind:value={contact} disabled={contact === undefined} placeholder="Email or web address" autocomplete="off" aria-describedby="contact-hint" />
+					<small id="contact-hint">MusicBrainz, the Cover Art Archive and LRCLIB want to know whom to contact about an app's requests. Your server sends them this address, with the titles and artists it looks up. Lookups are off while this is empty.</small>
+				</div>
+				<button disabled={busy}>Save address</button>
+			</form>
+		</section>
+	{/if}
 
 	<section>
 		<h2>Devices</h2>

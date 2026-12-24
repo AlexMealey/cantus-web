@@ -20,3 +20,13 @@ export function length(seconds: number): string {
 }
 
 export const kinds = { album: 'Album', ep: 'EP', single: 'Single', compilation: 'Compilation' } as const;
+
+export function size(bytes: number): string {
+	const megabytes = Math.max(0.1, bytes / 1e6);
+	return megabytes < 1000 ? `${megabytes.toFixed(megabytes < 10 ? 1 : 0)} MB` : `${(megabytes / 1000).toFixed(1)} GB`;
+}
+
+type Audio = { format: string; bit_depth?: number | null; sample_rate: number; bitrate: number };
+
+export const quality = ({ format, bit_depth, sample_rate, bitrate }: Audio) =>
+	format === 'flac' ? `FLAC ${bit_depth}/${sample_rate / 1000}` : `${format.toUpperCase()} ${bitrate}`;

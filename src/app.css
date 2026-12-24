@@ -8,7 +8,7 @@
 	--text: #ffffff;
 	--muted: #a9a9b6;
 	--danger: #ff9a9a;
-	/* Milestone 3 sets these from a chosen colour, album art or playlist. */
+	/* theme.svelte.ts replaces these with a chosen colour, album art or playlist. */
 	--accent: #c8dc55;
 	--on-accent: #11130a;
 	--feature: #cf9df2;
@@ -36,6 +36,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 }
 input, select { border: 1px solid var(--control-line); background-color: var(--surface); color: var(--text); }
 input { width: 100%; }
+textarea { font: inherit; padding: 0.75rem 1rem; border: 1px solid var(--control-line); border-radius: 20px; background: var(--surface); color: var(--text); resize: vertical; }
 input::placeholder { color: var(--muted); opacity: 1; }
 select {
 	appearance: none;

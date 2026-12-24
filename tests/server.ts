@@ -17,8 +17,8 @@ export let app: string;
 export let api: string;
 let setupToken: string;
 
-/** Call once in every test file: gives each test a new server with no accounts. */
-export function useServer() {
+/** Call once in every test file: gives each test a new server with no accounts. `settings` are more variables for it. */
+export function useServer(settings: () => Record<string, string> = () => ({})) {
 	test.skip(!existsSync(BINARY), `No server at ${BINARY}. Build cantus-server or set CANTUS_SERVER_BIN.`);
 
 	test.beforeEach(async () => {
@@ -26,7 +26,7 @@ export function useServer() {
 		app = `http://localhost:${(web.httpServer.address() as AddressInfo).port}`;
 		data = mkdtempSync(join(tmpdir(), 'cantus-e2e-'));
 		server = spawn(BINARY, {
-			env: { CANTUS_LISTEN: '127.0.0.1:0', CANTUS_DATA_DIR: data, CANTUS_CORS_ORIGINS: app, CANTUS_SERVER_NAME: 'Home' }
+			env: { CANTUS_LISTEN: '127.0.0.1:0', CANTUS_DATA_DIR: data, CANTUS_CORS_ORIGINS: app, CANTUS_SERVER_NAME: 'Home', ...settings() }
 		});
 		let log = '';
 		await new Promise<void>((resolve, reject) => {

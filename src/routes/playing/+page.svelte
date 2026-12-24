@@ -1,13 +1,17 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { page } from '$app/state';
 	import { clock } from '#lib/format.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import Controls from '#lib/ui/Controls.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
+	import LyricsView from '#lib/ui/LyricsView.svelte';
 	import Seek from '#lib/ui/Seek.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
 	import Volume from '#lib/ui/Volume.svelte';
 
 	const song = $derived(player.current);
+	let showLyrics = $state(untrack(() => page.url.searchParams.has('lyrics')));
 </script>
 
 <main class="wide">
@@ -26,8 +30,14 @@
 				<Controls />
 				<div class="volume"><Volume /></div>
 			</section>
-			<section aria-label="Queue">
-				<h2>Queue</h2>
+			<section aria-label={showLyrics ? 'Lyrics' : 'Queue'}>
+				<div class="row tabs">
+					<button class={{ quiet: showLyrics }} aria-pressed={!showLyrics} onclick={() => (showLyrics = false)}>Queue</button>
+					<button class={{ quiet: !showLyrics }} aria-pressed={showLyrics} onclick={() => (showLyrics = true)}>Lyrics</button>
+				</div>
+				{#if showLyrics}
+					<LyricsView {song} />
+				{:else}
 				<SongList
 					items={player.queue.items}
 					current={player.queue.index}
@@ -39,6 +49,7 @@
 					}}
 					removeLabel="Remove from queue"
 				/>
+				{/if}
 			</section>
 		</div>
 	{:else}
@@ -49,6 +60,9 @@
 </main>
 
 <style>
+	.tabs {
+		margin-bottom: 1rem;
+	}
 	.columns {
 		display: grid;
 		gap: 1rem 3rem;

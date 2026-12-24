@@ -35,6 +35,47 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Rename an artist everywhere
+         * @description Later uploads with the old name still find the artist.
+         */
+        patch: operations["editArtist"];
+        trace?: never;
+    };
+    "/api/v1/artists/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Combine other artists into this one
+         * @description Later uploads with their names count as this artist too.
+         */
+        post: operations["mergeArtists"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audio/{id}/fingerprint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say what a song sounds like */
+        put: operations["setFingerprint"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -83,6 +124,94 @@ export interface paths {
         put?: never;
         /** Replace a device's tokens */
         post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List what can still be undone
+         * @description Yours, or everyone's with `edit_any`.
+         */
+        get: operations["listChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget a change for good, freeing the space it uses */
+        delete: operations["forgetChange"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo a change */
+        post: operations["undoChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List songs that sound the same */
+        get: operations["listDuplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duplicates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say that two songs only sound alike */
+        post: operations["dismissDuplicate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -189,6 +318,91 @@ export interface paths {
         put?: never;
         /** See what an invite or reset link is for, without using it */
         post: operations["inspectLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ask whether online lookups are on */
+        get: operations["getLookupStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup/lyrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find lyrics on LRCLIB */
+        get: operations["lookupLyrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find an album on MusicBrainz */
+        get: operations["lookupReleases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup/releases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an album's details from MusicBrainz */
+        get: operations["lookupRelease"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup/releases/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Store an album's cover from the Cover Art Archive */
+        post: operations["lookupCover"];
         delete?: never;
         options?: never;
         head?: never;
@@ -449,6 +663,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recordings/{id}/lyrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a song's lyrics */
+        get: operations["getLyrics"];
+        /** Change a song's lyrics */
+        put: operations["setLyrics"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recordings/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace one song with another
+         * @description Albums keep their own titles. The replaced file is deleted after 30 days.
+         */
+        post: operations["mergeSongs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/releases": {
         parameters: {
             query?: never;
@@ -476,14 +728,40 @@ export interface paths {
         };
         /** Get an album with its songs */
         get: operations["getRelease"];
-        put?: never;
+        /**
+         * Change an album and its songs
+         * @description Titles belong to this album if a song is also on others; artists always
+         *     belong to the song itself.
+         */
+        put: operations["editRelease"];
         post?: never;
         /**
          * Delete an album
-         * @description Songs that are also on another album stay. The rest are deleted for good,
-         *     also from playlists.
+         * @description Songs that are also on another album stay. The rest are deleted too, also
+         *     from playlists. This can be undone for 30 days.
          */
         delete: operations["deleteRelease"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/releases/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move all songs of other albums to this one
+         * @description Songs that are on both stay once. If track numbers clash, the other album
+         *     becomes further discs.
+         */
+        post: operations["mergeReleases"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -519,6 +797,24 @@ export interface paths {
         /** Identify this server */
         get: operations["getServer"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the settings for online lookups */
+        get: operations["getLookupSettings"];
+        /** Turn online lookups on or off */
+        put: operations["setLookupSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -728,6 +1024,35 @@ export interface components {
              */
             size: number;
         };
+        Change: {
+            /**
+             * Format: int64
+             * @description Newer changes to the same music that have to be undone first
+             */
+            blockers: number;
+            /** Format: int64 */
+            created_at: number;
+            /**
+             * Format: int64
+             * @description It cannot be undone after this
+             */
+            expires_at: number;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: int64
+             * @description Space that is freed when this is forgotten
+             */
+            kept_bytes: number;
+            /**
+             * @description `edit_album`, `delete_album`, `merge_albums`, `edit_artist`,
+             *     `merge_artists`, `merge_songs` or `edit_lyrics`
+             */
+            kind: string;
+            /** @description What it was about, such as an album's title */
+            summary: string;
+            username: string;
+        };
         ChangePassword: {
             current_password: string;
             new_password: string;
@@ -755,6 +1080,40 @@ export interface components {
              */
             last_used_at: number;
         };
+        DuplicatePair: {
+            first: components["schemas"]["Song"];
+            second: components["schemas"]["Song"];
+            /**
+             * Format: double
+             * @description From 0 to 1
+             */
+            similarity: number;
+        };
+        Duplicates: {
+            /** @description Most alike first, at most 100 */
+            pairs: components["schemas"]["DuplicatePair"][];
+            /** @description Songs nobody's device has listened to yet, at most 500 */
+            unchecked: components["schemas"]["Unchecked"][];
+        };
+        EditArtist: {
+            name: string;
+        };
+        EditRelease: components["schemas"]["ReleaseInfo"] & {
+            /**
+             * @description Every song that stays. Others leave the album, and are deleted if they
+             *     are on no other one.
+             */
+            tracks: components["schemas"]["EditTrack"][];
+        };
+        EditTrack: {
+            artists: string[];
+            /** Format: int64 */
+            disc: number;
+            id: string;
+            /** Format: int64 */
+            number: number;
+            title: string;
+        };
         /** @description Body of every error response. */
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -770,6 +1129,54 @@ export interface components {
             recording_id: string;
             /** @description Titles of the albums it is on */
             releases: string[];
+            title: string;
+        };
+        FoundLyrics: {
+            album?: string | null;
+            artist: string;
+            /** Format: int64 */
+            duration_ms: number;
+            /** @description Whether the song is as long as yours, give or take 3 seconds */
+            same_length: boolean;
+            /** @description Whether each line has a time */
+            synced: boolean;
+            text: string;
+            title: string;
+        };
+        FoundRelease: {
+            artists: string[];
+            country?: string | null;
+            /** @description Of this edition; may be only a year */
+            date?: string | null;
+            /** @description Such as `CD` */
+            format?: string | null;
+            /** @description MusicBrainz ID */
+            id: string;
+            kind: components["schemas"]["ReleaseKind"];
+            title: string;
+            /** Format: int64 */
+            track_count: number;
+        };
+        FoundReleaseDetails: {
+            artists: string[];
+            id: string;
+            kind: components["schemas"]["ReleaseKind"];
+            title: string;
+            tracks: components["schemas"]["FoundTrack"][];
+            /**
+             * Format: int64
+             * @description When the album first came out, not this edition
+             */
+            year?: number | null;
+        };
+        FoundTrack: {
+            artists: string[];
+            /** Format: int64 */
+            disc: number;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** Format: int64 */
+            number: number;
             title: string;
         };
         Health: {
@@ -807,6 +1214,21 @@ export interface components {
             password: string;
             username: string;
         };
+        LookupSettings: {
+            /**
+             * @description Email or web address that MusicBrainz, the Cover Art Archive and LRCLIB
+             *     receive with every request. Lookups are off without one.
+             */
+            contact?: string | null;
+        };
+        LookupStatus: {
+            enabled: boolean;
+        };
+        Lyrics: {
+            can_edit: boolean;
+            /** @description Plain, or LRC with a time on each line. Empty if there are none. */
+            text: string;
+        };
         MediaToken: {
             /**
              * Format: int64
@@ -815,9 +1237,21 @@ export interface components {
             expires_at: number;
             token: string;
         };
+        Merge: {
+            /** @description IDs of the ones that disappear */
+            from: string[];
+        };
+        MergeSong: {
+            /** @description The song to replace, on every album and playlist */
+            from: string;
+        };
         MoveSong: {
             /** @description The song it should follow; `null` moves it to the start */
             after?: string | null;
+        };
+        NewFingerprint: {
+            /** @description Base64 of little-endian 32-bit numbers, or empty if the song is unreadable */
+            data: string;
         };
         NewImage: {
             id: string;
@@ -832,18 +1266,15 @@ export interface components {
             id: string;
             token: string;
         };
+        NewLyrics: {
+            /** @description Empty removes them */
+            text: string;
+        };
         NewPlaylist: {
             name: string;
         };
-        NewRelease: {
-            /** @description Names in order; matching artists are reused */
-            artists: string[];
-            cover_id?: string | null;
-            kind: components["schemas"]["ReleaseKind"];
-            title: string;
+        NewRelease: components["schemas"]["ReleaseInfo"] & {
             tracks: components["schemas"]["NewTrack"][];
-            /** Format: int64 */
-            year?: number | null;
         };
         NewShare: {
             can_edit: boolean;
@@ -852,6 +1283,9 @@ export interface components {
             artists: string[];
             /** Format: int64 */
             disc: number;
+            /** @description See `setFingerprint` */
+            fingerprint?: string | null;
+            lyrics?: string | null;
             /** Format: int64 */
             number: number;
             title: string;
@@ -914,9 +1348,24 @@ export interface components {
             year?: number | null;
         };
         ReleaseDetails: {
+            /**
+             * Format: int64
+             * @description Songs on it that sound like others and are waiting for a decision
+             */
+            possible_duplicates: number;
             release: components["schemas"]["Release"];
             /** @description In playing order */
             tracks: components["schemas"]["Track"][];
+        };
+        /** @description What a new and an edited album have in common. */
+        ReleaseInfo: {
+            /** @description Names in order; matching artists are reused */
+            artists: string[];
+            cover_id?: string | null;
+            kind: components["schemas"]["ReleaseKind"];
+            title: string;
+            /** Format: int64 */
+            year?: number | null;
         };
         /** @enum {string} */
         ReleaseKind: "album" | "ep" | "single" | "compilation";
@@ -981,6 +1430,10 @@ export interface components {
             id: string;
             title: string;
         };
+        SongPair: {
+            first: string;
+            second: string;
+        };
         Track: {
             artists: components["schemas"]["ArtistRef"][];
             audio: components["schemas"]["AudioInfo"];
@@ -991,6 +1444,12 @@ export interface components {
             number: number;
             /** @description The song itself, which can be on several albums */
             recording_id: string;
+            title: string;
+        };
+        Unchecked: {
+            audio_file_id: string;
+            /** Format: int64 */
+            duration_ms: number;
             title: string;
         };
         /** @description Fields that are left out stay as they are. */
@@ -1088,6 +1547,107 @@ export interface operations {
             };
         };
     };
+    editArtist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditArtist"];
+            };
+        };
+        responses: {
+            /** @description Renamed; can be undone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Name in use, no such artist, or needs `edit_any` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    mergeArtists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The artist to keep */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Merge"];
+            };
+        };
+        responses: {
+            /** @description Combined; can be undone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such artist, or needs `merge` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    setFingerprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Audio file ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFingerprint"];
+            };
+        };
+        responses: {
+            /** @description Compared with all other songs */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid, not allowed or no such file */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -1163,6 +1723,144 @@ export interface operations {
             };
             /** @description The session ended; sign in again */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first, at most 200 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"][];
+                };
+            };
+        };
+    };
+    forgetChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It can no longer be undone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such change, or not yours */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    undoChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Everything is as it was before */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not yours, or something else changed since */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pairs to decide about */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Duplicates"];
+                };
+            };
+            /** @description Needs `merge` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    dismissDuplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SongPair"];
+            };
+        };
+        responses: {
+            /** @description They are not listed again */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not listed, or needs `merge` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1382,6 +2080,157 @@ export interface operations {
             };
             /** @description Expired, used or unknown */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getLookupStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupStatus"];
+                };
+            };
+        };
+    };
+    lookupLyrics: {
+        parameters: {
+            query: {
+                title: string;
+                artist: string;
+                duration_ms?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Best matches first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundLyrics"][];
+                };
+            };
+            /** @description Off, busy or not allowed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    lookupReleases: {
+        parameters: {
+            query: {
+                title: string;
+                artist?: string;
+                /** @description Number of songs; matching albums come first */
+                tracks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Best matches first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundRelease"][];
+                };
+            };
+            /** @description Off, busy or not allowed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    lookupRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description MusicBrainz ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The album */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundReleaseDetails"];
+                };
+            };
+            /** @description Off, busy, unknown or not allowed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    lookupCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description MusicBrainz ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored like an uploaded cover */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewImage"];
+                };
+            };
+            /** @description Off, busy, no cover or not allowed */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1930,6 +2779,104 @@ export interface operations {
             };
         };
     };
+    getLyrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lyrics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lyrics"];
+                };
+            };
+            /** @description No such song */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    setLyrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLyrics"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too long, not yours, or no such song */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    mergeSongs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The song to keep */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeSong"];
+            };
+        };
+        responses: {
+            /** @description Merged */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such song, or needs `merge` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     listReleases: {
         parameters: {
             query?: {
@@ -2018,6 +2965,41 @@ export interface operations {
             };
         };
     };
+    editRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditRelease"];
+            };
+        };
+        responses: {
+            /** @description Changed; can be undone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetails"];
+                };
+            };
+            /** @description Invalid, not yours, or no such album */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     deleteRelease: {
         parameters: {
             query?: never;
@@ -2037,6 +3019,42 @@ export interface operations {
                 content?: never;
             };
             /** @description Not yours, or no such album */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    mergeReleases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The album to keep */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Merge"];
+            };
+        };
+        responses: {
+            /** @description Combined; can be undone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetails"];
+                };
+            };
+            /** @description No such album, or needs `merge` */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -2086,6 +3104,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServerInfo"];
+                };
+            };
+        };
+    };
+    getLookupSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupSettings"];
+                };
+            };
+            /** @description Only for administrators */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    setLookupSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupSettings"];
+                };
+            };
+            /** @description Invalid, or not an administrator */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

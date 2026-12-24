@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
+	import { messageOf, unwrap } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
-	import { count, kinds, length, names } from '#lib/format.js';
+	import { count, kinds, length, names, quality } from '#lib/format.js';
 	import { fromAlbum } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
+	import Combine from '#lib/ui/Combine.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
 	import { menu } from '#lib/ui/menu.svelte.js';
 	import SongRow from '#lib/ui/SongRow.svelte';
@@ -20,10 +21,9 @@
 	let busy = $state(false);
 	let dialog = $state<HTMLDialogElement>();
 	const discs = $derived(new Set(album?.tracks.map((track) => track.disc)).size);
-	const mayDelete = $derived(app.can('delete_any') || (app.can('upload') && album?.release.added_by === app.user?.id));
+	const mayDelete = $derived(app.can('delete_any') || (app.can('upload') && release?.added_by === app.user?.id));
 	const songs = $derived(album ? fromAlbum(album) : []);
-	const quality = ({ format, bit_depth, sample_rate, bitrate }: Schemas['AudioInfo']) =>
-		format === 'flac' ? `FLAC ${bit_depth}/${sample_rate / 1000}` : `${format.toUpperCase()} ${bitrate}`;
+	let combining = $state(false);
 
 	async function remove() {
 		busy = true;
@@ -32,6 +32,7 @@
 			const id = album!.release.id;
 			await unwrap(app.api.DELETE('/api/v1/releases/{id}', { params: { path: { id } } }));
 			player.remove((item) => item.albumId === id);
+			menu.say('Album deleted. You can undo this in the history.');
 			await goto('/');
 		} catch (e) {
 			error = messageOf(e);
@@ -58,10 +59,15 @@
 				<div class="row">
 					<button onclick={() => player.play(app.server!, songs)}>Play</button>
 					<button class="quiet" onclick={() => menu.open(release.title, songs)}>More</button>
+					{#if app.canEdit(release.added_by)}<a class="button quiet" href="/album/{release.id}/edit">Edit</a>{/if}
+					{#if app.can('merge')}<button class="quiet" onclick={() => (combining = true)}>Combine</button>{/if}
 					{#if mayDelete}<button class="quiet" onclick={() => dialog?.showModal()}>Delete</button>{/if}
 				</div>
 			</div>
 		</div>
+		{#if album.possible_duplicates && app.can('merge')}
+			<p>{count(album.possible_duplicates, 'song')} on this album may be in the library twice. <a href="/duplicates">Compare them</a></p>
+		{/if}
 		<ol>
 			{#each album.tracks as track, index (track.id)}
 				{#if discs > 1 && track.disc !== album.tracks[index - 1]?.disc}<li class="disc"><h2>Disc {track.disc}</h2></li>{/if}
@@ -73,12 +79,15 @@
 		</ol>
 		<dialog bind:this={dialog} aria-labelledby="delete-title">
 			<h2 id="delete-title">Delete “{release.title}”?</h2>
-			<p>Its songs are deleted for everyone, except those that are also on another album. They also leave everyone's playlists. This cannot be undone.</p>
+			<p>Its songs are deleted for everyone, except those that are also on another album. They also leave everyone's playlists. You can undo this for 30 days.</p>
 			<div class="row">
 				<button class="danger" disabled={busy} onclick={remove}>Delete album</button>
 				<button class="quiet" disabled={busy} onclick={() => dialog?.close()}>Keep it</button>
 			</div>
 		</dialog>
+		{#if combining}
+			<Combine kind="album" id={release.id} name={release.title} onclose={() => (combining = false)} ondone={details.reload} />
+		{/if}
 	{/if}
 </main>
 
