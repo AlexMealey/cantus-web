@@ -25,14 +25,15 @@
 		min-height: 40px;
 		padding: 0 1rem;
 		border-radius: var(--pill);
-		background: var(--surface);
+		background: var(--fill);
+		box-shadow: var(--edge);
 		color: var(--text);
 		font-size: 0.95rem;
 		text-decoration: none;
 	}
 	@media (hover: hover) {
 		a:hover {
-			background: var(--raised);
+			background: var(--fill-raised);
 		}
 	}
 </style>

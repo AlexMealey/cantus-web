@@ -58,7 +58,7 @@
 
 <style>
 	#screen-name {
-		background: var(--bg);
+		background: var(--well);
 	}
 	.row {
 		margin-top: 1rem;

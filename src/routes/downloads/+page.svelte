@@ -104,7 +104,7 @@
 	li select {
 		margin-top: 0.5rem;
 		min-height: 44px;
-		background-color: var(--bg);
+		background-color: var(--well);
 	}
 	li .row {
 		justify-content: end;

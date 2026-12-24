@@ -103,7 +103,7 @@
 		margin-bottom: 0.5rem;
 	}
 	input {
-		background: var(--bg);
+		background: var(--well);
 	}
 	ul {
 		list-style: none;

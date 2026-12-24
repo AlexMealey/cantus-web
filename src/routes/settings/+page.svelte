@@ -5,10 +5,12 @@
 	import { app } from '#lib/app.svelte.js';
 	import { size } from '#lib/format.js';
 	import { signOut } from '#lib/auth/session.js';
-	import { LIME, theme, type AccentSource } from '#lib/theme/theme.svelte.js';
+	import { theme, type AccentSource } from '#lib/theme/theme.svelte.js';
 	import { install } from '#lib/install.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
+	import ColourPicker from '#lib/ui/ColourPicker.svelte';
 	import DownloadSettings from '#lib/ui/DownloadSettings.svelte';
+	import LogoSettings from '#lib/ui/LogoSettings.svelte';
 	import TagSettings from '#lib/ui/TagSettings.svelte';
 	import Password from '#lib/ui/Password.svelte';
 
@@ -106,13 +108,15 @@
 			</select>
 		</div>
 		<div class="field">
-			<label for="colour">My colour</label>
-			<div class="row">
-				<input id="colour" type="color" aria-describedby="colour-hint" bind:value={() => theme.colour, (colour) => theme.set({ colour })} />
-				{#if theme.colour !== LIME}<button class="quiet" onclick={() => theme.set({ colour: LIME })}>Back to lime</button>{/if}
-			</div>
-			<small id="colour-hint">Also used when a cover or playlist has no colour. Dark colours are lightened so that text stays readable.</small>
+			<ColourPicker label="My colour" bind:value={() => theme.colour, (colour) => theme.set({ colour })}
+				hint="Also used when a cover or playlist has no colour. Dark colours are lightened so that text stays readable." />
 		</div>
+		<label class="check glass">
+			<input type="checkbox" role="switch" aria-describedby="glass-hint" bind:checked={() => theme.glass, (glass) => theme.set({ glass })} />
+			See-through buttons and bars
+		</label>
+		<small id="glass-hint">Turn this off if scrolling is not smooth, or to save battery.</small>
+		<LogoSettings />
 	</section>
 
 	{#if install.possible}
@@ -203,10 +207,6 @@
 	.field {
 		max-width: 26rem;
 		margin-bottom: 1.25rem;
-	}
-	[type='color'] {
-		width: 5rem;
-		padding: 0.35rem;
 	}
 	@media (width >= 800px) {
 		.people {

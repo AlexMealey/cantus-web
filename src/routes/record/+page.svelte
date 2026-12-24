@@ -325,14 +325,14 @@
 		padding: 0.4rem 0.6rem;
 		border: 1px solid var(--glass-line);
 		border-radius: 36px;
-		background: #1a1a20d9;
+		background: var(--glass-moving);
 		text-shadow: none;
 	}
 	.controls :global(.on) {
 		color: var(--accent);
 	}
 	dialog input {
-		background: var(--bg);
+		background: var(--well);
 	}
 	@media (orientation: landscape) {
 		.split {

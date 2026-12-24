@@ -83,7 +83,7 @@
 
 <style>
 	input {
-		background: var(--bg);
+		background: var(--well);
 	}
 	form {
 		margin-bottom: 1rem;

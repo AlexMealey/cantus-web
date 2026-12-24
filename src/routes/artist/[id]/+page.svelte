@@ -91,6 +91,6 @@
 		margin-bottom: 2rem;
 	}
 	dialog input {
-		background: var(--bg);
+		background: var(--well);
 	}
 </style>

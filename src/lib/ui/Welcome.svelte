@@ -5,6 +5,7 @@
 	import { signedIn } from '#lib/auth/session.js';
 	import { serverOrigin } from '#lib/servers/address.js';
 	import { forgetServer, saveServer } from '#lib/servers/db.js';
+	import Logo from './Logo.svelte';
 	import Password from './Password.svelte';
 	import Username from './Username.svelte';
 
@@ -67,6 +68,7 @@
 </script>
 
 <main class="narrow glow">
+	<div class="logo"><Logo size={88} /></div>
 	{#if app.server}
 		<h1>{app.server.name}</h1>
 		<form onsubmit={(e) => submit(e, signIn)}>
@@ -96,3 +98,9 @@
 	{/if}
 	<p class="error" role="alert">{error || app.error}</p>
 </main>
+
+<style>
+	.logo {
+		margin-bottom: 1.5rem;
+	}
+</style>

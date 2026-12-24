@@ -94,7 +94,7 @@
 	}
 	textarea {
 		width: 100%;
-		background: var(--bg);
+		background: var(--well);
 	}
 	ul {
 		list-style: none;

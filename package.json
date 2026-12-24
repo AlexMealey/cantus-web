@@ -16,7 +16,8 @@
 		"api:generate": "openapi-typescript openapi.json -o src/lib/api/schema.d.ts",
 		"api:check": "openapi-typescript openapi.json -o src/lib/api/schema.d.ts --check",
 		"test": "vitest run",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"icons": "node scripts/icons.mjs"
 	},
 	"devDependencies": {
 		"@phosphor-icons/core": "^2.1.1",

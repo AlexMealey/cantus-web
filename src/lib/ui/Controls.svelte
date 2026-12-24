@@ -35,7 +35,7 @@
 		color: var(--text);
 	}
 	.controls :global(.main) {
-		background: var(--accent);
+		background: var(--accent-fill);
 		color: var(--on-accent);
 	}
 	.controls :global(.on) {

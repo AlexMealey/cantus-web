@@ -176,7 +176,7 @@
 	}
 	input {
 		margin: 1rem 0;
-		background: var(--bg);
+		background: var(--well);
 	}
 	.filters {
 		display: flex;
@@ -187,13 +187,13 @@
 	.filters button {
 		min-height: 40px;
 		padding: 0 0.9rem;
-		background: var(--raised);
+		background: var(--fill-raised);
 		color: var(--text);
 		font-size: 0.9rem;
 		font-weight: 500;
 	}
 	.filters .on {
-		background: var(--accent);
+		background: var(--accent-fill);
 		color: var(--on-accent);
 	}
 	ul {

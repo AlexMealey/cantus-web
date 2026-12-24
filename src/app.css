@@ -10,12 +10,20 @@
 	--muted: #a9a9b6;
 	--danger: #ff9a9a;
 	/* theme.svelte.ts replaces these with a chosen colour, album art or playlist. */
-	--accent: #c8dc55;
+	--accent: #ff7d5c;
 	--on-accent: #11130a;
 	--feature: #cf9df2;
 	--on-feature: #1a0b22;
+	/* Bars, pills and fields. With data-glass they are see-through. */
 	--glass: #2c2c33;
 	--glass-line: #ffffff2e;
+	--glass-moving: #1a1a20;
+	--blur: none;
+	--fill: var(--surface);
+	--fill-raised: var(--raised);
+	--well: var(--bg);
+	--accent-fill: var(--accent);
+	--edge: none;
 	--radius: 24px;
 	--pill: 999px;
 	font: 16px/1.5 'Plus Jakarta Sans Variable', system-ui, sans-serif;
@@ -23,23 +31,35 @@
 	color: var(--text);
 }
 @supports (backdrop-filter: blur(1px)) {
-	:root { --glass: #35353dcc; }
+	/* theme.svelte.ts sets this unless someone turned it off or asks their device for less transparency. */
+	:root[data-glass] {
+		/* Darkening what is behind keeps text readable over bright covers. */
+		--glass: #24242da6;
+		--glass-moving: #1a1a20a6;
+		--blur: blur(20px) saturate(1.6) brightness(0.75);
+		--fill: #ffffff17;
+		--fill-raised: #ffffff1f;
+		--well: #00000059;
+		--accent-fill: color-mix(in srgb, var(--accent) 93%, transparent);
+		--edge: inset 0 0 0 1px #ffffff14, inset 0 1px 0 #ffffff2b;
+	}
 }
 *, ::before, ::after { box-sizing: border-box; }
 body { margin: 0; }
 button, input, select { font: inherit; min-height: 48px; border-radius: var(--pill); padding: 0.5rem 1.25rem; }
-button { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+button { border: 0; background: var(--accent-fill); color: var(--on-accent); font-weight: 600; cursor: pointer; }
 button.bare { background: none; color: var(--text); }
-button.quiet { background: var(--surface); color: var(--text); font-weight: 500; }
+button.quiet { background: var(--fill); box-shadow: var(--edge); color: var(--text); font-weight: 500; }
 button:has(> svg) { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; }
 button.icon, .button.icon { display: grid; place-items: center; width: 48px; padding: 0; flex-shrink: 0; }
 button:disabled { opacity: 0.6; cursor: default; }
 @media (hover: hover) {
 	button:not(.link, :disabled):hover { filter: brightness(1.12); }
 }
-input, select { border: 1px solid var(--control-line); background-color: var(--surface); color: var(--text); }
+input, select { border: 1px solid var(--control-line); background-color: var(--fill); color: var(--text); }
+option { background: var(--surface); }
 input { width: 100%; }
-textarea { font: inherit; padding: 0.75rem 1rem; border: 1px solid var(--control-line); border-radius: 20px; background: var(--surface); color: var(--text); resize: vertical; }
+textarea { font: inherit; padding: 0.75rem 1rem; border: 1px solid var(--control-line); border-radius: 20px; background: var(--fill); color: var(--text); resize: vertical; }
 input::placeholder { color: var(--muted); opacity: 1; }
 select {
 	appearance: none;
@@ -74,8 +94,8 @@ fieldset { border: 0; margin: 1rem 0 0; padding: 0; min-width: 0; }
 /* On phones these are in the menu instead. */
 @media (width < 800px) { .roomy { display: none !important; } }
 .card { background: var(--surface); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 0.75rem; }
-.card input:not([type='checkbox']), .card select { background-color: var(--bg); }
-.card .quiet { background: var(--raised); }
+.card input:not([type='checkbox']), .card select { background-color: var(--well); }
+.card .quiet { background: var(--fill-raised); }
 .feature { background: var(--feature); color: var(--on-feature); border-radius: var(--radius); padding: 1.5rem; }
 .check { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; }
 .check + .check { margin-top: -0.9rem; }
@@ -87,7 +107,7 @@ input[role='switch']:checked { border-color: var(--accent); background: var(--ac
 input[role='switch']:checked::after { left: calc(100% - 1.3rem); background: var(--on-accent); }
 .list { list-style: none; margin: 0 0 1rem; padding: 0; }
 .list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 72px; padding: 0.75rem 0.75rem 0.75rem 1.25rem; margin-bottom: 0.5rem; background: var(--surface); border-radius: var(--radius); }
-.list li button { flex-shrink: 0; background: var(--raised); }
+.list li button { flex-shrink: 0; background: var(--fill-raised); }
 summary { display: block; cursor: pointer; padding: 0.4rem 2rem 0.4rem 0; border-radius: 12px; background: var(--chevron) no-repeat right center; }
 summary::-webkit-details-marker { display: none; }
 summary small { margin-left: 0.4rem; }
@@ -118,14 +138,14 @@ button.link { background: none; color: var(--accent); padding: 0; font-weight: 5
 }
 main.wide { max-width: 72rem; }
 /* Links and file pickers that look like buttons. */
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 48px; padding: 0.5rem 1.25rem; border-radius: var(--pill); background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; cursor: pointer; }
-.button.quiet { background: var(--raised); color: var(--text); font-weight: 500; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 48px; padding: 0.5rem 1.25rem; border-radius: var(--pill); background: var(--accent-fill); color: var(--on-accent); font-weight: 600; text-decoration: none; cursor: pointer; }
+.button.quiet { background: var(--fill-raised); box-shadow: var(--edge); color: var(--text); font-weight: 500; }
 .button:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 .button input { position: absolute; width: 1px; min-height: 1px; height: 1px; padding: 0; opacity: 0; }
 button.danger { background: var(--danger); color: #2a0b0b; }
 dialog { max-width: min(26rem, 100% - 2rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 1.5rem; }
 dialog::backdrop { background: #000000a6; }
-dialog .quiet { background: var(--raised); }
+dialog .quiet { background: var(--fill-raised); }
 /* Covers with a title below them. */
 .grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1.5rem 1rem; margin: 0 0 2rem; padding: 0; }
 .grid a { display: grid; gap: 0.1rem; border-radius: 20px; color: inherit; text-decoration: none; }

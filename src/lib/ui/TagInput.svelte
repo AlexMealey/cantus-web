@@ -90,7 +90,8 @@
 		padding: 0 0.2rem 0 0.85rem;
 		border: 1px solid transparent;
 		border-radius: var(--pill);
-		background: var(--raised);
+		background: var(--fill-raised);
+		box-shadow: var(--edge);
 		font-size: 0.9rem;
 		font-weight: 500;
 	}
@@ -122,10 +123,10 @@
 		flex: 1 1 9rem;
 		width: auto;
 		min-width: 0;
-		background: var(--bg);
+		background: var(--well);
 	}
 	.entry select {
 		width: auto;
-		background-color: var(--bg);
+		background-color: var(--well);
 	}
 </style>

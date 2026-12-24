@@ -4,6 +4,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { logo } from '#lib/logo/logo.svelte.js';
 	import { lock } from '#lib/record/lock.svelte.js';
 	import { count } from '#lib/format.js';
 	import { app } from '#lib/app.svelte.js';
@@ -33,6 +34,7 @@
 	if (typeof window !== 'undefined') install.listen();
 	onMount(() => app.start());
 	theme.follow();
+	logo.follow();
 
 	// Music and uploads belong to one account on one server.
 	const account = $derived(app.server && app.user ? `${app.server.id} ${app.user.id}` : '');
@@ -119,7 +121,8 @@
 		margin: 0.75rem auto 0;
 		padding: 0.4rem 1.1rem;
 		border-radius: var(--radius);
-		background: var(--surface);
+		background: var(--fill);
+		box-shadow: var(--edge);
 		text-align: center;
 	}
 	.playing {

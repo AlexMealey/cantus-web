@@ -9,7 +9,8 @@
 	import { fromSongs } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { moved } from '#lib/player/queue.js';
-	import { LIME } from '#lib/theme/theme.svelte.js';
+	import ColourPicker from '#lib/ui/ColourPicker.svelte';
+	import { DEFAULT_ACCENT } from '#lib/theme/theme.svelte.js';
 	import { menu } from '#lib/ui/menu.svelte.js';
 	import AddMore from '#lib/ui/AddMore.svelte';
 	import DownloadButton from '#lib/ui/DownloadButton.svelte';
@@ -28,7 +29,7 @@
 	let editing = $state<HTMLDialogElement>();
 	let sharing = $state<HTMLDialogElement>();
 	let deleting = $state<HTMLDialogElement>();
-	let form = $state({ name: '', description: '', coloured: false, accent: LIME });
+	let form = $state({ name: '', description: '', coloured: false, accent: DEFAULT_ACCENT });
 	let people = $state.raw<Schemas['Person'][]>([]);
 	let adding = $state(false);
 	let busy = $state(false);
@@ -47,7 +48,7 @@
 
 	function edit() {
 		const { name, description, accent } = playlist!;
-		form = { name, description, coloured: !!accent, accent: accent ?? LIME };
+		form = { name, description, coloured: !!accent, accent: accent ?? DEFAULT_ACCENT };
 		error = '';
 		editing?.showModal();
 	}
@@ -178,9 +179,8 @@
 		<label class="check"><input type="checkbox" bind:checked={form.coloured} /> Give it a colour</label>
 		{#if form.coloured}
 			<div class="field">
-				<label for="accent">Colour</label>
-				<input id="accent" type="color" bind:value={form.accent} />
-				<small>Used while it plays, for people who chose playlist colours in Settings.</small>
+				<ColourPicker label="Colour" bind:value={form.accent}
+					hint="Used while it plays, for people who chose playlist colours in Settings." />
 			</div>
 		{/if}
 		<p class="error">{error}</p>
@@ -236,10 +236,6 @@
 	}
 	dialog input,
 	select {
-		background-color: var(--bg);
-	}
-	[type='color'] {
-		width: 5rem;
-		padding: 0.35rem;
+		background-color: var(--well);
 	}
 </style>

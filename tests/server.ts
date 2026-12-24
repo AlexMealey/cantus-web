@@ -79,6 +79,13 @@ export async function shot(page: Page, name: string) {
 	await page.screenshot({ path: `${process.env.SHOTS}/${name}-${test.info().project.name}.png` });
 }
 
+/** Types a colour of one's own into a colour picker. */
+export async function pickColour(page: Page, label: string, colour: string) {
+	const picker = page.getByRole('group', { name: label, exact: true });
+	await picker.getByLabel('Custom colour').check();
+	await picker.getByLabel('Colour code').fill(colour);
+}
+
 /** Opens a page from the navigation. Phones reach two of them another way. */
 export async function open(page: Page, name: 'Home' | 'Search' | 'Playlists' | 'Add music' | 'People' | 'Settings') {
 	const nav = page.getByRole('navigation');

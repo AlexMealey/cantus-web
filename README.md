@@ -20,6 +20,7 @@ The albums, artists and covers shown are made up.
 | `pnpm check` | Type-check the app and service worker |
 | `pnpm test` | Unit tests |
 | `pnpm build && pnpm test:e2e` | Browser tests against the built site (`pnpm exec playwright install chromium` once) |
+| `pnpm icons` | Redraw the installed app's icons after changing the logo |
 | `pnpm api:generate` | Regenerate API types after replacing `openapi.json` with the server's copy |
 
 The account and library tests need a built cantus-server in the neighbouring folder, or its path in `CANTUS_SERVER_BIN`.
@@ -53,6 +54,18 @@ on the device. The PIN only keeps passers-by from changing things: a browser can
 "Use as a screen" shares that device. Its owner chooses "Control" on another device, whose player then steers the
 screen without making a sound. Invited people can add songs. A screen uses the same connection as a listening party
 (`party.role` tells what this device does in it).
+
+## Logo
+
+`src/lib/logo/draw.ts` is the only drawing of the logo: the pages, the tab icon and `pnpm icons` all use it. `look.ts`
+picks its colours from the date, the accent and whether the device is light or dark.
+The installed icon does not change, because browsers do not update it reliably.
+
+## See-through controls
+
+`app.css` defines the fills of bars, pills and fields twice: solid, and see-through under `data-glass`. Use `--fill`,
+`--fill-raised`, `--well`, `--accent-fill` and `--glass` for new controls, so that the switch in the settings reaches them.
+Only the floating navigation and player blur what is behind them, because blurring is the slow part.
 
 ## Tags and related songs
 

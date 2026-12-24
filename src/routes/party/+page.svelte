@@ -150,6 +150,6 @@
 	}
 	select {
 		flex-shrink: 0;
-		background-color: var(--bg);
+		background-color: var(--well);
 	}
 </style>

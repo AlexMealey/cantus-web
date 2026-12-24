@@ -232,7 +232,7 @@
 	}
 	form input {
 		min-width: 0;
-		background: var(--bg);
+		background: var(--well);
 	}
 	form button {
 		flex-shrink: 0;

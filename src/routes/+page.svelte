@@ -11,6 +11,7 @@
 	import { knownTags } from '#lib/ui/knownTags.svelte.js';
 	import TagLinks from '#lib/ui/TagLinks.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import Logo from '#lib/ui/Logo.svelte';
 
 	const name = $derived(app.user?.username ?? '');
 	let releases = $state.raw<Schemas['Release'][]>([]);
@@ -65,7 +66,7 @@
 		<span class="server">{app.server?.name}</span>
 		{#if app.can('upload')}<a class="add" href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
 	</div>
-	<h1>Hi, {name}</h1>
+	<div class="greeting"><Logo size={44} /><h1>Hi, {name}</h1></div>
 	{#if install.suggested}
 		<div class="card row install">
 			<span>Install Cantus to open it like any other app.</span>
@@ -116,7 +117,9 @@
 		width: 56px;
 		height: 56px;
 		border-radius: 50%;
-		background: var(--surface);
+		/* It sits over the brightest light. */
+		background: var(--glass);
+		box-shadow: var(--edge);
 		font-size: 1.35rem;
 	}
 	.add {
@@ -127,8 +130,19 @@
 		height: 48px;
 		margin-left: auto;
 		border-radius: 50%;
-		background: var(--surface);
+		background: var(--fill);
+		box-shadow: var(--edge);
 		color: var(--text);
+	}
+	.greeting {
+		display: flex;
+		align-items: center;
+		gap: 0.85rem;
+		margin-bottom: 1rem;
+	}
+	.greeting h1 {
+		min-width: 0;
+		margin: 0;
 	}
 	/* The server name sits over the brightest light. */
 	.server {

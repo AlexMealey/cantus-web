@@ -5,6 +5,7 @@
 	import { deviceName } from '#lib/auth/device.js';
 	import { parseJoinLink } from '#lib/auth/links.js';
 	import { signedIn } from '#lib/auth/session.js';
+	import Logo from '#lib/ui/Logo.svelte';
 	import Password from '#lib/ui/Password.svelte';
 	import Username from '#lib/ui/Username.svelte';
 
@@ -61,6 +62,7 @@
 <svelte:window onhashchange={open} />
 
 <main class="narrow glow">
+	<div class="logo"><Logo size={88} /></div>
 	{#if server && link && info}
 		<h1>{info.kind === 'invite' ? `Join ${server.name}` : 'Choose a new password'}</h1>
 		<p class="muted">
@@ -79,3 +81,9 @@
 	<p class="error" role="alert">{error}</p>
 	{#if error && !info}<p><a href="/">Go to Cantus</a></p>{/if}
 </main>
+
+<style>
+	.logo {
+		margin-bottom: 1.5rem;
+	}
+</style>

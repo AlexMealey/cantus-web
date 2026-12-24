@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api, app, expectFits, newPage, open, PASSWORD, press, setUp, shot, useServer } from './server';
+import { api, app, expectFits, newPage, open, PASSWORD, pickColour, press, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -103,7 +103,7 @@ test('finds music, and colours the app from the cover', async ({ browser }) => {
 	await expect(page.locator('main ol .title')).toHaveCount(3);
 
 	await open(page, 'Settings');
-	await page.getByLabel('My colour', { exact: true }).fill('#3050ff');
+	await pickColour(page, 'My colour', '#3050ff');
 	const mine = await accent(page);
 	expect(mine).not.toBe('#c8dc55');
 	await expectFits(page);
@@ -112,8 +112,8 @@ test('finds music, and colours the app from the cover', async ({ browser }) => {
 	await open(page, 'Home');
 	await page.locator('main').getByRole('link', { name: 'Tones' }).click();
 	await page.getByRole('button', { name: 'Déjà Vu' }).first().click();
-	// The cover is lime.
-	await expect.poll(() => accent(page)).toMatch(/^#c[0-9a-f]d[0-9a-f]5[0-9a-f]$/);
+	// The cover is this app's icon, mostly coral.
+	await expect.poll(() => accent(page)).toMatch(/^#f[0-9a-f]8[0-9a-f]7[0-9a-f]$/);
 });
 
 test('shares a playlist for listening, then for editing', async ({ browser }) => {
@@ -156,7 +156,7 @@ test('shares a playlist for listening, then for editing', async ({ browser }) =>
 
 	await press(page, 'Edit');
 	await page.getByLabel('Give it a colour').check();
-	await page.getByLabel('Colour', { exact: true }).fill('#ff9900');
+	await pickColour(page, 'Colour', '#ff9900');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await press(page, 'Share');

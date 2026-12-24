@@ -4,6 +4,7 @@
 	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
+	import Logo from './Logo.svelte';
 	import { sidebar } from './sidebar.svelte.js';
 
 	/** The phone's bar has no room for `wide` ones; Home and Settings link to them. */
@@ -25,6 +26,7 @@
 
 <nav aria-label="Main" class={{ narrow: !sidebar.wide }}>
 	<div class="top">
+		<Logo size={36} />
 		<strong>{app.server?.name}</strong>
 		<IconButton label={sidebar.wide ? 'Shrink navigation' : 'Widen navigation'} icon="sidebar" class="bare" onclick={() => sidebar.toggle()} />
 	</div>
@@ -46,7 +48,7 @@
 		padding: 0.35rem;
 		background: var(--glass);
 		border: 1px solid var(--glass-line);
-		backdrop-filter: blur(20px);
+		backdrop-filter: var(--blur);
 	}
 	a {
 		display: flex;
@@ -56,7 +58,7 @@
 		text-decoration: none;
 	}
 	a[aria-current] {
-		background: var(--accent);
+		background: var(--accent-fill);
 		color: var(--on-accent);
 	}
 	@media (hover: hover) {
@@ -98,8 +100,9 @@
 		}
 		.top {
 			display: flex;
-			align-items: start;
-			justify-content: space-between;
+			align-items: center;
+			gap: 0.5rem;
+			padding-left: 0.4rem;
 			margin-bottom: 0.5rem;
 		}
 		.narrow {
@@ -119,9 +122,14 @@
 			justify-content: center;
 			padding: 0;
 		}
+		.narrow .top {
+			flex-direction: column;
+			padding-top: 0.35rem;
+		}
 		strong {
+			flex: 1;
 			min-width: 0;
-			padding: 0.65rem 0.25rem 0.65rem 1rem;
+			padding: 0.3rem 0;
 			font-size: 1.2rem;
 			font-weight: 600;
 			line-height: 1.3;

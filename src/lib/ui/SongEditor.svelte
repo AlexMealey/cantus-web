@@ -132,7 +132,7 @@
 		margin: 0;
 	}
 	input {
-		background: var(--bg);
+		background: var(--well);
 	}
 	fieldset {
 		margin: 0;

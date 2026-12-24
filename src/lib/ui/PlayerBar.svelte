@@ -49,7 +49,7 @@
 		border: 1px solid var(--glass-line);
 		border-radius: var(--radius);
 		background: var(--glass);
-		backdrop-filter: blur(20px);
+		backdrop-filter: var(--blur);
 	}
 	.bar {
 		display: flex;

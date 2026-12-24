@@ -52,6 +52,6 @@
 		gap: 0.5rem;
 	}
 	.quiet {
-		background: var(--raised);
+		background: var(--fill-raised);
 	}
 </style>
