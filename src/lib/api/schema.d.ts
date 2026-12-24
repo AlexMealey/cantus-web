@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Store a cover image
+         * @description Send JPEG, PNG or WebP of at most 2 MB; the server does not resize it.
+         */
+        post: operations["createImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites": {
         parameters: {
             query?: never;
@@ -192,6 +212,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/media-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a token for media addresses
+         * @description It only opens media, and stops working when this device signs out.
+         */
+        get: operations["getMediaToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/password": {
         parameters: {
             query?: never;
@@ -204,6 +244,82 @@ export interface paths {
         put: operations["changePassword"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/audio/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream a song
+         * @description Supports byte ranges.
+         */
+        get: operations["getAudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/images/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a cover image */
+        get: operations["getImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List albums, newest first */
+        get: operations["listReleases"];
+        put?: never;
+        /** Publish uploads as an album, EP or single */
+        post: operations["createRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/releases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an album with its songs */
+        get: operations["getRelease"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an album
+         * @description Songs that are also on another album stay. The rest are deleted for good.
+         */
+        delete: operations["deleteRelease"];
         options?: never;
         head?: never;
         patch?: never;
@@ -241,6 +357,47 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an upload
+         * @description Follows tus 1.0.0: send `Tus-Resumable`, `Upload-Length` and optionally
+         *     `Upload-Metadata` with a `filename`.
+         */
+        post: operations["createUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the result of an upload */
+        get: operations["getUpload"];
+        put?: never;
+        post?: never;
+        /** Cancel an upload */
+        delete: operations["cancelUpload"];
+        options?: never;
+        /** Ask how much of an upload has arrived */
+        head: operations["getUploadOffset"];
+        /** Send the next part of an upload */
+        patch: operations["sendUpload"];
         trace?: never;
     };
     "/api/v1/users": {
@@ -321,6 +478,34 @@ export interface components {
             role: components["schemas"]["Role"];
             username: string;
         };
+        ArtistRef: {
+            id: string;
+            name: string;
+        };
+        AudioInfo: {
+            /** Format: int64 */
+            bit_depth?: number | null;
+            /**
+             * Format: int64
+             * @description Kilobits per second
+             */
+            bitrate: number;
+            /** Format: int64 */
+            channels: number;
+            /** Format: int64 */
+            duration_ms: number;
+            /** @description `flac`, `mp3` or `m4a` */
+            format: string;
+            /** @description Use at `/media/audio/{id}`. A file never changes, so it can be cached. */
+            id: string;
+            /** Format: int64 */
+            sample_rate: number;
+            /**
+             * Format: int64
+             * @description Bytes
+             */
+            size: number;
+        };
         ChangePassword: {
             current_password: string;
             new_password: string;
@@ -358,6 +543,13 @@ export interface components {
             /** @description Explanation for people. May change between versions. */
             message: string;
         };
+        Existing: {
+            artists: components["schemas"]["ArtistRef"][];
+            recording_id: string;
+            /** @description Titles of the albums it is on */
+            releases: string[];
+            title: string;
+        };
         Health: {
             status: components["schemas"]["HealthStatus"];
         };
@@ -393,6 +585,17 @@ export interface components {
             password: string;
             username: string;
         };
+        MediaToken: {
+            /**
+             * Format: int64
+             * @description Unix time in seconds
+             */
+            expires_at: number;
+            token: string;
+        };
+        NewImage: {
+            id: string;
+        };
         /** @description A new single-use link. The token cannot be shown again. */
         NewLink: {
             /**
@@ -403,10 +606,63 @@ export interface components {
             id: string;
             token: string;
         };
+        NewRelease: {
+            /** @description Names in order; matching artists are reused */
+            artists: string[];
+            cover_id?: string | null;
+            kind: components["schemas"]["ReleaseKind"];
+            title: string;
+            tracks: components["schemas"]["NewTrack"][];
+            /** Format: int64 */
+            year?: number | null;
+        };
+        NewTrack: {
+            artists: string[];
+            /** Format: int64 */
+            disc: number;
+            /** Format: int64 */
+            number: number;
+            title: string;
+            /** @description A finished upload of yours */
+            upload_id: string;
+        };
         /** @enum {string} */
         Permission: "upload" | "edit_any" | "delete_any" | "merge" | "download_offline" | "create_party" | "manage_users";
         RefreshRequest: {
             refresh_token: string;
+        };
+        Release: {
+            /** @description Account ID */
+            added_by: string;
+            artists: components["schemas"]["ArtistRef"][];
+            /** @description Use at `/media/images/{id}` */
+            cover_id?: string | null;
+            /**
+             * Format: int64
+             * @description Unix time in seconds
+             */
+            created_at: number;
+            /** Format: int64 */
+            duration_ms: number;
+            id: string;
+            kind: components["schemas"]["ReleaseKind"];
+            title: string;
+            /** Format: int64 */
+            track_count: number;
+            /** Format: int64 */
+            year?: number | null;
+        };
+        ReleaseDetails: {
+            release: components["schemas"]["Release"];
+            /** @description In playing order */
+            tracks: components["schemas"]["Track"][];
+        };
+        /** @enum {string} */
+        ReleaseKind: "album" | "ep" | "single" | "compilation";
+        ReleasePage: {
+            items: components["schemas"]["Release"][];
+            /** Format: int64 */
+            total: number;
         };
         /** @enum {string} */
         Role: "admin" | "contributor" | "listener";
@@ -441,6 +697,18 @@ export interface components {
             refresh_token: string;
             user: components["schemas"]["Account"];
         };
+        Track: {
+            artists: components["schemas"]["ArtistRef"][];
+            audio: components["schemas"]["AudioInfo"];
+            /** Format: int64 */
+            disc: number;
+            id: string;
+            /** Format: int64 */
+            number: number;
+            /** @description The song itself, which can be on several albums */
+            recording_id: string;
+            title: string;
+        };
         /** @description Fields that are left out stay as they are. */
         UpdateUser: {
             /** @description Disabling signs the person out everywhere. */
@@ -451,6 +719,20 @@ export interface components {
             } | null;
             role?: components["schemas"]["Role"] | null;
         };
+        Upload: {
+            audio?: components["schemas"]["AudioInfo"] | null;
+            error?: string | null;
+            existing?: components["schemas"]["Existing"] | null;
+            filename: string;
+            id: string;
+            /** Format: int64 */
+            received: number;
+            /** Format: int64 */
+            size: number;
+            state: components["schemas"]["UploadState"];
+        };
+        /** @enum {string} */
+        UploadState: "receiving" | "ready" | "failed";
     };
     responses: never;
     parameters: never;
@@ -564,6 +846,39 @@ export interface operations {
             };
             /** @description The database is unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    createImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/*": number[];
+            };
+        };
+        responses: {
+            /** @description Stored; unused images are removed after a day */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewImage"];
+                };
+            };
+            /** @description Not an image, too large or not allowed */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -808,6 +1123,26 @@ export interface operations {
             };
         };
     };
+    getMediaToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Valid for 12 to 24 hours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaToken"];
+                };
+            };
+        };
+    };
     changePassword: {
         parameters: {
             query?: never;
@@ -829,6 +1164,200 @@ export interface operations {
                 content?: never;
             };
             /** @description Wrong current password or invalid new one */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getAudio: {
+        parameters: {
+            query: {
+                /** @description From `/me/media-token` */
+                token: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The whole file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": unknown;
+                };
+            };
+            /** @description The requested range */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/*": unknown;
+                };
+            };
+            /** @description Invalid token or no such file */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getImage: {
+        parameters: {
+            query: {
+                /** @description From `/me/media-token` */
+                token: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": unknown;
+                };
+            };
+            /** @description Invalid token or no such image */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listReleases: {
+        parameters: {
+            query?: {
+                /** @description 1 to 200, 100 if left out */
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of albums */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasePage"];
+                };
+            };
+        };
+    };
+    createRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRelease"];
+            };
+        };
+        responses: {
+            /** @description Published. Songs whose audio already exists are linked, not stored again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetails"];
+                };
+            };
+            /** @description Invalid, or not allowed */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The album */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetails"];
+                };
+            };
+            /** @description No such album */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    deleteRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not yours, or no such album */
             "4XX": {
                 headers: {
                     [name: string]: unknown;
@@ -882,6 +1411,155 @@ export interface operations {
                 };
             };
             /** @description Wrong token, invalid input or already set up */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    createUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `Location` holds the address for the data */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The disk is nearly full */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not allowed or too large */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What is known about the file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Upload"];
+                };
+            };
+            /** @description Expired, published or not yours */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    cancelUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not yours, or data is arriving right now */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getUploadOffset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description See the `Upload-Offset` header */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/offset+octet-stream": number[];
+            };
+        };
+        responses: {
+            /** @description Stored; see the `Upload-Offset` header */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong offset, or another connection is sending */
             "4XX": {
                 headers: {
                     [name: string]: unknown;

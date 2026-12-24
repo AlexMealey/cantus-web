@@ -29,5 +29,7 @@ export default defineConfig({
 			adapter: adapter({ fallback: 'index.html' })
 		})
 	],
+	// The security policy blocks fonts inlined as data: addresses.
+	build: { assetsInlineLimit: 0 },
 	test: { include: ['src/**/*.test.ts'] }
 });

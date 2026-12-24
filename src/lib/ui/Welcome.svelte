@@ -66,7 +66,7 @@
 	}
 </script>
 
-<main class="narrow">
+<main class="narrow glow">
 	{#if app.server}
 		<h1>{app.server.name}</h1>
 		<form onsubmit={(e) => submit(e, signIn)}>

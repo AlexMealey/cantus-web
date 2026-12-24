@@ -1,20 +1,37 @@
 <script lang="ts">
+	import '@fontsource-variable/plus-jakarta-sans';
 	import '../app.css';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { app } from '#lib/app.svelte.js';
+	import { media } from '#lib/media.svelte.js';
+	import { player } from '#lib/player/player.svelte.js';
+	import Nav from '#lib/ui/Nav.svelte';
+	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
+	import { uploads } from '#lib/upload/uploads.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	onMount(() => app.start());
 
-	const links = $derived([
-		{ href: '/', label: 'Library' },
-		...(app.can('manage_users') ? [{ href: '/people', label: 'People' }] : []),
-		{ href: '/settings', label: 'Settings' }
-	]);
+	// Music and uploads belong to one account on one server.
+	const account = $derived(app.server && app.user ? `${app.server.id} ${app.user.id}` : '');
+	const prepareMedia = () => {
+		if (app.server && app.user) media.prepare(app.server).catch(() => {}); // Offline: covers stay empty.
+	};
+	$effect(() => {
+		if (!account) return;
+		untrack(prepareMedia);
+		return () => {
+			player.stop();
+			uploads.reset();
+			media.reset();
+		};
+	});
 </script>
+
+<svelte:window ononline={prepareMedia} onbeforeunload={(e) => uploads.unfinished && e.preventDefault()} />
 
 {#if page.route.id === '/join'}
 	{@render children()}
@@ -23,41 +40,29 @@
 {:else if !app.user}
 	<Welcome />
 {:else}
-	<header>
-		<strong>{app.server?.name}</strong>
-		<nav aria-label="Main">
-			{#each links as { href, label } (href)}
-				<a {href} aria-current={page.url.pathname === href ? 'page' : undefined}>{label}</a>
-			{/each}
-		</nav>
-	</header>
-	{#key app.server?.id + app.user.id}
-		{@render children()}
-	{/key}
+	<Nav />
+	<div class={['page', player.current && 'playing']}>
+		{#key account}
+			{@render children()}
+		{/key}
+	</div>
+	<PlayerBar />
 {/if}
 
 <style>
-	header {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.25rem 1.5rem;
-		padding: 0.5rem 1.25rem;
-		border-bottom: 1px solid var(--line);
-		overflow-wrap: anywhere;
+	/* Room for the navigation, which floats over the page. */
+	.page {
+		padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 	}
-	nav {
-		display: flex;
-		gap: 0.25rem;
+	.playing {
+		padding-bottom: calc(11rem + env(safe-area-inset-bottom));
 	}
-	nav a {
-		padding: 0.6rem 0.75rem;
-		border-radius: 8px;
-		color: var(--muted);
-		text-decoration: none;
-	}
-	nav a[aria-current] {
-		color: var(--text);
-		background: var(--surface);
+	@media (width >= 800px) {
+		.page {
+			padding: 0 0 0 16rem;
+		}
+		.playing {
+			padding-bottom: 6rem;
+		}
 	}
 </style>

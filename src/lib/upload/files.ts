@@ -1,0 +1,70 @@
+import type { Tags } from './albums';
+
+export const isAudio = (file: File) => /\.(flac|mp3|m4a|m4b|mp4)$/i.test(file.name);
+
+const COVER_SIZE = 1000;
+
+export async function readTags(file: File): Promise<Tags> {
+	// Loaded only when someone adds music.
+	const { parseBlob, selectCover } = await import('music-metadata');
+	try {
+		const { common } = await parseBlob(file, { duration: false });
+		const picture = selectCover(common.picture);
+		const list = (many?: string[], one?: string) => (many?.length ? many : one ? [one] : []);
+		return {
+			title: common.title,
+			artists: list(common.artists, common.artist),
+			album: common.album,
+			albumArtists: list(common.albumArtists, common.albumArtist),
+			year: common.originalYear ?? common.year,
+			disc: common.discNumber,
+			number: common.trackNumber,
+			compilation: common.compilation,
+			cover: picture ? new Blob([new Uint8Array(picture.data)], { type: picture.format }) : undefined
+		};
+	} catch {
+		// Unreadable tags are no reason to refuse a file. The server checks the audio.
+		return { artists: [], albumArtists: [] };
+	}
+}
+
+/** Shrinks a picture on this device, since the server does no such work. */
+export async function prepareCover(picture: Blob): Promise<Blob> {
+	const bitmap = await createImageBitmap(picture).catch(() => {
+		throw new Error('This picture cannot be read. Choose a JPEG, PNG or WebP image.');
+	});
+	const scale = Math.min(1, COVER_SIZE / Math.max(bitmap.width, bitmap.height));
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+	canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+	canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+	bitmap.close();
+	return new Promise((resolve, reject) =>
+		canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This picture cannot be converted.'))), 'image/jpeg', 0.88)
+	);
+}
+
+/** Lists dropped files, looking inside folders. */
+export async function droppedFiles(transfer: DataTransfer): Promise<File[]> {
+	// Must be read before the first await, or the browser empties it.
+	const entries = [...transfer.items].map((item) => item.webkitGetAsEntry()).filter((entry) => entry !== null);
+	const files: File[] = [];
+	async function visit(entry: FileSystemEntry) {
+		if (entry.isFile) {
+			const file = await new Promise<File>((ok, no) => (entry as FileSystemFileEntry).file(ok, no));
+			// Dropped files lack the path that files from a folder picker have.
+			Object.defineProperty(file, 'webkitRelativePath', { value: entry.fullPath.slice(1) });
+			files.push(file);
+			return;
+		}
+		const reader = (entry as FileSystemDirectoryEntry).createReader();
+		for (;;) {
+			// Each call returns at most 100 entries.
+			const batch = await new Promise<FileSystemEntry[]>((ok, no) => reader.readEntries(ok, no));
+			if (!batch.length) return;
+			for (const child of batch) await visit(child);
+		}
+	}
+	for (const entry of entries) await visit(entry);
+	return files;
+}

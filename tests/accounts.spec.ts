@@ -1,74 +1,13 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { preview, type PreviewServer } from 'vite';
+import { expect, test } from '@playwright/test';
+import { api, app, expectFits, newPage, PASSWORD, server, setUp, shot, useServer, web } from './server';
 
-// Runs against the real server, from the neighbouring repository unless told otherwise.
-const BINARY = process.env.CANTUS_SERVER_BIN ?? '../cantus-server/target/debug/cantus-server';
-test.skip(!existsSync(BINARY), `No server at ${BINARY}. Build cantus-server or set CANTUS_SERVER_BIN.`);
-
-const PASSWORD = 'correct horse battery';
-let web: PreviewServer;
-let server: ChildProcess;
-let data: string;
-let app: string;
-let api: string;
-let setupToken: string;
-
-test.beforeEach(async () => {
-	web = await preview({ preview: { port: 0 }, logLevel: 'error' });
-	app = `http://localhost:${(web.httpServer.address() as AddressInfo).port}`;
-	data = mkdtempSync(join(tmpdir(), 'cantus-e2e-'));
-	server = spawn(BINARY, {
-		env: { CANTUS_LISTEN: '127.0.0.1:0', CANTUS_DATA_DIR: data, CANTUS_CORS_ORIGINS: app, CANTUS_SERVER_NAME: 'Home' }
-	});
-	let log = '';
-	await new Promise<void>((resolve, reject) => {
-		server.once('exit', () => reject(new Error(`Server stopped:\n${log}`)));
-		server.stderr!.on('data', (chunk) => {
-			log += chunk;
-			const address = /listening address=(\S+)/.exec(log);
-			if (!address) return;
-			api = `http://${address[1]}`;
-			setupToken = /setup token (\w+)/.exec(log)![1];
-			resolve();
-		});
-	});
-});
-
-test.afterEach(async () => {
-	server.kill();
-	await web.close().catch(() => {});
-	rmSync(data, { recursive: true, force: true });
-});
-
-async function newPage(browser: Browser) {
-	const page = await (await browser.newContext(test.info().project.use)).newPage();
-	page.on('pageerror', (error) => expect.soft(error, 'uncaught page error').toBeUndefined());
-	page.on('console', (message) => expect.soft(message.text()).not.toContain('Content Security Policy'));
-	return page;
-}
-
-async function setUp(page: Page) {
-	await page.goto(app);
-	await page.getByLabel('Server address').fill(api);
-	await page.getByRole('button', { name: 'Connect' }).click();
-	await page.getByLabel('Setup token').fill(setupToken);
-	await page.getByLabel('Username').fill('root');
-	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-	await page.getByRole('button', { name: 'Create account' }).click();
-	await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible();
-}
-
-const expectFits = async (page: Page) =>
-	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+useServer();
 
 test('invites someone, changes their access and resets their password', async ({ browser }) => {
 	const admin = await newPage(browser);
 	await setUp(admin);
+	await expectFits(admin);
+	await shot(admin, 'home');
 	await admin.getByRole('link', { name: 'People' }).click();
 	await admin.getByLabel('Who is it for?').fill('Ana');
 	await admin.getByRole('button', { name: 'Create invite link' }).click();
@@ -78,6 +17,7 @@ test('invites someone, changes their access and resets their password', async ({
 	const ana = await newPage(browser);
 	await ana.goto(invite);
 	await expect(ana.getByRole('heading', { name: 'Join Home' })).toBeVisible();
+	await shot(ana, 'join');
 	await ana.getByLabel('Username').fill('ana');
 	await ana.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await ana.getByRole('button', { name: 'Create account' }).click();
@@ -93,6 +33,8 @@ test('invites someone, changes their access and resets their password', async ({
 	await admin.getByText('ana', { exact: false }).filter({ hasText: 'Listener' }).first().click();
 	const upload = admin.getByRole('group', { name: 'Access for ana' }).getByLabel('Add music');
 	const saved = admin.waitForResponse((r) => r.request().method() === 'PATCH');
+	await expectFits(admin);
+	await shot(admin, 'people');
 	await upload.check();
 	expect((await saved).status()).toBe(200);
 	await admin.reload();
@@ -142,15 +84,14 @@ test('stays signed in through expiry, several tabs and being offline', async ({ 
 		await expect(tab.getByText('This device', { exact: true })).toBeVisible();
 	}
 	await expectFits(page);
-	if (process.env.SHOTS) {
-		await page.screenshot({ path: `${process.env.SHOTS}/settings-${test.info().project.name}.png`, fullPage: true });
-	}
+	await shot(page, 'settings');
 
 	await page.waitForFunction(() => !!navigator.serviceWorker.controller);
 	server.kill();
 	await web.close();
 	await page.goto(app);
 	await expect(page.getByText('Signed in as root')).toBeVisible();
+	await page.waitForFunction(() => [...document.fonts].some((font) => font.status === 'loaded'));
 
 	// Signing out works offline, and reaches the other tab.
 	await page.getByRole('link', { name: 'Settings' }).click();

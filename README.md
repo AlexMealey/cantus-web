@@ -13,7 +13,7 @@ The Cantus web app: a static, installable SvelteKit site that connects to any
 | `pnpm build && pnpm test:e2e` | Browser tests against the built site (`pnpm exec playwright install chromium` once) |
 | `pnpm api:generate` | Regenerate API types after replacing `openapi.json` with the server's copy |
 
-The account tests need a built cantus-server in the neighbouring folder, or its path in `CANTUS_SERVER_BIN`.
+The account and library tests need a built cantus-server in the neighbouring folder, or its path in `CANTUS_SERVER_BIN`.
 They are skipped without one, which is currently the case in CI.
 
 ## Hosting

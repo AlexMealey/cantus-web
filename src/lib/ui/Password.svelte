@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Icon from './Icon.svelte';
+
 	let {
 		value = $bindable(''),
 		label = 'Password',
@@ -21,8 +23,8 @@
 			autocomplete={isNew ? 'new-password' : 'current-password'}
 			aria-describedby={isNew ? `${id}-hint` : undefined}
 		/>
-		<button type="button" class="quiet" aria-pressed={shown} aria-label="Show {label.toLowerCase()}" onclick={() => (shown = !shown)}>
-			{shown ? 'Hide' : 'Show'}
+		<button type="button" class="quiet icon" aria-pressed={shown} aria-label="Show {label.toLowerCase()}" onclick={() => (shown = !shown)}>
+			<Icon name={shown ? 'hide' : 'show'} />
 		</button>
 	</div>
 	{#if isNew}<small id="{id}-hint">At least 10 characters.</small>{/if}
@@ -31,8 +33,5 @@
 <style>
 	.row {
 		flex-wrap: nowrap;
-	}
-	button {
-		flex-shrink: 0;
 	}
 </style>

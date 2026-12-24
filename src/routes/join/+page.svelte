@@ -60,7 +60,7 @@
 
 <svelte:window onhashchange={open} />
 
-<main class="narrow">
+<main class="narrow glow">
 	{#if server && link && info}
 		<h1>{info.kind === 'invite' ? `Join ${server.name}` : 'Choose a new password'}</h1>
 		<p class="muted">
