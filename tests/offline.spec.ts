@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { app, expectFits, newPage, open, openSettings, setUp, shot, useServer } from './server';
+import { app, expectFits, newPage, open, openPlaying, openSettings, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -77,6 +77,7 @@ test('plays and browses downloads without a connection', async ({ browser }) => 
 	await expect(player.getByText('First')).toBeVisible();
 	// It moves on by itself, and really plays to the end.
 	await expect(player.getByText('Second')).toBeVisible();
+	await openPlaying(page);
 	await expect(player.getByRole('slider', { name: 'Position' })).not.toHaveValue('0');
 	await expect(player.getByRole('alert')).toBeHidden();
 
@@ -155,6 +156,7 @@ test('makes smaller files, keeps playlists up to date and cleans up', async ({ b
 	// The converted file plays, and its length and position are right.
 	await goOffline(page);
 	await page.getByRole('button', { name: 'Large' }).first().click();
+	await openPlaying(page);
 	const position = page.getByRole('slider', { name: 'Position' });
 	await expect(position).toHaveAttribute('max', '14');
 	await position.fill('11');

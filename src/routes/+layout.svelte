@@ -20,6 +20,7 @@
 	import { party } from '#lib/party/party.svelte.js';
 	import Invitations from '#lib/ui/Invitations.svelte';
 	import { knownTags } from '#lib/ui/knownTags.svelte.js';
+	import { dock } from '#lib/ui/dock.svelte.js';
 	import Nav from '#lib/ui/Nav.svelte';
 	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
@@ -39,11 +40,16 @@
 
 	// Music and uploads belong to one account on one server.
 	const account = $derived(app.server && app.user ? `${app.server.id} ${app.user.id}` : '');
+	/** Whether the player floats at the bottom. /playing shows the same and more. */
+	const docked = $derived(!!player.current && page.route.id !== '/playing');
 	const others = $derived((party.state?.members.length ?? 1) - 1);
 	// A locked screen offers nothing but the record, whatever address someone opens.
 	$effect(() => {
 		player.locked = lock.on;
 		if (lock.on && app.user && page.route.id !== '/record') void goto('/record', { replace: true });
+	});
+	$effect(() => {
+		if (!player.current) dock.open = false;
 	});
 	const prepareMedia = () => {
 		if (app.server && app.user) media.prepare(app.server).catch(() => {}); // Offline: covers stay empty.
@@ -89,7 +95,7 @@
 		{@render children()}
 	{/key}
 {:else}
-	<Nav />
+	<Nav {docked} />
 	<div class={['page', player.current && 'playing']}>
 		{#if connection.offline}<p class="offline" role="status">Offline. Only <a href="/downloads">downloads</a> can be played.</p>{/if}
 		{#if party.id}
@@ -114,7 +120,7 @@
 			{@render children()}
 		{/key}
 	</div>
-	{#if page.route.id !== '/playing'}<PlayerBar />{/if}
+	{#if docked}<PlayerBar />{/if}
 	<SongMenu />
 	<LyricsDialog />
 	<SongEditor />
@@ -123,7 +129,7 @@
 <style>
 	/* Room for the navigation, which floats over the page. */
 	.page {
-		padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+		padding-bottom: calc(6rem + env(safe-area-inset-bottom));
 	}
 	.offline {
 		width: fit-content;
@@ -134,9 +140,6 @@
 		background: var(--fill);
 		box-shadow: var(--edge);
 		text-align: center;
-	}
-	.playing {
-		padding-bottom: calc(11rem + env(safe-area-inset-bottom));
 	}
 	@media (width >= 800px) {
 		.page {

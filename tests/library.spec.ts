@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { expectFits, newPage, open, press, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, openPlaying, press, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -48,12 +48,12 @@ test('uploads an album, plays it through and deletes it', async ({ browser }) =>
 	await expect(player.getByText('First Tone')).toBeVisible();
 	await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible();
 	// It continues by itself, also on another page.
-	await page.getByRole('link', { name: 'Home' }).click();
+	await open(page, 'Home');
 	// The logo's grooves turn along.
 	const grooves = page.locator('main .logo .turns');
 	await expect(player.getByText('Second Tone')).toBeVisible();
 	await expect(grooves).toHaveCSS('animation-play-state', 'running');
-	await expect(player.getByRole('slider', { name: 'Position' })).not.toHaveValue('0');
+	await expect(player.getByRole(test.info().project.name === 'phone' ? 'progressbar' : 'slider', { name: 'Position' })).toHaveAttribute('aria-valuetext', /^0:0[1-9]/);
 	await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 	await expect(grooves).toHaveCSS('animation-play-state', 'paused');
 	await expect.poll(() => page.locator('main img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);

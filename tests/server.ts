@@ -90,12 +90,23 @@ export async function pickColour(page: Page, label: string, colour: string) {
 export async function open(page: Page, name: 'Home' | 'Search' | 'Playlists' | 'Add music' | 'Friends' | 'Settings') {
 	const nav = page.getByRole('navigation');
 	const phone = test.info().project.name === 'phone';
+	// While a song is loaded, the phone's navigation is behind a button.
+	const menu = page.getByRole('button', { name: 'Open navigation' });
+	if (await menu.isVisible()) await menu.click();
 	if (phone && (name === 'Add music' || name === 'Settings')) {
 		await nav.getByRole('link', { name: 'Home' }).click();
 		await page.locator('main').getByRole('link', { name }).first().click();
 	} else {
 		await nav.getByRole('link', { name }).first().click();
 	}
+	// It stays open until someone wants the player back.
+	const player = page.getByRole('button', { name: 'Show player' });
+	if (await player.isVisible()) await player.click();
+}
+
+/** Goes where phones have the player's other buttons and the position. Larger screens have them on every page. */
+export async function openPlaying(page: Page) {
+	if (test.info().project.name === 'phone') await page.getByRole('link', { name: /^Now playing: / }).click();
 }
 
 /** Opens one of the tabs in the settings. */

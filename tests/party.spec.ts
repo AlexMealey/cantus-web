@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addSongs, guest, watchAudio } from './people';
-import { api, expectFits, newPage, open, setUp, shot, useServer } from './server';
+import { api, expectFits, newPage, open, openPlaying, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -73,6 +73,7 @@ test('keeps devices together in spite of slow connections', async ({ browser }) 
 	await root.waitForTimeout(1000);
 	await staysTogether(root, ana, 'next song');
 
+	await openPlaying(root);
 	await root.getByRole('slider', { name: 'Position' }).fill('20');
 	await expect.poll(async () => (await sample(ana)).position).toBeGreaterThan(20_300);
 	await staysTogether(root, ana, 'after a jump');
@@ -122,6 +123,7 @@ test('lets the host decide who controls the music', async ({ browser }) => {
 	await album(root);
 	await root.getByRole('button', { name: 'One' }).first().click();
 	await expect(player(ana).getByText('One')).toBeVisible();
+	await openPlaying(ana);
 	await expect(player(ana).getByRole('button', { name: 'Next' })).toBeDisabled();
 	await expect(player(ana).getByRole('slider', { name: 'Position' })).toBeDisabled();
 	await expect.poll(async () => (await sample(ana)).paused).toBe(false);
@@ -170,6 +172,7 @@ test('lets the host decide who controls the music', async ({ browser }) => {
 	// Afterwards the player is one's own again.
 	await album(root);
 	await root.getByRole('button', { name: 'Two' }).first().click();
+	await openPlaying(root);
 	await expect(player(root).getByRole('button', { name: 'Next' })).toBeEnabled();
 	expect(await root.evaluate((url) => fetch(url).then((r) => r.status), `${api}/api/v1/parties`)).toBe(401);
 });

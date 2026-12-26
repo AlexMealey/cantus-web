@@ -1,10 +1,16 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { app } from '#lib/app.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
+	import { dock } from './dock.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
 	import Logo from './Logo.svelte';
 	import { sidebar } from './sidebar.svelte.js';
+
+	/** On phones, `docked` makes room for the player: the navigation is a single button until someone opens it. */
+	let { docked = false }: { docked?: boolean } = $props();
+	let nav: HTMLElement;
 
 	/** The phone's bar shows only icons, and `solid` for the current page. It leaves out `wide` ones; Home and Settings link to them. */
 	type Link = { href: string; label: string; icon: IconName } & ({ solid: IconName; wide?: false } | { wide: true; solid?: undefined });
@@ -20,11 +26,22 @@
 
 	const resize = $derived(sidebar.wide ? 'Shrink navigation' : 'Widen navigation');
 
+	async function open() {
+		dock.open = true;
+		await tick();
+		(nav.querySelector<HTMLElement>('a[aria-current]:not(.wide)') ?? nav.querySelector<HTMLElement>('a'))?.focus();
+	}
+
 	// Everything next to the navigation keeps this much room.
 	$effect(() => document.documentElement.style.setProperty('--nav-width', sidebar.wide ? '16rem' : '7rem'));
 </script>
 
-<nav aria-label="Main" class={{ narrow: !sidebar.wide }}>
+<nav aria-label="Main" class={{ narrow: !sidebar.wide, docked, closed: docked && !dock.open }} bind:this={nav}>
+	{#if docked}
+		<button type="button" class="bare menu" aria-label="Open navigation" aria-expanded={dock.open} bind:this={dock.button} onclick={open}>
+			<Icon name="menu" size={28} />
+		</button>
+	{/if}
 	<div class="top">
 		<button type="button" class="bare icon" aria-label={resize} title={resize} onclick={() => sidebar.toggle()}>
 			<Logo size={36} />
@@ -71,9 +88,40 @@
 	@media (width < 800px) {
 		nav {
 			bottom: calc(1rem + env(safe-area-inset-bottom));
-			left: 50%;
-			translate: -50%;
+			left: calc(50% - 8.3rem);
+			width: 16.6rem;
+			height: var(--dock);
 			border-radius: var(--pill);
+			overflow: hidden;
+			transition: left var(--slide), width var(--slide);
+		}
+		.docked {
+			left: 1rem;
+			width: calc(100% - 2.5rem - var(--dock));
+		}
+		.closed {
+			width: var(--dock);
+		}
+		.menu {
+			position: absolute;
+			inset: 0;
+			padding: 0;
+		}
+		/* What appears can be focused at once; what goes fades first. */
+		.menu,
+		a {
+			outline-offset: -3px;
+			transition: opacity var(--slide), translate var(--slide), visibility 0s;
+		}
+		nav:not(.closed) .menu,
+		.closed a {
+			opacity: 0;
+			visibility: hidden;
+			pointer-events: none;
+			transition: opacity var(--slide), translate var(--slide), visibility 0s 0.3s;
+		}
+		.closed a {
+			translate: -1.5rem;
 		}
 		.top,
 		.wide {
@@ -81,8 +129,8 @@
 		}
 		a {
 			justify-content: center;
-			width: 60px;
-			height: 58px;
+			flex: 1;
+			min-width: 0;
 			border-radius: var(--pill);
 		}
 		a[aria-current] {
@@ -113,7 +161,8 @@
 			border-radius: 28px;
 			overflow-y: auto;
 		}
-		.solid {
+		.solid,
+		.menu {
 			display: none;
 		}
 		a[aria-current] {
