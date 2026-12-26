@@ -602,7 +602,8 @@ export interface paths {
         };
         /**
          * Stream a song
-         * @description Supports byte ranges.
+         * @description Supports byte ranges. The file may be at another address, which works for
+         *     12 to 24 hours. If only the smaller copy was kept, this is that one.
          */
         get: operations["getAudio"];
         put?: never;
@@ -639,7 +640,8 @@ export interface paths {
         };
         /**
          * Stream the smaller copy of a song
-         * @description Only for songs with a `small_size`. Supports byte ranges.
+         * @description Only for songs that have one. Supports byte ranges. The file may be at another
+         *     address, which works for 12 to 24 hours.
          */
         get: operations["getSmallAudio"];
         put?: never;
@@ -1094,7 +1096,7 @@ export interface paths {
         post: operations["makeSmallFiles"];
         /**
          * Stop making smaller files
-         * @description Forgets all songs that are waiting. Finished files stay.
+         * @description Forgets all songs that are waiting, and keeps their originals. Finished files stay.
          */
         delete: operations["stopSmallFiles"];
         options?: never;
@@ -1333,9 +1335,12 @@ export interface components {
             channels: number;
             /** Format: int64 */
             duration_ms: number;
-            /** @description `flac`, `mp3` or `m4a` */
+            /** @description `flac`, `mp3`, `m4a`, or `opus` if only the smaller copy was kept */
             format: string;
-            /** @description Use at `/media/audio/{id}`. A file never changes, so it can be cached. */
+            /**
+             * @description Use at `/media/audio/{id}`. It changes at most once: when only the smaller
+             *     copy is kept, that is there instead.
+             */
             id: string;
             /** Format: int64 */
             sample_rate: number;
@@ -1676,6 +1681,12 @@ export interface components {
             name: string;
         };
         NewRelease: components["schemas"]["ReleaseInfo"] & {
+            /**
+             * @description Without this, only the smaller copies are kept, except of songs that were in
+             *     the library before. Needs `make_smaller`, and only counts for uploads with
+             *     `original_optional`.
+             */
+            keep_originals?: boolean;
             /** @description Also make smaller copies of songs with a `smaller_size`, in the background */
             make_smaller?: boolean;
             tracks: components["schemas"]["NewTrack"][];
@@ -2198,6 +2209,8 @@ export interface components {
             existing?: components["schemas"]["Existing"] | null;
             filename: string;
             id: string;
+            /** @description Whether the smaller copy can replace the original; see `keep_originals` */
+            original_optional: boolean;
             /** Format: int64 */
             received: number;
             /** Format: int64 */
@@ -3262,6 +3275,13 @@ export interface operations {
                     "audio/*": unknown;
                 };
             };
+            /** @description `Location` holds the address of the file */
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Invalid token or no such file */
             "4XX": {
                 headers: {
@@ -3339,6 +3359,13 @@ export interface operations {
                 content: {
                     "audio/ogg": unknown;
                 };
+            };
+            /** @description `Location` holds the address of the file */
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid token or no such file */
             "4XX": {

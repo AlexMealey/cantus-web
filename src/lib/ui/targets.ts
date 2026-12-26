@@ -46,7 +46,7 @@ function albumQuality(id: string): Action[] {
 			try {
 				const { tracks } = await getAlbum(id);
 				quality.setAlbum(id, original, tracks.map((track) => track.recording_id));
-				if (original && !tracks.some((track) => track.audio.small_size)) menu.say('This album has no smaller files, so it plays the originals already');
+				if (original && !tracks.some((track) => track.audio.small_size)) menu.say('There is only one version of these songs');
 				else sayQuality(original, tracks.every((track) => downloads.has(track.audio.id)));
 			} catch (e) {
 				menu.say(messageOf(e));

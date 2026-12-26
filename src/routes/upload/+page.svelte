@@ -80,7 +80,15 @@
 						{#if track.state === 'sending'}<progress value={track.progress} aria-label="Upload of {track.title}"></progress>{/if}
 					{/snippet}
 				</AlbumFields>
-				{#if album.large.count}
+				{#if album.large.optional}
+					<div class="smaller">
+						<label class="check"><input type="checkbox" bind:checked={album.keepOriginals} aria-describedby="smaller-{index}" /> Also keep the originals (FLAC and other large files)</label>
+						<small id="smaller-{index}">
+							{count(album.large.count, 'large song')}: {size(album.large.size)} become about {size(album.large.smaller)} (Opus).
+							{#if album.keepOriginals}Both are stored, and everyone can switch to the originals.{:else}The originals are deleted from the server afterwards, which cannot be undone. Keep your own copy of them.{/if}
+						</small>
+					</div>
+				{:else if album.large.count}
 					<div class="smaller">
 						<label class="check"><input type="checkbox" bind:checked={album.makeSmaller} aria-describedby="smaller-{index}" /> Also make smaller files for streaming</label>
 						<small id="smaller-{index}">

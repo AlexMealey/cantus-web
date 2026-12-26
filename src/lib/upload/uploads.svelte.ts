@@ -48,6 +48,8 @@ export class TrackUpload extends TrackForm {
 export class AlbumUpload extends AlbumForm<TrackUpload> {
 	/** Whether the server should also make smaller files for streaming */
 	makeSmaller = $state(true);
+	/** Whether the originals of `large.optional` songs are stored too */
+	keepOriginals = $state(false);
 
 	constructor({ tracks, cover, ...draft }: AlbumDraft) {
 		super();
@@ -64,7 +66,13 @@ export class AlbumUpload extends AlbumForm<TrackUpload> {
 	get large() {
 		const songs = this.tracks.flatMap(({ result }) => (result?.audio && result.smaller_size ? [result] : []));
 		const sum = (sizes: number[]) => sizes.reduce((total, size) => total + size, 0);
-		return { count: songs.length, size: sum(songs.map((song) => song.audio!.size)), smaller: sum(songs.map((song) => song.smaller_size!)) };
+		return {
+			count: songs.length,
+			size: sum(songs.map((song) => song.audio!.size)),
+			smaller: sum(songs.map((song) => song.smaller_size!)),
+			/** With a bucket, the server can do without the originals. */
+			optional: songs.some((song) => song.original_optional)
+		};
 	}
 
 	publish(server: SavedServer) {
@@ -78,7 +86,9 @@ export class AlbumUpload extends AlbumForm<TrackUpload> {
 				const fingerprint = (await track.fingerprint?.catch(() => '')) || null;
 				tracks.push({ ...place, fingerprint });
 			}
-			return unwrap(api.POST('/api/v1/releases', { body: { ...info, tracks, make_smaller: this.makeSmaller } }));
+			const { optional } = this.large;
+			const sizes = { make_smaller: optional || this.makeSmaller, keep_originals: !optional || this.keepOriginals };
+			return unwrap(api.POST('/api/v1/releases', { body: { ...info, tracks, ...sizes } }));
 		});
 	}
 }

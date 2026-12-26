@@ -41,7 +41,7 @@
 </script>
 
 <p class="error" role="alert">{error}</p>
-<p>The server can make a smaller copy (Opus, 160 kbps) of FLAC files and other large ones. People stream that copy unless they choose high quality. It works slowly, so that it does not disturb anyone, and the originals stay as they are.</p>
+<p>The server can make a smaller copy (Opus, 160 kbps) of FLAC files and other large ones. People stream that copy unless they choose high quality. It works slowly, so that it does not disturb anyone, and the originals of these songs stay as they are.</p>
 {#if files}
 	{#if files.ready}
 		<p>{count(files.ready, 'song')} {files.ready === 1 ? 'has' : 'have'} a smaller copy: {size(files.size)} instead of {size(files.original_size)}.</p>
