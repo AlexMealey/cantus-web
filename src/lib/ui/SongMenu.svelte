@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import type { QueueItem } from '#lib/player/items.js';
@@ -8,6 +9,7 @@
 	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
 	import { menu } from './menu.svelte.js';
+	import { playingView } from './playingView.svelte.js';
 
 	let dialog = $state<HTMLDialogElement>();
 	let question = $state<HTMLDialogElement>();
@@ -86,7 +88,8 @@
 	/** Plays it unless it is playing already, because that is where lyrics are. */
 	function showLyrics(song: QueueItem) {
 		if (player.current?.recordingId !== song.recordingId) void player.play(app.server!, [song], 0);
-		return goto('/playing?lyrics');
+		playingView.now = 'lyrics';
+		if (page.route.id !== '/playing') return goto('/playing');
 	}
 
 	const choose = () =>

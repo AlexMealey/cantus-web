@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addSongs, guest, watchAudio } from './people';
-import { api, expectFits, newPage, open, openPlaying, setUp, shot, useServer } from './server';
+import { api, expectFits, newPage, openQueue, open, openPlaying, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -143,9 +143,11 @@ test('lets the host decide who controls the music', async ({ browser }) => {
 	await expect(player(ana).getByRole('button', { name: 'Next' })).toBeEnabled();
 	await player(ana).getByRole('button', { name: 'Next' }).click();
 	await expect(player(root).getByText('Two')).toBeVisible();
+	if (test.info().project.name === 'phone') await openQueue(ana);
 	await ana.getByRole('button', { name: 'More for One' }).click();
 	await ana.getByRole('dialog').getByRole('button', { name: 'Play next' }).click();
 	await player(root).getByRole('link').click();
+	await openQueue(root);
 	const titles = root.locator('main ol .title');
 	await expect(titles).toHaveText(['One', 'Two', 'One', 'Three']);
 	await root.getByRole('button', { name: 'More for Three' }).click();

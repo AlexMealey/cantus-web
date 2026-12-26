@@ -58,7 +58,7 @@
 		list-style: none;
 		margin: 0 0 1rem;
 		padding: 0;
-		max-height: 60vh;
+		max-height: var(--lyrics-height, 60vh);
 		overflow-y: auto;
 	}
 	li button {

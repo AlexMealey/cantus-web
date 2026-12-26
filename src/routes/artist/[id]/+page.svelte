@@ -51,15 +51,19 @@
 </main>
 
 {#snippet content({ artist, releases, appears_on, tags }: NonNullable<typeof details.data>)}
-	<h1>{artist.name}</h1>
-	<p class="muted">{count(releases.length, 'album')} · {count(artist.song_count, 'song')}</p>
-	<TagLinks {tags} />
-	<div class="row actions">
-		{#if songs.length}<button onclick={() => player.play(app.server!, songs)}><Icon name="play" size={18} />Play</button>{/if}
-		{#if app.can('edit_any')}
-			<IconButton label="Rename" icon="edit" onclick={startRename} />
-		{/if}
-		{#if app.can('merge')}<IconButton label="Combine" icon="combine" words onclick={() => (combining = true)} />{/if}
+	<div class="head">
+		<div>
+			<h1>{artist.name}</h1>
+			<p class="muted">{count(releases.length, 'album')} · {count(artist.song_count, 'song')}</p>
+			<TagLinks {tags} />
+			<div class="row actions">
+				{#if songs.length}<button onclick={() => player.play(app.server!, songs)}><Icon name="play" size={18} />Play</button>{/if}
+				{#if app.can('edit_any')}
+					<IconButton label="Rename" icon="edit" onclick={startRename} />
+				{/if}
+				{#if app.can('merge')}<IconButton label="Combine" icon="combine" words onclick={() => (combining = true)} />{/if}
+			</div>
+		</div>
 	</div>
 	<dialog bind:this={dialog} aria-labelledby="rename-title">
 		<h2 id="rename-title">Rename artist</h2>
@@ -87,7 +91,7 @@
 {/snippet}
 
 <style>
-	.actions {
+	.head {
 		margin-bottom: 2rem;
 	}
 	dialog input {

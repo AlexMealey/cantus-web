@@ -8,8 +8,8 @@
 	import Logo from './Logo.svelte';
 	import { sidebar } from './sidebar.svelte.js';
 
-	/** On phones, `docked` makes room for the player: the navigation is a single button until someone opens it. */
-	let { docked = false }: { docked?: boolean } = $props();
+	/** On phones, `docked` makes room for the player: the navigation is a single button until someone opens it. `away` leaves the whole screen to the page. */
+	let { docked = false, away = false }: { docked?: boolean; away?: boolean } = $props();
 	let nav: HTMLElement;
 
 	/** The phone's bar shows only icons, and `solid` for the current page. It leaves out `wide` ones; Home and Settings link to them. */
@@ -36,7 +36,7 @@
 	$effect(() => document.documentElement.style.setProperty('--nav-width', sidebar.wide ? '16rem' : '7rem'));
 </script>
 
-<nav aria-label="Main" class={{ narrow: !sidebar.wide, docked, closed: docked && !dock.open }} bind:this={nav}>
+<nav aria-label="Main" class={{ narrow: !sidebar.wide, docked, away, closed: docked && !dock.open }} bind:this={nav}>
 	{#if docked}
 		<button type="button" class="bare menu" aria-label="Open navigation" aria-expanded={dock.open} bind:this={dock.button} onclick={open}>
 			<Icon name="menu" size={28} />
@@ -94,6 +94,9 @@
 			border-radius: var(--pill);
 			overflow: hidden;
 			transition: left var(--slide), width var(--slide);
+		}
+		.away {
+			display: none;
 		}
 		.docked {
 			left: 1rem;

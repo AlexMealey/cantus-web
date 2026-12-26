@@ -2,7 +2,7 @@
 	import '@fontsource-variable/plus-jakarta-sans';
 	import '../app.css';
 	import { onMount, untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { logo } from '#lib/logo/logo.svelte.js';
 	import { lock } from '#lib/record/lock.svelte.js';
@@ -22,6 +22,7 @@
 	import { knownTags } from '#lib/ui/knownTags.svelte.js';
 	import { dock } from '#lib/ui/dock.svelte.js';
 	import Nav from '#lib/ui/Nav.svelte';
+	import { playingView } from '#lib/ui/playingView.svelte.js';
 	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
 	import { theme } from '#lib/theme/theme.svelte.js';
@@ -42,7 +43,16 @@
 	const account = $derived(app.server && app.user ? `${app.server.id} ${app.user.id}` : '');
 	/** Whether the player floats at the bottom. /playing shows the same and more. */
 	const docked = $derived(!!player.current && page.route.id !== '/playing');
+	/** On phones, the playing song has the whole screen. */
+	const filled = $derived(!!player.current && page.route.id === '/playing');
 	const others = $derived((party.state?.members.length ?? 1) - 1);
+	// The player's way back skips the record view, which leads to the player itself.
+	afterNavigate(({ from, to, type }) => {
+		if (to?.route.id !== '/playing') return;
+		const entered = type !== 'popstate' && !!from && !['/playing', '/record'].includes(from.route.id ?? '');
+		playingView.direct = entered;
+		if (entered) playingView.origin = from.url.pathname + from.url.search;
+	});
 	// A locked screen offers nothing but the record, whatever address someone opens.
 	$effect(() => {
 		player.locked = lock.on;
@@ -95,8 +105,8 @@
 		{@render children()}
 	{/key}
 {:else}
-	<Nav {docked} />
-	<div class={['page', player.current && 'playing']}>
+	<Nav {docked} away={filled} />
+	<div class={['page', player.current && 'playing', filled && 'filled']}>
 		{#if connection.offline}<p class="offline" role="status">Offline. Only <a href="/downloads">downloads</a> can be played.</p>{/if}
 		{#if party.id}
 			<p class="offline" role="status">
@@ -140,6 +150,14 @@
 		background: var(--fill);
 		box-shadow: var(--edge);
 		text-align: center;
+	}
+	@media (width < 800px) {
+		.filled {
+			display: flex;
+			flex-direction: column;
+			min-height: 100svh;
+			padding-bottom: env(safe-area-inset-bottom);
+		}
 	}
 	@media (width >= 800px) {
 		.page {

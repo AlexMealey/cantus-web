@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api, app, expectFits, newPage, open, PASSWORD, pickColour, press, setUp, shot, useServer } from './server';
+import { api, app, expectFits, newPage, openQueue, open, PASSWORD, pickColour, press, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -42,6 +42,7 @@ test('controls the queue, shuffle, loop and volume', async ({ browser }) => {
 	await player.getByRole('button', { name: 'Pause' }).click();
 
 	// The queue
+	await openQueue(page);
 	expect(await titles(page)).toEqual(['Déjà Vu', 'Low Tide', 'Night Bus']);
 	await choose(page, 'Night Bus', 'Move to top');
 	expect(await titles(page)).toEqual(['Night Bus', 'Déjà Vu', 'Low Tide']);

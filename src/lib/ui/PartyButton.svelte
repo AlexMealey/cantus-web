@@ -4,8 +4,11 @@
 	import { app } from '#lib/app.svelte.js';
 	import { party } from '#lib/party/party.svelte.js';
 	import Icon from './Icon.svelte';
+	import IconButton from './IconButton.svelte';
 	import InvitePeople from './InvitePeople.svelte';
 
+	/** Only an icon. During a party it leads there. */
+	let { compact = false }: { compact?: boolean } = $props();
 	let dialog = $state<HTMLDialogElement>();
 	let open = $state(false);
 	let secret = $state(false);
@@ -32,8 +35,14 @@
 	}
 </script>
 
-{#if !party.id && app.can('create_party')}
-	<button class="quiet" onclick={ask}><Icon name="party" size={20} />Start a listening party</button>
+{#if party.id}
+	{#if compact}<IconButton label="Go to the party" icon="party" class="bare on" href="/friends" />{/if}
+{:else if app.can('create_party')}
+	{#if compact}
+		<IconButton label="Start a listening party" icon="party" class="bare" onclick={ask} />
+	{:else}
+		<button class="quiet" onclick={ask}><Icon name="party" size={20} />Start a listening party</button>
+	{/if}
 {/if}
 
 <dialog bind:this={dialog} aria-labelledby="party-title" onclose={() => (open = false)}>

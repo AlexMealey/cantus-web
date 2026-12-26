@@ -77,9 +77,10 @@ test('the navigation and the player take turns in one row', async ({ browser }) 
 	// The page of the song has a player of its own.
 	await song.click();
 	await expect(page.getByRole('heading', { name: 'One' })).toBeVisible();
-	await expect(menu).toBeHidden();
-	await expect(nav.getByRole('link')).toHaveCount(4);
-	expect((await box(nav)).x).toBeCloseTo(alone.x, 0);
+	await expect(nav).toBeHidden();
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Playlists' })).toBeVisible();
+	await expectRow(page);
 });
 
 test('fits small and wide phones', async ({ browser }) => {

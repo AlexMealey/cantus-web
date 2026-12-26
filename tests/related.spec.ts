@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, setUp, shot, useServer } from './server';
+import { expectFits, newPage, openQueue, open, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -54,6 +54,7 @@ test('suggests songs for a playlist and plays on with related ones', async ({ br
 	// Autoplay is off at first. Turned on, the queue goes on by itself.
 	await page.getByRole('button', { name: 'Dusk' }).first().click();
 	await page.getByRole('link', { name: 'Now playing: Dusk' }).click();
+	await openQueue(page);
 	const queue = page.locator('main ol .title');
 	await expect(queue).toHaveText(['Dusk', 'Haze']);
 	await page.getByRole('switch', { name: 'Autoplay' }).check();
