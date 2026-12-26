@@ -16,6 +16,7 @@
 	import { connection } from '#lib/offline/connection.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import { nearby } from '#lib/party/nearby.svelte.js';
+	import { presence } from '#lib/party/presence.js';
 	import { party } from '#lib/party/party.svelte.js';
 	import Invitations from '#lib/ui/Invitations.svelte';
 	import { knownTags } from '#lib/ui/knownTags.svelte.js';
@@ -52,9 +53,11 @@
 		untrack(prepareMedia);
 		const close = untrack(() => downloads.open(app.server!, app.user!));
 		const unwatch = untrack(() => nearby.watch());
+		const hush = untrack(() => presence.watch(app.server!));
 		return () => {
 			close();
 			unwatch();
+			hush();
 			menu.close();
 			party.leave();
 			lyrics.close();
@@ -65,6 +68,11 @@
 			media.reset();
 			knownTags.all = [];
 		};
+	});
+	// Friends hear about a new song or a pause at once; the rest is noticed soon.
+	$effect(() => {
+		void [player.current, player.playing, player.independent, account];
+		untrack(() => presence.check());
 	});
 </script>
 
@@ -89,17 +97,19 @@
 				{#if party.role === 'speaker'}
 					This device is the screen “{party.state?.name ?? '…'}”. <a href="/record">Record view</a>
 				{:else if party.role === 'remote'}
-					<a href="/party">{party.canControl ? 'Controlling' : 'Adding to'} “{party.state?.name}”</a>{party.connected ? (party.state?.speaker ? '' : ': the screen is not connected') : ': connecting…'}
+					<a href="/friends">{party.canControl ? 'Controlling' : 'Adding to'} “{party.state?.name}”</a>{party.connected ? (party.state?.speaker ? '' : ': the screen is not connected') : ': connecting…'}
 				{:else if party.away}
 					Paused on this device. <button class="link" onclick={() => party.comeBack()}>Listen again</button>
+				{:else if party.along}
+					<a href="/friends">Listening along</a> with {party.state?.host.username}{party.connected ? '' : ': connecting…'} <button class="link" onclick={() => party.leave()}>Stop</button>
 				{:else if party.connected}
-					<a href="/party">Listening party</a>{others ? ` with ${count(others, 'other')}` : ': nobody else is here yet'}
+					<a href="/friends">Listening party</a>{others ? ` with ${count(others, 'other')}` : ': nobody else is here yet'}
 				{:else}
-					<a href="/party">Listening party</a>: connecting…
+					<a href="/friends">Listening party</a>: connecting…
 				{/if}
 			</p>
 		{/if}
-		{#if !['/', '/party'].includes(page.route.id ?? '')}<Invitations />{/if}
+		{#if !['/', '/friends'].includes(page.route.id ?? '')}<Invitations />{/if}
 		{#key account}
 			{@render children()}
 		{/key}

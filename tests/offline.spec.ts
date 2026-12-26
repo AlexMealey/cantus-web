@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { app, expectFits, newPage, open, setUp, shot, useServer } from './server';
+import { app, expectFits, newPage, open, openSettings, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -169,7 +169,7 @@ test('makes smaller files, keeps playlists up to date and cleans up', async ({ b
 	await page.getByLabel('Quality of Trip').selectOption('original');
 	await expect.poll(async () => (await stored(page)).map(([kind]) => kind)).toEqual(['flac', 'mp3']);
 
-	await open(page, 'Settings');
+	await openSettings(page, 'Account');
 	await shot(page, 'settings-downloads');
 	await page.getByRole('button', { name: 'Sign out of this device' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();

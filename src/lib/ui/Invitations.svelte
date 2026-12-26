@@ -22,7 +22,7 @@
 		<div>
 			<button onclick={() => {
 				party.join(app.server!, app.user!, id);
-				void goto('/party');
+				void goto('/friends');
 			}}>{kind === 'screen' ? 'Open' : 'Join'}</button>
 			<button class="quiet" onclick={() => nearby.dismiss(id)}>Dismiss</button>
 		</div>

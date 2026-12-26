@@ -54,6 +54,16 @@ The browser test compares two devices, one with a slow and uneven connection, wh
 An invitation shows on every page while the app is open. `nearby.svelte.ts` asks for running parties and screens every
 ten seconds.
 
+## Friends
+
+`/friends` shows everyone on the server and what they listen to, asked for every five seconds. `src/lib/party/presence.ts`
+reports what this device plays on its own: when a song starts, pauses, jumps or stops, and every half minute. The server
+drops these reports if someone turned sharing off.
+
+Listening along uses the same connection and player as a listening party, of the kind `along`. The friend is not in it and
+nobody can control it. It ends when the friend stops, when sharing is turned off, or when this person plays something else
+(`yields` in the player's `Remote`).
+
 ## Record view and screens
 
 `/record` shows a turntable that fills the screen, made for a television. Its look and an optional PIN are remembered

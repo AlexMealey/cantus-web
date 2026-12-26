@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
 import { guest, watchAudio } from './people';
-import { app, expectFits, newPage, open, setUp, shot, useServer } from './server';
+import { app, expectFits, newPage, open, openSettings, setUp, shot, useServer } from './server';
 
 // Smaller files need ffmpeg with libopus on this computer, or its path in CANTUS_TEST_FFMPEG.
 const FFMPEG = process.env.CANTUS_TEST_FFMPEG ?? 'ffmpeg';
@@ -98,7 +98,7 @@ test('streams smaller files, and originals where someone wants them', async ({ b
 	await plays(page, 'audio');
 	await page.unroute('**/media/small/**');
 
-	await open(page, 'Settings');
+	await openSettings(page, 'Music');
 	await page.getByLabel('Always play originals').check();
 	await page.goBack();
 	await expect(page.getByRole('heading', { name: 'Evening' })).toBeVisible();
@@ -114,7 +114,7 @@ test('makes smaller files of older songs, and downloads them', async ({ browser 
 	await setUp(page);
 	await addAlbum(page, ['One'], 20, false);
 	const album = page.url();
-	await open(page, 'Settings');
+	await openSettings(page, 'Server');
 	await page.getByRole('button', { name: 'Make 1 song smaller' }).click();
 	await expect(page.getByText('1 song has a smaller copy')).toBeVisible({ timeout: 20_000 });
 	await expect(page.getByText('Every large song has been taken care of.')).toBeVisible();
@@ -150,7 +150,7 @@ test('keeps a party together when one device plays the original', async ({ brows
 	await waitForCopies(root, 1);
 	const album = root.url();
 	const ana = await guest(browser, root, 'ana');
-	await open(ana, 'Settings');
+	await openSettings(ana, 'Music');
 	await ana.getByLabel('Always play originals').check();
 
 	await root.goto(album);

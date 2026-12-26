@@ -30,7 +30,7 @@
 		</div>
 		<button onclick={() => {
 			party.join(app.server!, app.user!, one.id);
-			void goto('/party');
+			void goto('/friends');
 		}}>{mine(one) ? 'Control' : 'Add music'}</button>
 	</section>
 {/each}

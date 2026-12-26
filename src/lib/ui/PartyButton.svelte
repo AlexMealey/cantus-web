@@ -24,7 +24,7 @@
 		try {
 			await party.start(app.server!, app.user!, { private: secret, invited });
 			dialog?.close();
-			await goto('/party');
+			await goto('/friends');
 		} catch (e) {
 			error = messageOf(e);
 		}

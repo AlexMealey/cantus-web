@@ -80,9 +80,17 @@ test('shrinks the navigation and remembers it', async ({ browser }) => {
 	await setUp(page);
 	const nav = page.getByRole('navigation', { name: 'Main' });
 	const width = async () => (await nav.boundingBox())!.width;
+	// Settings is at the bottom of the navigation, whatever its width.
+	const below = async () => {
+		const [bar, link] = [(await nav.boundingBox())!, (await nav.getByRole('link', { name: 'Settings' }).boundingBox())!];
+		return bar.y + bar.height - link.y - link.height;
+	};
 	expect(await width()).toBe(224);
+	expect(await below()).toBeLessThan(16);
+	await shot(page, 'wide-navigation');
 	await page.setViewportSize({ width: 900, height: 700 });
 	await expect.poll(width).toBe(80);
+	expect(await below()).toBeLessThan(16);
 	await expect(nav.getByRole('link', { name: 'Playlists' })).toBeVisible();
 	await shot(page, 'narrow-navigation');
 	await page.getByRole('button', { name: 'Widen navigation' }).click();

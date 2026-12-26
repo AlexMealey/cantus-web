@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, app, expectFits, newPage, open, PASSWORD, server, setUp, shot, useServer, web } from './server';
+import { api, app, expectFits, newPage, open, openSettings, PASSWORD, server, setUp, shot, useServer, web } from './server';
 
 useServer();
 
@@ -8,7 +8,7 @@ test('invites someone, changes their access and resets their password', async ({
 	await setUp(admin);
 	await expectFits(admin);
 	await shot(admin, 'home');
-	await open(admin, 'People');
+	await openSettings(admin, 'People');
 	await admin.getByLabel('Who is it for?').fill('Ana');
 	await admin.getByRole('button', { name: 'Create invite link' }).click();
 	const invite = await admin.getByLabel('Invite link for Ana').inputValue();
@@ -22,7 +22,7 @@ test('invites someone, changes their access and resets their password', async ({
 	await ana.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await ana.getByRole('button', { name: 'Create account' }).click();
 	await expect(ana.getByText('Signed in as ana')).toBeVisible();
-	await expect(ana.getByRole('link', { name: 'People' })).toHaveCount(0);
+	await expect(ana.getByRole('heading', { name: 'People' })).toHaveCount(0);
 
 	// A used link explains itself.
 	const late = await newPage(browser);
@@ -79,12 +79,23 @@ test('stays signed in through expiry, several tabs and being offline', async ({ 
 				};
 			})
 	);
-	await Promise.all([page.goto(`${app}/settings`), second.goto(`${app}/settings`)]);
+	await Promise.all([page.goto(`${app}/settings?tab=account`), second.goto(`${app}/settings?tab=account`)]);
 	for (const tab of [page, second]) {
 		await expect(tab.getByText('This device', { exact: true })).toBeVisible();
 	}
 	await expectFits(page);
 	await shot(page, 'settings');
+
+	// The arrow keys go through the tabs, and a reload stays on the chosen one.
+	const tab = (name: string) => page.getByRole('tab', { name });
+	await tab('Account').press('ArrowRight');
+	await expect(tab('General')).toBeFocused();
+	await expect(page.getByRole('heading', { name: 'Look' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Password' })).toBeHidden();
+	await tab('Server').click();
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Backups' })).toBeVisible();
+	await expect(tab('Server')).toHaveAttribute('aria-selected', 'true');
 
 	await page.waitForFunction(() => !!navigator.serviceWorker.controller);
 	server.kill();
@@ -96,6 +107,7 @@ test('stays signed in through expiry, several tabs and being offline', async ({ 
 	// Signing out works offline, and reaches the other tab.
 	await page.getByRole('link', { name: 'Settings' }).click();
 	await expect(page.getByRole('alert')).toContainText('Could not reach the server');
+	await page.getByRole('tab', { name: 'Account' }).click();
 	await page.getByRole('button', { name: 'Sign out of this device' }).click();
 	await expect(second.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });

@@ -101,8 +101,7 @@ test('lets the host decide who controls the music', async ({ browser }) => {
 	await setUp(root);
 	await addSongs(root, { One: 30, Two: 30, Three: 30 });
 	const ana = await guest(browser, root, 'ana');
-	await open(root, 'Settings');
-	await root.getByRole('link', { name: 'Listen together' }).last().click();
+	await open(root, 'Friends');
 	await expect(root.getByText('No party is running right now.')).toBeVisible();
 	await shot(root, 'party-none');
 	await startParty(root);
@@ -160,7 +159,7 @@ test('lets the host decide who controls the music', async ({ browser }) => {
 	await expect(root.getByRole('heading', { name: 'Your party' })).toBeVisible();
 
 	await root.getByRole('button', { name: 'Leave' }).click();
-	await expect(root.getByRole('heading', { name: 'Listen together' })).toBeVisible();
+	await expect(root.getByRole('heading', { name: 'Friends', level: 1 })).toBeVisible();
 	await expect(player(root)).toBeHidden();
 	await ana.getByRole('link', { name: 'Listening party' }).click();
 	await expect(ana.getByRole('heading', { name: 'Your party' })).toBeVisible();

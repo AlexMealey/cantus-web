@@ -22,6 +22,9 @@ export interface Remote {
 	readonly canAdd: boolean;
 	/** Set if the volume is not this device's own */
 	readonly volume: number | undefined;
+	/** Whether it steps aside once this person plays something else */
+	readonly yields: boolean;
+	leave(): void;
 	setVolume(volume: number): void;
 	toggle(): void;
 	play(items: QueueItem[], index?: number): void;
@@ -87,6 +90,11 @@ class Player {
 		return this.remote?.canAdd ?? true;
 	}
 
+	/** Whether this person may play something else instead */
+	get canChoose() {
+		return this.canControl || !!this.remote?.yields;
+	}
+
 	/** Whether this device decides by itself what it plays */
 	get independent() {
 		return !this.remote;
@@ -112,6 +120,7 @@ class Player {
 	/** Without an index it starts at the beginning, or anywhere when shuffling. */
 	async play(server: SavedServer, items: QueueItem[], index?: number) {
 		if (!items.length) return;
+		if (this.remote?.yields) this.remote.leave();
 		if (this.remote) return this.remote.play(items, index);
 		this.server = server;
 		this.round++;
@@ -122,6 +131,7 @@ class Player {
 
 	/** Plays a song and then others that go with it, without end. */
 	async radio(server: SavedServer, item: QueueItem) {
+		if (this.remote?.yields) this.remote.leave();
 		if (this.remote) {
 			const more = await findRelated(server, { songs: [item.recordingId], limit: 50, fill: true });
 			return this.remote.play([item, ...more], 0);

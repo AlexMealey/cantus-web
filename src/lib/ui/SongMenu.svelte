@@ -151,10 +151,8 @@
 				<button disabled={busy}>Create</button>
 			</form>
 		{:else if target}
-			{#if player.canControl}
-				{#if !song}{@render item('Play', 'play', () => act(async () => player.play(app.server!, await songs())))}{/if}
-				{@render item('Play next', 'playNext', () => enqueue('next'))}
-			{/if}
+			{#if player.canChoose && !song}{@render item('Play', 'play', () => act(async () => player.play(app.server!, await songs())))}{/if}
+			{#if player.canControl}{@render item('Play next', 'playNext', () => enqueue('next'))}{/if}
 			{#if player.canAdd}{@render item('Add to queue', 'queue', () => enqueue('end'))}{/if}
 			{@render item('Add to playlist…', 'playlist', choose)}
 			{#if saved}

@@ -13,7 +13,7 @@
 	import downloadSvg from '@phosphor-icons/core/regular/download-simple.svg?raw';
 	import downloadedSvg from '@phosphor-icons/core/regular/check-circle.svg?raw';
 	import removeSvg from '@phosphor-icons/core/regular/x.svg?raw';
-	import partySvg from '@phosphor-icons/core/regular/headphones.svg?raw';
+	import headphonesSvg from '@phosphor-icons/core/regular/headphones.svg?raw';
 	import peopleSvg from '@phosphor-icons/core/regular/users-three.svg?raw';
 	import settingsSvg from '@phosphor-icons/core/regular/gear-six.svg?raw';
 	import showSvg from '@phosphor-icons/core/regular/eye.svg?raw';
@@ -34,7 +34,6 @@
 	import artistSvg from '@phosphor-icons/core/regular/user.svg?raw';
 	import radioSvg from '@phosphor-icons/core/regular/radio.svg?raw';
 	import tagSvg from '@phosphor-icons/core/regular/tag.svg?raw';
-	import sidebarSvg from '@phosphor-icons/core/regular/sidebar-simple.svg?raw';
 	import saveSvg from '@phosphor-icons/core/regular/floppy-disk.svg?raw';
 	import checkSvg from '@phosphor-icons/core/regular/check.svg?raw';
 	import folderSvg from '@phosphor-icons/core/regular/folder-open.svg?raw';
@@ -60,6 +59,10 @@
 	import pauseSvg from '@phosphor-icons/core/fill/pause-fill.svg?raw';
 	import nextSvg from '@phosphor-icons/core/fill/skip-forward-fill.svg?raw';
 	import previousSvg from '@phosphor-icons/core/fill/skip-back-fill.svg?raw';
+	import homeSolidSvg from '@phosphor-icons/core/fill/house-fill.svg?raw';
+	import searchSolidSvg from '@phosphor-icons/core/fill/magnifying-glass-fill.svg?raw';
+	import playlistSolidSvg from '@phosphor-icons/core/fill/playlist-fill.svg?raw';
+	import peopleSolidSvg from '@phosphor-icons/core/fill/users-three-fill.svg?raw';
 
 	const files = {
 		home: homeSvg,
@@ -75,8 +78,8 @@
 		download: downloadSvg,
 		downloaded: downloadedSvg,
 		remove: removeSvg,
-		party: partySvg,
-		people: peopleSvg,
+		party: peopleSvg,
+		headphones: headphonesSvg,
 		settings: settingsSvg,
 		show: showSvg,
 		hide: hideSvg,
@@ -96,7 +99,6 @@
 		artist: artistSvg,
 		radio: radioSvg,
 		tag: tagSvg,
-		sidebar: sidebarSvg,
 		save: saveSvg,
 		check: checkSvg,
 		folder: folderSvg,
@@ -121,7 +123,11 @@
 		play: playSvg,
 		pause: pauseSvg,
 		next: nextSvg,
-		previous: previousSvg
+		previous: previousSvg,
+		homeSolid: homeSolidSvg,
+		searchSolid: searchSolidSvg,
+		playlistSolid: playlistSolidSvg,
+		partySolid: peopleSolidSvg
 	};
 	export type IconName = keyof typeof files;
 	const shape = (svg: string) => svg.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');

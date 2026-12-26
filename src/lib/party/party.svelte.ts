@@ -82,8 +82,19 @@ class Party implements Remote {
 		return !!this.state?.members.find((member) => member.id === this.me?.user.id)?.can_control;
 	}
 
+	/** Following what a friend plays on their own */
+	get along() {
+		return this.state?.kind === 'along';
+	}
+
+	/** Playing something else is how to stop listening along. */
+	get yields() {
+		return this.along;
+	}
+
 	/** What to call it in messages */
 	private get place() {
+		if (this.along) return 'server';
 		return this.role === 'listener' ? 'party' : 'screen';
 	}
 
@@ -282,7 +293,8 @@ class Party implements Remote {
 					// Remembered from an earlier visit, which nobody needs to hear about
 					if (!this.state) return this.close();
 				}
-				menu.say(this.role === 'listener' ? 'The party is over' : 'The screen is no longer shared');
+				if (this.along) menu.say(`${this.state!.host.username} stopped listening`);
+				else menu.say(this.role === 'listener' ? 'The party is over' : 'The screen is no longer shared');
 				return this.close();
 		}
 	}
@@ -446,7 +458,8 @@ class Party implements Remote {
 			return true;
 		} else if (!this.canControl) {
 			const { host, kind } = this.state!;
-			menu.say(kind === 'screen' ? `You can add songs to the queue. ${host.username} decides the rest.` : `${host.username} decides who can control this party.`);
+			if (kind === 'along') menu.say(`You are listening along with ${host.username}. Play a song to choose your own music.`);
+			else 			menu.say(kind === 'screen' ? `You can add songs to the queue. ${host.username} decides the rest.` : `${host.username} decides who can control this party.`);
 		}
 		else {
 			this.send(command);
@@ -467,7 +480,7 @@ class Party implements Remote {
 		else if (this.state?.playing) {
 			this.away = true;
 			this.sync();
-		} else menu.say('The music is paused for everyone.');
+		} else menu.say(this.along ? `${this.state?.host.username} has paused the music.` : 'The music is paused for everyone.');
 	}
 
 	play(items: QueueItem[], index?: number) {

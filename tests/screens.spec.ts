@@ -126,7 +126,7 @@ test('only invited people see a private party', async ({ browser }) => {
 	await setUp(root);
 	const ana = await guest(browser, root, 'ana');
 	const ben = await guest(browser, root, 'ben');
-	await root.goto(`${app}/party`);
+	await root.goto(`${app}/friends`);
 	await root.getByRole('button', { name: 'Start a listening party' }).click();
 	const dialog = root.getByRole('dialog', { name: 'Start a listening party' });
 	await dialog.getByRole('switch', { name: 'Private' }).check();

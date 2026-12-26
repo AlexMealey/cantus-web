@@ -4,6 +4,8 @@
 	import { names } from '#lib/format.js';
 	import { party } from '#lib/party/party.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
+	import FriendList from '#lib/ui/FriendList.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import PartyButton from '#lib/ui/PartyButton.svelte';
 	import InvitePeople from '#lib/ui/InvitePeople.svelte';
 	import { nearby } from '#lib/party/nearby.svelte.js';
@@ -25,12 +27,22 @@
 		if (role === 'host') party.manage({ type: 'make_host', user_id: id });
 		else party.manage({ type: 'allow', user_id: id, allowed: role === 'control' });
 	}
-	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
 <main>
-	{#if !party.id}
-		<h1>Listen together</h1>
+	{#if !party.id || party.along}
+		<h1>Friends</h1>
+		{#if party.along}
+			<section class="card along" aria-label="Listening along">
+				<div>
+					<strong>Listening along with {now?.host.username}</strong>
+					<p class="muted">{song ? `${song.title} · ${names(song.artists)}` : 'Waiting for the next song'}</p>
+				</div>
+				<button class="quiet" onclick={() => party.leave()}><Icon name="stop" size={20} />Stop listening along</button>
+			</section>
+		{/if}
+		<FriendList />
+		<h2>Listening parties</h2>
 		<p class="muted">Everyone in a party hears the same song at the same moment, each on their own device.</p>
 		<RunningParties />
 		{#if nearby.all?.length === 0}<p>No party is running right now.</p>{/if}
@@ -61,7 +73,7 @@
 		</div>
 		{@render end('Turn the screen off?', 'The music stops there, and nobody can control it until it is shared again.', 'Turn off', 'Keep it on')}
 	{:else if !now}
-		<h1>Listen together</h1>
+		<h1>Friends</h1>
 		<p role="status">Connecting…</p>
 		<button class="quiet" onclick={() => party.leave()}>Cancel</button>
 	{:else}
@@ -115,6 +127,10 @@
 		{/if}
 		{@render end('End the party?', 'The music stops for everyone in it.', 'End party', 'Keep listening')}
 	{/if}
+	{#if now && !party.along}
+		<h2>Friends</h2>
+		<FriendList />
+	{/if}
 </main>
 
 {#snippet end(title: string, text: string, yes: string, no: string)}
@@ -129,6 +145,17 @@
 {/snippet}
 
 <style>
+	.along {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-top: 0;
+	}
+	.along p {
+		margin: 0;
+	}
 	.invite,
 	.buttons {
 		margin-block: 1.5rem;

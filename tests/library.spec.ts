@@ -29,7 +29,7 @@ test('uploads an album, plays it through and deletes it', async ({ browser }) =>
 	await album.getByLabel('Song title').nth(1).fill('Second Tone');
 
 	// Looking around does not lose anything.
-	await page.getByRole('link', { name: 'Settings' }).click();
+	await open(page, 'Settings');
 	await open(page, 'Add music');
 	await expect(album.getByLabel('Song title').nth(1)).toHaveValue('Second Tone');
 	await expectFits(page);

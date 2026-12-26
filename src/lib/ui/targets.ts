@@ -62,7 +62,7 @@ export function songTarget(song: QueueItem, more: Action[] = []): Target {
 		...goToArtists(artists),
 		...songQuality(song)
 	];
-	if (player.canControl) {
+	if (player.canChoose) {
 		actions.unshift({ label: 'Song radio', icon: 'radio', run: () => player.radio(app.server!, song).catch((e) => menu.say(messageOf(e))) });
 	}
 	if (song.addedBy && app.canEdit(song.addedBy)) {

@@ -218,6 +218,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the others and what they listen to */
+        get: operations["listFriends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friends/{id}/along": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Listen along with someone
+         * @description Connect to the party in the answer. It follows what this person plays, song
+         *     after song, until they stop. Nobody in it can control the music.
+         */
+        post: operations["listenAlong"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -477,6 +515,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/listening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Report what this device plays
+         * @description Send it when a song starts, pauses, goes on, jumps or stops, and every half
+         *     minute while it plays. It is ignored if you do not share it.
+         */
+        put: operations["reportListening"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/media-token": {
         parameters: {
             query?: never;
@@ -507,6 +566,26 @@ export interface paths {
         get?: never;
         /** Change your password and sign out your other devices */
         put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose whether others see what you listen to
+         * @description Turning it off also ends listening along with you.
+         */
+        put: operations["setSharing"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1448,6 +1527,28 @@ export interface components {
             number: number;
             title: string;
         };
+        Friend: components["schemas"]["PartyPerson"] & {
+            listening?: components["schemas"]["FriendListening"] | null;
+        };
+        FriendListening: {
+            party?: components["schemas"]["FriendParty"] | null;
+            playing: boolean;
+            song: components["schemas"]["Song"];
+        };
+        FriendParty: {
+            /** @description Who chooses the music */
+            host: components["schemas"]["PartyPerson"];
+            id: string;
+            kind: components["schemas"]["PartyKind"];
+        };
+        Friends: {
+            /** @description Those who listen along with you */
+            followers: components["schemas"]["PartyPerson"][];
+            /** @description Everyone else with an active account */
+            friends: components["schemas"]["Friend"][];
+            /** @description Whether others see what you listen to */
+            sharing: boolean;
+        };
         Health: {
             status: components["schemas"]["HealthStatus"];
         };
@@ -1496,6 +1597,15 @@ export interface components {
         };
         LinkToken: {
             token: string;
+        };
+        Listening: {
+            /** @description Lets those who listen along load it early */
+            next_id?: string | null;
+            playing?: boolean;
+            /** Format: int64 */
+            position_ms?: number;
+            /** @description Nothing if this device has stopped */
+            recording_id?: string | null;
         };
         LoginRequest: {
             /** @description Shown in the person's list of devices. */
@@ -1710,7 +1820,7 @@ export interface components {
             type: "end";
         };
         /** @enum {string} */
-        PartyKind: "party" | "screen";
+        PartyKind: "party" | "screen" | "along";
         /** @enum {string} */
         PartyLoop: "off" | "all" | "one";
         PartyMember: components["schemas"]["PartyPerson"] & {
@@ -1948,6 +2058,9 @@ export interface components {
         Share: {
             can_edit: boolean;
             user: components["schemas"]["Person"];
+        };
+        Sharing: {
+            sharing: boolean;
         };
         /** @description Tokens for one device. Keep the refresh token secret and store it safely. */
         SignedIn: {
@@ -2486,6 +2599,58 @@ export interface operations {
             };
         };
     };
+    listFriends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description In alphabetical order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Friends"];
+                };
+            };
+        };
+    };
+    listenAlong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Account ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ready to be joined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewParty"];
+                };
+            };
+            /** @description They play nothing, or do not share it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -2970,6 +3135,28 @@ export interface operations {
             };
         };
     };
+    reportListening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Listening"];
+            };
+        };
+        responses: {
+            /** @description Noted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMediaToken: {
         parameters: {
             query?: never;
@@ -3018,6 +3205,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
+            };
+        };
+    };
+    setSharing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Sharing"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

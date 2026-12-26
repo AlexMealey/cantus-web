@@ -3,22 +3,22 @@
 	import { app } from '#lib/app.svelte.js';
 	import { downloads } from '#lib/offline/downloads.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
-	import IconButton from './IconButton.svelte';
 	import Logo from './Logo.svelte';
 	import { sidebar } from './sidebar.svelte.js';
 
-	/** The phone's bar has no room for `wide` ones; Home and Settings link to them. */
-	type Link = { href: string; label: string; icon: IconName; wide?: boolean };
+	/** The phone's bar shows only icons, and `solid` for the current page. It leaves out `wide` ones; Home and Settings link to them. */
+	type Link = { href: string; label: string; icon: IconName } & ({ solid: IconName; wide?: false } | { wide: true; solid?: undefined });
 	const links = $derived<Link[]>([
-		{ href: '/', label: 'Home', icon: 'home' },
-		{ href: '/search', label: 'Search', icon: 'search' },
-		{ href: '/playlists', label: 'Playlists', icon: 'playlist' },
-		{ href: '/party', label: 'Listen together', icon: 'party', wide: true },
+		{ href: '/', label: 'Home', icon: 'home', solid: 'homeSolid' },
+		{ href: '/search', label: 'Search', icon: 'search', solid: 'searchSolid' },
+		{ href: '/playlists', label: 'Playlists', icon: 'playlist', solid: 'playlistSolid' },
+		{ href: '/friends', label: 'Friends', icon: 'party', solid: 'partySolid' },
 		...(downloads.supported ? [{ href: '/downloads', label: 'Downloads', icon: 'download', wide: true } as const] : []),
 		...(app.can('upload') ? [{ href: '/upload', label: 'Add music', icon: 'add', wide: true } as const] : []),
-		...(app.can('manage_users') ? [{ href: '/people', label: 'People', icon: 'people', wide: true } as const] : []),
-		{ href: '/settings', label: 'Settings', icon: 'settings' }
+		{ href: '/settings', label: 'Settings', icon: 'settings', wide: true }
 	]);
+
+	const resize = $derived(sidebar.wide ? 'Shrink navigation' : 'Widen navigation');
 
 	// Everything next to the navigation keeps this much room.
 	$effect(() => document.documentElement.style.setProperty('--nav-width', sidebar.wide ? '16rem' : '7rem'));
@@ -26,14 +26,16 @@
 
 <nav aria-label="Main" class={{ narrow: !sidebar.wide }}>
 	<div class="top">
-		<Logo size={36} />
+		<button type="button" class="bare icon" aria-label={resize} title={resize} onclick={() => sidebar.toggle()}>
+			<Logo size={36} />
+		</button>
 		<strong>{app.server?.name}</strong>
-		<IconButton label={sidebar.wide ? 'Shrink navigation' : 'Widen navigation'} icon="sidebar" class="bare" onclick={() => sidebar.toggle()} />
 	</div>
-	{#each links as { href, label, icon, wide } (href)}
+	{#each links as { href, label, icon, solid, wide } (href)}
 		<a {href} class={{ wide }} aria-current={page.url.pathname === href ? 'page' : undefined}
 			title={sidebar.wide ? undefined : label}>
-			<Icon name={icon} />
+			<i class="outline"><Icon name={icon} /></i>
+			{#if solid}<i class="solid"><Icon name={solid} size={28} /></i>{/if}
 			<span>{label}</span>
 		</a>
 	{/each}
@@ -57,12 +59,12 @@
 		font-weight: 500;
 		text-decoration: none;
 	}
-	a[aria-current] {
-		background: var(--accent-fill);
-		color: var(--on-accent);
+	i {
+		display: grid;
 	}
 	@media (hover: hover) {
-		a:not([aria-current]):hover {
+		a:not([aria-current]):hover,
+		.top button:hover {
 			background: #ffffff1a;
 		}
 	}
@@ -71,7 +73,6 @@
 			bottom: calc(1rem + env(safe-area-inset-bottom));
 			left: 50%;
 			translate: -50%;
-			width: min(22rem, 100% - 2rem);
 			border-radius: var(--pill);
 		}
 		.top,
@@ -79,14 +80,28 @@
 			display: none;
 		}
 		a {
-			flex: 1 1 0;
-			flex-direction: column;
 			justify-content: center;
-			gap: 0.1rem;
-			min-height: 58px;
+			width: 60px;
+			height: 58px;
 			border-radius: var(--pill);
-			font-size: 0.75rem;
-			line-height: 1.3;
+		}
+		a[aria-current] {
+			color: var(--accent);
+		}
+		a[aria-current] .outline,
+		a:not([aria-current]) .solid {
+			display: none;
+		}
+		.outline :global(svg) {
+			width: 28px;
+			height: 28px;
+		}
+		a span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
 		}
 	}
 	@media (width >= 800px) {
@@ -98,11 +113,17 @@
 			border-radius: 28px;
 			overflow-y: auto;
 		}
+		.solid {
+			display: none;
+		}
+		a[aria-current] {
+			background: var(--accent-fill);
+			color: var(--on-accent);
+		}
 		.top {
 			display: flex;
 			align-items: center;
-			gap: 0.5rem;
-			padding-left: 0.4rem;
+			gap: 0.25rem;
 			margin-bottom: 0.5rem;
 		}
 		.narrow {
@@ -122,10 +143,6 @@
 			justify-content: center;
 			padding: 0;
 		}
-		.narrow .top {
-			flex-direction: column;
-			padding-top: 0.35rem;
-		}
 		strong {
 			flex: 1;
 			min-width: 0;
@@ -141,6 +158,10 @@
 			min-height: 48px;
 			padding: 0 1rem;
 			border-radius: var(--pill);
+		}
+		/* Settings stays at the bottom, away from the rest. */
+		a:last-child {
+			margin-top: auto;
 		}
 	}
 </style>

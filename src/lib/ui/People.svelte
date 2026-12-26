@@ -1,8 +1,10 @@
+<!-- Invitations and accounts, for those who may manage them -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { joinLink } from '#lib/auth/links.js';
+	import Icon from '#lib/ui/Icon.svelte';
 	import LinkBox from '#lib/ui/LinkBox.svelte';
 
 	type Account = Schemas['Account'];
@@ -91,99 +93,91 @@
 		run(() => unwrap(app.api.DELETE('/api/v1/invites/{id}', { params: { path: { id } } })));
 
 	const date = (seconds: number) => new Date(seconds * 1000).toLocaleDateString(undefined, { dateStyle: 'medium' });
-	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
-<main>
-	<h1>People</h1>
-	<p class="error" role="alert">{error}</p>
-	{#if created}{#key created.link}<LinkBox {...created} />{/key}{/if}
+<p class="error" role="alert">{error}</p>
+{#if created}{#key created.link}<LinkBox {...created} />{/key}{/if}
 
-	<section>
-		<h2>Invite someone</h2>
-		<form onsubmit={(e) => (e.preventDefault(), invite())}>
+	<h3>Invite someone</h3>
+	<form onsubmit={(e) => (e.preventDefault(), invite())}>
+		<div class="field">
+			<label for="note">Who is it for?</label>
+			<input id="note" bind:value={note} maxlength="100" placeholder="Optional" />
+		</div>
+		<div class="row">
 			<div class="field">
-				<label for="note">Who is it for?</label>
-				<input id="note" bind:value={note} maxlength="100" placeholder="Optional" />
+				<label for="role">Role</label>
+				<select id="role" bind:value={role}>
+					{#each Object.entries(roles) as [value, { label }] (value)}
+						{#if mayGive(value as Role)}<option {value}>{label}</option>{/if}
+					{/each}
+				</select>
 			</div>
-			<div class="row">
-				<div class="field">
-					<label for="role">Role</label>
-					<select id="role" bind:value={role}>
-						{#each Object.entries(roles) as [value, { label }] (value)}
-							{#if mayGive(value as Role)}<option {value}>{label}</option>{/if}
-						{/each}
-					</select>
-				</div>
-				<div class="field">
-					<label for="days">Expires after</label>
-					<select id="days" bind:value={days}>
-						<option value={1}>1 day</option>
-						<option value={7}>7 days</option>
-						<option value={30}>30 days</option>
-					</select>
-				</div>
+			<div class="field">
+				<label for="days">Expires after</label>
+				<select id="days" bind:value={days}>
+					<option value={1}>1 day</option>
+					<option value={7}>7 days</option>
+					<option value={30}>30 days</option>
+				</select>
 			</div>
-			<button disabled={busy}><Icon name="invite" size={20} />Create invite link</button>
-		</form>
-		{#if invites.length}
-			<h3>Waiting for a reply</h3>
-			<ul class="list">
-				{#each invites as item (item.id)}
-					<li>
-						<div>
-							{item.note || 'No name'}
-							<small>{roles[item.role].label}, from {item.created_by}, until {date(item.expires_at)}</small>
-						</div>
-						<button class="quiet" disabled={busy} aria-label="Cancel invite for {item.note || 'no name'}" onclick={() => cancel(item.id)}>Cancel</button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
-
-	<section>
-		<h2>Accounts</h2>
-		{#each users as user (user.id)}
-			<details class="card">
-				<summary>
-					{user.username}
-					<small>{user.id === app.user?.id ? 'You, ' : ''}{roles[user.role].label}{user.disabled ? ', disabled' : ''}</small>
-				</summary>
-				<fieldset disabled={busy || !mayManage(user)}>
-					<legend class="visually-hidden">Access for {user.username}</legend>
-					<div class="field">
-						<label for="role-{user.id}">Role</label>
-						<select id="role-{user.id}" value={user.role}
-							onchange={(e) => update(user, { role: e.currentTarget.value as Role, overrides: {} })}>
-							{#each Object.entries(roles) as [value, { label }] (value)}
-								{#if value === user.role || mayGive(value as Role)}<option {value}>{label}</option>{/if}
-							{/each}
-						</select>
+		</div>
+		<button disabled={busy}><Icon name="invite" size={20} />Create invite link</button>
+	</form>
+	{#if invites.length}
+		<h4>Waiting for a reply</h4>
+		<ul class="list">
+			{#each invites as item (item.id)}
+				<li>
+					<div>
+						{item.note || 'No name'}
+						<small>{roles[item.role].label}, from {item.created_by}, until {date(item.expires_at)}</small>
 					</div>
-					{#if user.role === 'admin'}
-						<p class="muted">Administrators can do everything.</p>
-					{:else}
-						{#each permissions as [permission, label] (permission)}
-							<label class="check">
-								<input type="checkbox" checked={user.permissions.includes(permission)} disabled={!app.can(permission)}
-									onchange={(e) => update(user, { overrides: { ...user.overrides, [permission]: e.currentTarget.checked } })} />
-								{label}
-							</label>
+					<button class="quiet" disabled={busy} aria-label="Cancel invite for {item.note || 'no name'}" onclick={() => cancel(item.id)}>Cancel</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	<h3>Accounts</h3>
+	{#each users as user (user.id)}
+		<details class="card">
+			<summary>
+				{user.username}
+				<small>{user.id === app.user?.id ? 'You, ' : ''}{roles[user.role].label}{user.disabled ? ', disabled' : ''}</small>
+			</summary>
+			<fieldset disabled={busy || !mayManage(user)}>
+				<legend class="visually-hidden">Access for {user.username}</legend>
+				<div class="field">
+					<label for="role-{user.id}">Role</label>
+					<select id="role-{user.id}" value={user.role}
+						onchange={(e) => update(user, { role: e.currentTarget.value as Role, overrides: {} })}>
+						{#each Object.entries(roles) as [value, { label }] (value)}
+							{#if value === user.role || mayGive(value as Role)}<option {value}>{label}</option>{/if}
 						{/each}
-					{/if}
-					{#if mayManage(user)}
-						<div class="row">
-							{#if !user.disabled}
-								<button type="button" class="quiet" onclick={() => reset(user)}>Create password reset link</button>
-							{/if}
-							<button type="button" class="quiet" onclick={() => update(user, { disabled: !user.disabled })}>
-								{user.disabled ? 'Enable account' : 'Disable account'}
-							</button>
-						</div>
-					{/if}
-				</fieldset>
-			</details>
-		{/each}
-	</section>
-</main>
+					</select>
+				</div>
+				{#if user.role === 'admin'}
+					<p class="muted">Administrators can do everything.</p>
+				{:else}
+					{#each permissions as [permission, label] (permission)}
+						<label class="check">
+							<input type="checkbox" checked={user.permissions.includes(permission)} disabled={!app.can(permission)}
+								onchange={(e) => update(user, { overrides: { ...user.overrides, [permission]: e.currentTarget.checked } })} />
+							{label}
+						</label>
+					{/each}
+				{/if}
+				{#if mayManage(user)}
+					<div class="row">
+						{#if !user.disabled}
+							<button type="button" class="quiet" onclick={() => reset(user)}>Create password reset link</button>
+						{/if}
+						<button type="button" class="quiet" onclick={() => update(user, { disabled: !user.disabled })}>
+							{user.disabled ? 'Enable account' : 'Disable account'}
+						</button>
+					</div>
+				{/if}
+			</fieldset>
+		</details>
+	{/each}

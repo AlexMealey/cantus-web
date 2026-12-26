@@ -64,7 +64,10 @@
 	<div class="row top">
 		<span class="avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
 		<span class="server">{app.server?.name}</span>
-		{#if app.can('upload')}<a class="add" href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
+		<div class="links">
+			{#if app.can('upload')}<a href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
+			<a href="/settings" aria-label="Settings"><Icon name="settings" /></a>
+		</div>
 	</div>
 	<div class="greeting"><Logo size={44} /><h1>Hi, {name}</h1></div>
 	{#if install.suggested}
@@ -122,13 +125,17 @@
 		box-shadow: var(--edge);
 		font-size: 1.35rem;
 	}
-	.add {
+	.links {
+		display: flex;
+		flex-shrink: 0;
+		gap: 0.5rem;
+		margin-left: auto;
+	}
+	.links a {
 		display: grid;
 		place-items: center;
-		flex-shrink: 0;
 		width: 48px;
 		height: 48px;
-		margin-left: auto;
 		border-radius: 50%;
 		background: var(--fill);
 		box-shadow: var(--edge);
@@ -146,6 +153,10 @@
 	}
 	/* The server name sits over the brightest light. */
 	.server {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		padding: 0.4rem 0.9rem;
 		border-radius: 20px;
 		background: #08080db3;
@@ -153,7 +164,7 @@
 	@media (width >= 800px) {
 		/* The sidebar has these. */
 		.server,
-		.add {
+		.links {
 			display: none;
 		}
 	}

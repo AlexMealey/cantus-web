@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, press, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, openSettings, press, setUp, shot, useServer } from './server';
 
 // Stands in for MusicBrainz and Last.fm.
 let services: Server;
@@ -31,7 +31,7 @@ const song = (title: string, seed: number, album: string, genre?: string) => {
 test('tags come from files, people and online suggestions, and lead to songs', async ({ browser }) => {
 	const page = await newPage(browser);
 	await setUp(page);
-	await open(page, 'Settings');
+	await openSettings(page, 'Server');
 	await page.getByLabel('Contact address').fill('https://music.example');
 	await page.getByRole('button', { name: 'Save address' }).click();
 	await expect(page.getByText('Online lookups are on.')).toBeVisible();
@@ -92,7 +92,7 @@ test('tags come from files, people and online suggestions, and lead to songs', a
 	await expect(page.getByText('Mood · 2 songs')).toBeVisible();
 
 	// The song without tags
-	await open(page, 'Settings');
+	await openSettings(page, 'Server');
 	await page.getByRole('button', { name: 'Find tags for untagged songs' }).click();
 	await expect(page.getByText('Looked up 1 album. 0 got new tags.')).toBeVisible();
 	await shot(page, 'tag-settings');

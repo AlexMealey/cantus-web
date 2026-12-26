@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, press, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, openSettings, press, setUp, shot, useServer } from './server';
 
 // Stands in for MusicBrainz, the Cover Art Archive and LRCLIB.
 const mbid = 'e32a3f0b-1c19-3170-bb1c-650893774744';
@@ -51,7 +51,7 @@ const song = (name: string, seed: number, rate: 44100 | 48000 = 44100, options =
 test('fills in an album from MusicBrainz, follows its lyrics and undoes an edit', async ({ browser }) => {
 	const page = await newPage(browser);
 	await setUp(page);
-	await open(page, 'Settings');
+	await openSettings(page, 'Server');
 	await expect(page.getByText('The first backup is still to come.')).toBeVisible();
 	await page.getByLabel('Contact address').fill('nobody');
 	await page.getByRole('button', { name: 'Save address' }).click();

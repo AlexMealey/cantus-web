@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { newPage, open, PASSWORD } from './server';
+import { newPage, open, openSettings, PASSWORD } from './server';
 
 // For tests with several people and devices.
 
@@ -31,7 +31,7 @@ export async function addSongs(page: Page, songs: Record<string, number>) {
 }
 
 export async function guest(browser: Browser, admin: Page, name: string, prepare?: (page: Page) => Promise<unknown>) {
-	await open(admin, 'People');
+	await openSettings(admin, 'People');
 	await admin.getByLabel('Who is it for?').fill(name);
 	await admin.getByRole('button', { name: 'Create invite link' }).click();
 	const link = await admin.getByLabel(`Invite link for ${name}`).inputValue();
