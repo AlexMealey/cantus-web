@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { fade } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { before, clock } from '#lib/format.js';
 	import { party } from '#lib/party/party.svelte.js';
@@ -22,10 +23,30 @@
 	import Volume from '#lib/ui/Volume.svelte';
 
 	const song = $derived(player.current);
-	/** Room for the queue or lyrics next to the art. Otherwise they take its place. */
-	const wide = new MediaQuery('width >= 1000px');
 	const showLyrics = $derived(view.now === 'lyrics');
-	const showQueue = $derived(view.now === 'queue' || (wide.current && !showLyrics));
+	const showQueue = $derived(view.now === 'queue');
+	const large = new MediaQuery('width >= 800px');
+	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	/** Of the whole player, without the navigation next to it */
+	let width = $state(0);
+	/** Room for the queue or lyrics next to the art. Otherwise they take its place. */
+	const beside = $derived(large.current && width >= 680);
+	const open = $derived(beside && view.now !== 'art');
+	const column = $derived(open ? Math.max(336, Math.round(width * 0.42)) : width);
+	/** Things only slide after someone pressed a button, not while the page opens or the window changes. */
+	let sliding = $state(false);
+	let restored = false;
+	$effect.pre(() => {
+		if (!beside || restored) return;
+		restored = true;
+		untrack(() => view.restore());
+	});
+
+	function toggle(which: 'lyrics' | 'queue') {
+		sliding = beside;
+		view.toggle(which, beside);
+		if (sliding) setTimeout(() => (sliding = false), 350);
+	}
 	onDestroy(() => (view.now = 'art'));
 
 	function back() {
@@ -72,7 +93,8 @@
 
 <main class={['wide', song && 'filled']}>
 	{#if song}
-		<div class="columns">
+		<div class={{ columns: true, sliding }} bind:clientWidth={width}
+			style:--column="{column}px" style:--rest="{width - column}px" style:--panel="{width - Math.max(336, Math.round(width * 0.42))}px">
 			<section class="player" aria-label="Player">
 				<div class="top">
 					<div class="back"><IconButton label="Back" icon="collapse" class="bare" onclick={back} /></div>
@@ -80,7 +102,7 @@
 					<IconButton label="More" icon="more" class="bare" onclick={(e) => menu.openAt(playingTarget(song), e)} />
 				</div>
 				<div class="stage">
-					{#if wide.current || view.now === 'art'}
+					{#if beside || view.now === 'art'}
 						<div class="art" {@attach contextMenu(() => playingTarget(song))} {@attach swiping}>
 							<div class={['strip', swipe.settling && 'settling']} style:translate={swipe.x || swipe.y ? `${swipe.x}px ${swipe.y}px` : undefined}>
 								{#each swipe.songs as { item, left, key } (key)}
@@ -110,15 +132,20 @@
 				<div class="extras">
 					<PartyButton compact />
 					<IconButton label="Record view" icon="record" class="bare" onclick={openRecord} />
-					<IconButton label="Lyrics" icon="lyrics" class={['bare', showLyrics && 'on']} aria-pressed={showLyrics} onclick={() => view.toggle('lyrics')} />
-					<IconButton label="Queue" icon="queue" class={['bare', showQueue && 'on']} aria-pressed={showQueue} onclick={() => view.toggle('queue')} />
+					<IconButton label="Lyrics" icon="lyrics" class={['bare', showLyrics && 'on']} aria-pressed={showLyrics} onclick={() => toggle('lyrics')} />
+					<IconButton label="Queue" icon="queue" class={['bare', showQueue && 'on']} aria-pressed={showQueue} onclick={() => toggle('queue')} />
 				</div>
 			</section>
-			{#if wide.current}
-				<section aria-label={showLyrics ? 'Lyrics' : 'Queue'}>
-					<h2>{showLyrics ? 'Lyrics' : 'Queue'}</h2>
-					{#if showLyrics}<LyricsView {song} />{:else}{@render queue()}{/if}
-				</section>
+			{#if open}
+				<div class="aside" transition:fade={{ duration: calm ? 0 : 250 }}>
+					<section class="panelled" aria-label={showLyrics ? 'Lyrics' : 'Queue'} {@attach showCurrent}>
+						<div class="heading">
+							<h2>{showLyrics ? 'Lyrics' : 'Queue'}</h2>
+							<IconButton label="Close" icon="remove" class="bare" onclick={() => toggle(showLyrics ? 'lyrics' : 'queue')} />
+						</div>
+						{#if showLyrics}<LyricsView {song} />{:else}{@render queue()}{/if}
+					</section>
+				</div>
 			{/if}
 		</div>
 	{:else}
@@ -177,6 +204,10 @@
 		text-decoration: none;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	/* Also without an album between them */
+	.top > :global(:last-child) {
+		grid-column: 3;
 	}
 	.stage {
 		height: var(--stage);
@@ -274,21 +305,59 @@
 		}
 	}
 	@media (width >= 800px) {
-		.player {
-			--stage: clamp(11rem, 100svh - 31rem, 24rem);
+		.filled {
+			padding-block: 1.5rem 1rem;
 		}
-		.back {
+		.columns {
+			grid-template-columns: var(--column) var(--rest);
+			gap: 0;
+			align-items: center;
+			min-height: calc(100svh - 2.5rem);
+		}
+		.player {
+			--stage: clamp(11rem, min(var(--column), 100svh - 24.5rem), 34rem);
+			max-width: max(26rem, var(--stage));
+		}
+		.back,
+		.volume {
 			display: none;
 		}
+		.sliding {
+			transition: grid-template-columns var(--slide);
+		}
+		.sliding .stage {
+			transition: height var(--slide);
+		}
+		.sliding .art {
+			transition: width var(--slide);
+		}
 	}
-	@media (width >= 1000px) {
-		.columns {
-			grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
-		}
-		.player {
-			position: sticky;
-			top: 2rem;
-			align-self: start;
-		}
+	/* The player stays where it is, however long the queue. */
+	.aside {
+		overflow: hidden;
+		height: calc(100svh - 2.5rem);
+	}
+	.panelled {
+		/* Keeps its width while the column opens and closes */
+		width: var(--panel);
+		height: 100%;
+		margin: 0;
+		padding: 0 0.25rem 0 2.5rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		--lyrics-height: calc(100svh - 11rem);
+	}
+	.heading {
+		position: sticky;
+		z-index: 1;
+		top: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: 0.5rem;
+		background: var(--bg);
+	}
+	.heading h2 {
+		margin: 0;
 	}
 </style>

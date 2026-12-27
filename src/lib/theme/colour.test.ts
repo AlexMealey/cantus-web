@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { contrast, fromHsv, hexIn, readable, striking, toHsv } from './colour';
+import { contrast, darkened, fromHsv, hexIn, readable, striking, toHsv } from './colour';
 
 const picture = (...colours: [number, number, number, number][]) =>
 	new Uint8ClampedArray(colours.flatMap(([count, r, g, b]) => Array.from({ length: count }, () => [r, g, b, 255]).flat()));
@@ -32,4 +32,11 @@ it('reads typed colours', () => {
 	expect(hexIn('#abc')).toBeUndefined();
 	expect(hexIn('#abc', true)).toBe('#aabbcc');
 	for (const wrong of ['', '#ff7d5', 'coral', '#ff7d5c0']) expect(hexIn(wrong, true)).toBeUndefined();
+});
+
+it('darkens colours until white words can be read on them', () => {
+	for (const colour of ['#ffffff', '#ffe95c', '#c8dc55', '#e62828', '#101014']) {
+		expect(contrast(darkened(colour, '#ffffff', 4.5), '#ffffff')).toBeGreaterThanOrEqual(4.5);
+	}
+	expect(darkened('#0a3cc8', '#ffffff', 4.5)).toBe('#0a3cc8');
 });

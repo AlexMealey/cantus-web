@@ -1,33 +1,19 @@
 import { load, save } from '../preferences';
+import { defaults, scenes, upgrade, type Settings, type Shown } from './settings';
 
-export type Background = 'cover' | 'lamp' | 'drift' | 'plain';
-export type Vinyl = 'black' | 'cover' | 'coloured' | 'clear';
-
-const defaults = {
-	background: 'cover' as Background,
-	backgroundColour: '#2a1c16',
-	vinyl: 'black' as Vinyl,
-	vinylColour: '#b0413e',
-	rpm: 33 as 33 | 45,
-	title: true,
-	clock: false,
-	progress: true,
-	next: false,
-	lyrics: false,
-	grain: true,
-	dust: true,
-	flicker: false,
-	crackle: false
-};
-export type Settings = typeof defaults;
 const KEY = 'cantus.record';
 
 /** How the record view looks on this device. */
 class Look {
-	private saved = $state.raw<Settings>(load(KEY, defaults));
+	private saved = $state.raw<Settings>(upgrade(load(KEY, {})));
 
 	get now() {
 		return this.saved;
+	}
+
+	/** The details that the current scene shows */
+	get shown() {
+		return this.saved.shown[this.saved.scene];
 	}
 
 	set(change: Partial<Settings>) {
@@ -35,8 +21,17 @@ class Look {
 		save(KEY, this.saved);
 	}
 
+	/** Changes details of the current scene only. */
+	show(change: Partial<Shown>) {
+		this.set({ shown: { ...this.saved.shown, [this.saved.scene]: { ...this.shown, ...change } } });
+	}
+
+	nextScene() {
+		this.set({ scene: scenes[(scenes.indexOf(this.saved.scene) + 1) % scenes.length] });
+	}
+
 	reset() {
-		this.set(defaults);
+		this.set({ ...defaults, scene: this.saved.scene });
 	}
 }
 
