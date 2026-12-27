@@ -23,3 +23,15 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+
+  # One image holds the server and the web app, so a change here needs a new one too.
+  image:
+    needs: check
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+    uses: AlexMealey/cantus-server/.github/workflows/image.yml@main
+    with:
+      web-ref: ${{ github.sha }}
+      push: true
