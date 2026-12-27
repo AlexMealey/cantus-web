@@ -319,7 +319,6 @@ class Player {
 		this.remote = undefined;
 		this.loading = false;
 		this.stop();
-		if (this.audio) this.audio.playbackRate = 1;
 		this.applyPreferences();
 	}
 
@@ -397,7 +396,7 @@ class Player {
 			// Songs also pause when they end.
 			else if (audio.paused && !audio.ended) this.remote.interrupted();
 		});
-		audio.addEventListener('ended', () => !this.remote && this.next());
+		audio.addEventListener('ended', () => (this.remote ? this.remote.sync() : this.next()));
 		for (const event of ['loadedmetadata', 'canplay', 'seeked', 'suspend']) {
 			audio.addEventListener(event, () => this.remote?.sync());
 		}

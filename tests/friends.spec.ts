@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addSongs, guest, watchAudio } from './people';
+import { addSongs, guest, heard, playsThrough, watchAudio } from './people';
 import { expectFits, newPage, open, openPlaying, setUp, shot, useServer } from './server';
 
 useServer();
@@ -44,7 +44,7 @@ test('friends listen along until someone stops or plays something else', async (
 	await ana.getByRole('button', { name: 'Listen along with root' }).click();
 	await expect(ana.getByRole('region', { name: 'Listening along' })).toContainText('Short');
 	await expect.poll(async () => (await sample(ana)).paused).toBe(false);
-	await expect.poll(() => apart(root, ana)).toBeLessThan(700);
+	await expect.poll(() => apart(root, ana)).toBeLessThan(3000);
 	await expectFits(ana);
 	await shot(ana, 'friends-along');
 	await open(root, 'Friends');
@@ -52,7 +52,9 @@ test('friends listen along until someone stops or plays something else', async (
 	await expect(row(root, 'ana')).toContainText('Listening along with you');
 	await expect(player(ana).getByText('Long')).toBeVisible({ timeout: 15_000 });
 	await expect.poll(async () => (await sample(ana)).paused).toBe(false);
-	await expect.poll(() => apart(root, ana)).toBeLessThan(700);
+	await ana.waitForTimeout(500);
+	playsThrough(await heard(ana));
+	await expect.poll(() => apart(root, ana)).toBeLessThan(3000);
 
 	await player(root).getByRole('button', { name: 'Pause' }).click();
 	await expect.poll(async () => (await sample(ana)).paused).toBe(true);
@@ -62,7 +64,7 @@ test('friends listen along until someone stops or plays something else', async (
 	await player(root).getByRole('link').click();
 	await root.getByRole('slider', { name: 'Position' }).fill('20');
 	await expect.poll(async () => (await sample(ana)).position).toBeGreaterThan(20_000);
-	await expect.poll(() => apart(root, ana)).toBeLessThan(700);
+	await expect.poll(() => apart(root, ana)).toBeLessThan(3000);
 	await openPlaying(ana);
 	await expect(player(ana).getByRole('button', { name: 'Next' })).toBeDisabled();
 

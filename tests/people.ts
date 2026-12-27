@@ -4,17 +4,38 @@ import { newPage, open, openSettings, PASSWORD } from './server';
 
 // For tests with several people and devices.
 
-/** Keeps hold of the audio elements, which are never part of the page. */
+/** Something that can be heard, and the position in milliseconds when it happened */
+export type Heard = { type: 'ratechange' | 'seeking' | 'pause' | 'playing' | 'ended'; position: number; duration: number };
+
+/** Keeps hold of the audio elements, which are never part of the page, and notes what happens to them. */
 export const watchAudio = (page: Page) =>
 	page.addInitScript(() => {
 		const { Audio } = window;
 		const all: HTMLAudioElement[] = ((window as never as { players: HTMLAudioElement[] }).players = []);
+		const heard: Heard[] = ((window as never as { heard: Heard[] }).heard = []);
 		window.Audio = function () {
 			const audio = new Audio();
+			if (!all.length) {
+				for (const type of ['ratechange', 'seeking', 'pause', 'playing', 'ended'] as const) {
+					audio.addEventListener(type, () => heard.push({ type, position: audio.currentTime * 1000, duration: audio.duration * 1000 }));
+				}
+			}
 			all.push(audio);
 			return audio;
 		} as never;
 	});
+
+/** What happened to the music since the last time this was asked */
+export const heard = (page: Page) => page.evaluate(() => (window as never as { heard: Heard[] }).heard.splice(0));
+
+/** One song has played to its end, and the next one from its start. */
+export function playsThrough(events: Heard[]) {
+	const end = events.findIndex(({ type }) => type === 'ended');
+	expect(end, JSON.stringify(events)).toBeGreaterThanOrEqual(0);
+	const after = events.slice(end + 1);
+	expect(after.map(({ type }) => type), JSON.stringify(events)).toEqual(['playing']);
+	expect(after[0].position).toBeLessThan(100);
+}
 
 export async function addSongs(page: Page, songs: Record<string, number>) {
 	await open(page, 'Add music');

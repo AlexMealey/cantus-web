@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addSongs, guest, watchAudio } from './people';
+import { addSongs, guest, heard, playsThrough, watchAudio } from './people';
 import { api, expectFits, newPage, openQueue, open, openPlaying, setUp, shot, useServer } from './server';
 
 useServer();
@@ -18,14 +18,14 @@ async function apart(a: Page, b: Page) {
 	return Math.round(one.position - one.at - (two.position - two.at));
 }
 
-async function staysTogether(a: Page, b: Page, what: string) {
+async function staysTogether(a: Page, b: Page, what: string, limit: number) {
 	const found: number[] = [];
 	for (let n = 0; n < 12; n++) {
 		found.push(await apart(a, b));
 		await a.waitForTimeout(150);
 	}
 	if (process.env.SHOTS) console.log(`${test.info().project.name}, ${what}: ${found.join(' ')} ms apart`);
-	expect(Math.max(...found.map(Math.abs)), `${what}: ${found}`).toBeLessThan(200);
+	expect(Math.max(...found.map(Math.abs)), `${what}: ${found}`).toBeLessThan(limit);
 }
 
 /** Makes messages to and from the server slow, by different amounts in each direction. */
@@ -34,6 +34,15 @@ const slowDown = (page: Page, there: number, back: number) =>
 		const server = socket.connectToServer();
 		socket.onMessage((message) => void setTimeout(() => server.send(message), there));
 		server.onMessage((message) => void setTimeout(() => socket.send(message), back));
+	});
+
+/** A connection whose answers are slow at first. The estimate of the server's clock changes once they are not. */
+const settleDown = (page: Page) =>
+	page.routeWebSocket(/\/socket$/, (socket) => {
+		const server = socket.connectToServer();
+		const opened = Date.now();
+		socket.onMessage((message) => server.send(message));
+		server.onMessage((message) => void setTimeout(() => socket.send(message), Date.now() - opened < 3000 ? 300 : 0));
 	});
 
 async function startParty(page: Page) {
@@ -67,32 +76,65 @@ test('keeps devices together in spite of slow connections', async ({ browser }) 
 	await expect(player(ana).getByText('Short')).toBeVisible();
 	await expect.poll(async () => (await sample(ana)).paused).toBe(false);
 
-	// The next song starts by itself.
+	await staysTogether(root, ana, 'joined', 1000);
+
+	// The next song starts by itself. Whoever is behind plays the first one to its end, and may stay behind.
 	await expect(player(ana).getByText('Long')).toBeVisible({ timeout: 12_000 });
 	await expect(player(root).getByText('Long')).toBeVisible();
 	await root.waitForTimeout(1000);
-	await staysTogether(root, ana, 'next song');
+	for (const page of [root, ana]) playsThrough(await heard(page));
+	await staysTogether(root, ana, 'next song', 1000);
 
 	await openPlaying(root);
 	await root.getByRole('slider', { name: 'Position' }).fill('20');
 	await expect.poll(async () => (await sample(ana)).position).toBeGreaterThan(20_300);
-	await staysTogether(root, ana, 'after a jump');
+	await staysTogether(root, ana, 'after a jump', 200);
 
 	// Something holds up one of them. It catches up by itself.
 	const hold = (seconds: number) => ana.evaluate((by) => {
 		(window as never as { players: HTMLAudioElement[] }).players[0].currentTime += by;
 	}, seconds);
 	await hold(-2);
-	await expect.poll(async () => Math.abs(await apart(root, ana)), { timeout: 6000 }).toBeLessThan(100);
+	await expect.poll(async () => Math.abs(await apart(root, ana)), { timeout: 6000 }).toBeLessThan(400);
+	// Nobody minds a small difference, but a correction could be heard.
 	await hold(0.2);
-	await expect.poll(async () => Math.abs(await apart(root, ana)), { timeout: 6000 }).toBeLessThan(60);
+	await ana.waitForTimeout(300);
+	await heard(ana);
+	await ana.waitForTimeout(3000);
+	expect(await heard(ana)).toEqual([]);
 
 	await player(root).getByRole('button', { name: 'Pause' }).click();
 	await expect(player(ana).getByRole('button', { name: 'Play' })).toBeVisible();
 	await expect.poll(async () => (await sample(ana)).position - (await sample(root)).position).toBeCloseTo(0, -2);
 	await player(root).getByRole('button', { name: 'Play' }).click();
 	await expect.poll(async () => (await sample(ana)).paused || (await sample(root)).paused).toBe(false);
-	await staysTogether(root, ana, 'after a pause');
+	await staysTogether(root, ana, 'after a pause', 400);
+});
+
+test('leaves music alone while it plays', async ({ browser }) => {
+	test.setTimeout(60_000);
+	const root = await newPage(browser);
+	await watchAudio(root);
+	await settleDown(root);
+	await setUp(root);
+	await addSongs(root, { Long: 60 });
+	const ana = await guest(browser, root, 'ana', settleDown);
+	await open(root, 'Home');
+	await root.locator('main').getByRole('link', { name: 'Evening' }).click();
+	await root.getByRole('button', { name: 'Play', exact: true }).first().click();
+	await player(root).getByRole('link').click();
+	await startParty(root);
+	await expect(root.getByRole('heading', { name: 'Your party' })).toBeVisible();
+	await ana.reload();
+	await join(ana);
+	for (const page of [root, ana]) await expect.poll(async () => (await sample(page)).paused).toBe(false);
+	// Both have only just started, and learn more about the server's clock from now on.
+	await root.waitForTimeout(500);
+	await Promise.all([heard(root), heard(ana)]);
+	await root.waitForTimeout(15_000);
+	expect(await heard(root), 'host').toEqual([]);
+	expect(await heard(ana), 'guest').toEqual([]);
+	expect(Math.abs(await apart(root, ana))).toBeLessThan(1000);
 });
 
 test('lets the host decide who controls the music', async ({ browser }) => {

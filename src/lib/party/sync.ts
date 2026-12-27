@@ -2,13 +2,15 @@ import type { Schemas } from '../api/client';
 
 export type Timeline = Pick<Schemas['PartyState'], 'playing' | 'waiting' | 'position_ms' | 'since_ms'>;
 
-/** Further off than this, only jumping helps. Everything here is in seconds. */
-const JUMP = 0.2;
-/** Differences nobody hears */
-const NOTICED = 0.03;
-const SETTLED = 0.01;
-/** Changes of speed stay below what sounds odd. */
-const MOST = 0.05;
+/**
+ * How far apart devices may be, in seconds. Every correction can be heard, so music that
+ * plays is left alone within this. Devices line up while they are silent instead.
+ */
+export const SLACK = 1;
+/** Someone who listens along only hears of a song once it has started elsewhere. */
+export const SLACK_ALONG = 3;
+/** Close enough for a start */
+export const ON_TIME = 0.1;
 
 /** Where in the song everyone should be at a moment of the server's clock. */
 export function positionAt({ playing, waiting, position_ms, since_ms }: Timeline, time: number) {
@@ -16,12 +18,15 @@ export function positionAt({ playing, waiting, position_ms, since_ms }: Timeline
 	return (position_ms + passed) / 1000;
 }
 
-/** What to do when this far ahead (or behind, if negative): a playback speed, or a jump. */
-export function correct(drift: number, speed: number): number | 'jump' {
-	const off = Math.abs(drift);
-	if (off > JUMP) return 'jump';
-	// Once at it, it goes on until it is right, instead of switching to and fro.
-	if (off < (speed === 1 ? NOTICED : SETTLED)) return 1;
-	const change = Math.min(MOST, Math.max(0.01, off / 2));
-	return Math.round((1 - Math.sign(drift) * change) * 100) / 100;
+/** Where to go before starting, or nothing to start from here. A late start plays the beginning instead of skipping it. */
+export function startFrom(at: number, target: number, { slack, along, lead }: { slack: number; along: boolean; lead: number }) {
+	const enough = along || at < 0.05 ? slack : ON_TIME;
+	if (Math.abs(at - target) <= enough) return;
+	return target <= slack ? 0 : target + lead;
+}
+
+/** Whether a song that plays here is about to end, while the others have gone on to another one or to its start. */
+export function isFinishing(at: number, duration: number, target: number, { slack, same }: { slack: number; same: boolean }) {
+	if (!(duration - at <= slack)) return false;
+	return !same || (at - target > slack && target < 2 * slack);
 }
