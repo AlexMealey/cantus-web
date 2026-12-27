@@ -7,6 +7,7 @@
 	import { fetched } from '#lib/fetched.svelte.js';
 	import AlbumFields from '#lib/ui/AlbumFields.svelte';
 	import { menu } from '#lib/ui/menu.svelte.js';
+	import { requested } from '#lib/ui/requested.svelte.js';
 
 	const id = $derived(page.params.id!);
 	const album = fetched(async () => {
@@ -14,6 +15,9 @@
 		const details = await unwrap(app.api.GET('/api/v1/releases/{id}', { params: { path: { id } } }));
 		return new SavedAlbum(server, details);
 	});
+
+	let finding = $state(false);
+	requested(() => !!album.data, { find: () => (finding = true) });
 
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
@@ -28,7 +32,7 @@
 	<p class="error" role="alert">{album.error}</p>
 	{#if album.data}
 		<form class="card panels" onsubmit={save}>
-			<AlbumFields album={album.data} onremove={(track) => {
+			<AlbumFields album={album.data} bind:finding onremove={(track) => {
 				const form = album.data!;
 				form.tracks = form.tracks.filter((other) => other !== track);
 			}} />

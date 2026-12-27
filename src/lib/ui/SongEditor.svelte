@@ -8,7 +8,7 @@
 	import { player } from '#lib/player/player.svelte.js';
 	import { creditsFrom, storePicture } from '#lib/albums/form.svelte.js';
 	import { media } from '#lib/media.svelte.js';
-	import { parseCredits } from '#lib/upload/credits.js';
+	import { formatCredits, parseCredits } from '#lib/upload/credits.js';
 	import { prepareCover } from '#lib/upload/files.js';
 	import Combine from './Combine.svelte';
 	import type { QueueItem } from '#lib/player/items.js';
@@ -59,6 +59,12 @@
 		artists = creditsFrom(found.artists);
 		year = found.year ? String(found.year) : '';
 		tags = cleanTags(found.tags);
+		const online = songEditor.found;
+		if (!online) return;
+		title = online.title;
+		artists = formatCredits(online);
+		if (online.year) year = String(online.year);
+		status = 'Filled in from MusicBrainz, but it may be another song or version. Check it before saving.';
 	}
 
 	const findTags = () =>

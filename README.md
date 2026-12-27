@@ -101,6 +101,9 @@ Up on the floating player opens `/playing`, and down on the cover goes back.
 and people always win: only gaps are filled in, only on a certain match, and "Undo" takes that back.
 `upload/uploads.svelte.ts` asks about one album or song after another. Nothing waits for the answers.
 
+`albums/refresh.ts` is "Update details" in the menus of songs and albums. It replaces what is in the library with what
+MusicBrainz has, but only on a certain match. Otherwise it opens the form for a person to decide. Covers are only added.
+
 ## Tags and related songs
 
 Tags come from the files (`upload/files.ts`), from people, or as suggestions from MusicBrainz and Last.fm. "Add more" in
