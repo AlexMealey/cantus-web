@@ -17,6 +17,7 @@
 	import { playingView as view } from '#lib/ui/playingView.svelte.js';
 	import Seek from '#lib/ui/Seek.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
+	import { Swipe } from '#lib/ui/swipe.svelte.js';
 	import { playingTarget } from '#lib/ui/targets.js';
 	import Volume from '#lib/ui/Volume.svelte';
 
@@ -31,6 +32,13 @@
 		if (view.direct) history.back();
 		else void goto(view.origin);
 	}
+
+	const swipe = new Swipe();
+	const swiping = swipe.attach({
+		// The covers beside it wait just outside the screen.
+		width: (art) => (innerWidth + art.clientWidth) / 2,
+		down: back
+	});
 
 	/** Scrolls only the list, so that the controls stay where they are. */
 	function showCurrent(list: HTMLElement) {
@@ -73,7 +81,13 @@
 				</div>
 				<div class="stage">
 					{#if wide.current || view.now === 'art'}
-						<div class="art" {@attach contextMenu(() => playingTarget(song))}><Cover id={song.coverId} /></div>
+						<div class="art" {@attach contextMenu(() => playingTarget(song))} {@attach swiping}>
+							<div class={['strip', swipe.settling && 'settling']} style:translate={swipe.x || swipe.y ? `${swipe.x}px ${swipe.y}px` : undefined}>
+								{#each swipe.songs as { item, left, key } (key)}
+									<div class={[left && 'beside']} style:left={left ? `${left}px` : undefined}><Cover id={item.coverId} /></div>
+								{/each}
+							</div>
+						</div>
 					{:else if showLyrics}
 						<section class="panel" aria-label="Lyrics"><LyricsView {song} /></section>
 					{:else}
@@ -172,6 +186,18 @@
 		margin: 0 auto;
 		--cover-radius: 32px;
 	}
+	.strip {
+		position: relative;
+	}
+	.settling {
+		transition: translate var(--slide);
+	}
+	/* The song that a swipe leads to */
+	.beside {
+		position: absolute;
+		top: 0;
+		width: 100%;
+	}
 	.panel {
 		height: 100%;
 		margin: 0;
@@ -234,6 +260,10 @@
 			display: flex;
 			width: 100%;
 			padding-block: 0.5rem 1rem;
+			overflow-x: clip;
+		}
+		.art {
+			touch-action: pinch-zoom;
 		}
 		.filled .columns {
 			flex: 1;

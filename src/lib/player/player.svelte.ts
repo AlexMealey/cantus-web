@@ -261,14 +261,28 @@ class Player {
 		else void this.begin();
 	}
 
-	next() {
-		if (this.remote) return this.remote.skip(false);
+	private upcoming() {
 		let queue = queues.following(this.queue, this.loop, this.shuffle);
 		// Without a connection, only downloaded songs can follow.
 		for (let tries = this.queue.items.length; queue && tries && !navigator.onLine; tries--) {
 			if (downloads.has(queue.items[queue.index].audioId)) break;
 			queue = queues.following(queue, this.loop, this.shuffle);
 		}
+		return queue;
+	}
+
+	/** The song that `next` or `back` leads to. Null if a new shuffled round decides that, undefined if there is none. */
+	neighbour(back: boolean): QueueItem | null | undefined {
+		const { items, index } = this.queue;
+		if (back) return items[index - 1] ?? (this.loop === 'off' ? undefined : items.at(-1));
+		const queue = this.upcoming();
+		if (!queue) return undefined;
+		return queue.items === items ? items[queue.index] : null;
+	}
+
+	next() {
+		if (this.remote) return this.remote.skip(false);
+		const queue = this.upcoming();
 		if (queue) return void this.open(queue);
 		this.waiting = !!this.audio?.ended;
 		void this.grow();
@@ -277,9 +291,14 @@ class Player {
 	/** Goes back to the start of the song first, like most players. */
 	previous() {
 		if (this.remote) return this.remote.skip(true);
-		const { items, index } = this.queue;
 		if (this.position > 3) this.seek(0);
-		else if (index > 0) this.jump(index - 1);
+		else this.back();
+	}
+
+	/** Goes to the song before, however long this one has played. The first song starts again. */
+	back() {
+		const { items, index } = this.queue;
+		if (index > 0) this.jump(index - 1);
 		else if (this.loop !== 'off') this.jump(items.length - 1);
 		else this.seek(0);
 	}
