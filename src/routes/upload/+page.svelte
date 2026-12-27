@@ -10,7 +10,7 @@
 	import UploadNote from '#lib/ui/UploadNote.svelte';
 	import { uploads, type AlbumUpload } from '#lib/upload/uploads.svelte.js';
 
-	let published = $state.raw<{ key: number; id: string; title: string; loose: boolean; duplicates: number }[]>([]);
+	let published = $state.raw<{ key: number; id: string; title: string; loose: boolean; duplicates: number; before: boolean; known: boolean }[]>([]);
 	let over = $state(false);
 	const albums = $derived(uploads.albums.filter((album) => !album.loose));
 
@@ -34,8 +34,18 @@
 	async function publish(album: AlbumUpload) {
 		const added = await uploads.publish(album);
 		if (!added) return;
+		const [before, known] = [!!album.target, album.complete];
 		const { id, title, loose } = added.release;
-		published = [{ key: published.length, id, title, loose, duplicates: added.possible_duplicates }, ...published];
+		published = [{ key: published.length, id, title, loose, duplicates: added.possible_duplicates, before, known }, ...published];
+	}
+
+	/** What adding these songs does to the album that is there */
+	function changes(album: AlbumUpload) {
+		const [more, better] = [album.additions.length, album.replacements.length];
+		return [
+			more && `${count(more, 'song')} will be added to it.`,
+			better && `${count(better, 'song')} ${better === 1 ? 'gets a better file' : 'get better files'}.`
+		].filter(Boolean).join(' ');
 	}
 
 	/** One after another. A song that cannot be added says why, and the others go on. */
@@ -70,7 +80,8 @@
 			{/if}
 			{#each published as album (album.key)}
 				<p>
-					Added {#if album.loose}“{album.title}”{:else}<a href="/album/{album.id}">{album.title}</a>{/if}.
+					{#if album.known}“{album.title}” was in the library already.
+					{:else}Added {album.before ? 'to ' : ''}{#if album.loose}“{album.title}”{:else}<a href="/album/{album.id}">{album.title}</a>{/if}.{/if}
 					{#if album.duplicates}
 						{#if album.loose}It may already be in the library.{:else}{count(album.duplicates, 'song')} on it may already be in the library.{/if}
 						{#if app.can('merge')}<a href="/duplicates">Compare them</a>{:else}Someone with permission can combine them.{/if}
@@ -85,13 +96,27 @@
 		{#each albums as album (album)}
 			<form class="card panels" aria-label={album.title || 'Untitled album'} onsubmit={(e) => (e.preventDefault(), publish(album))}>
 				<AlbumFields {album} onedit={() => uploads.edited(album)} onremove={(track) => uploads.removeTrack(album, track)}>
-					{#snippet note(track)}<UploadNote {track} />{/snippet}
+					{#snippet note(track)}<UploadNote {track} form={album} />{/snippet}
 				</AlbumFields>
 				<ConvertChoice tracks={album.tracks} sizes={album.sizes} />
+				{#if album.known}
+					<p>
+						<a href="/album/{album.known.id}">{album.known.title}</a> is in the library already.
+						{#if album.complete}It has all of these songs, so there is nothing to add.
+						{:else if album.target}{changes(album)}
+						{:else if album.separate}These songs become another album.
+						{:else}Someone else added it, so these songs become another album. Files that the library has are shared.{/if}
+						{#if album.known.can_edit}
+							<button type="button" class="link" onclick={() => (album.separate = !album.separate)}>{album.separate ? 'Add them to that album' : 'Make a separate album'}</button>
+						{/if}
+					</p>
+				{/if}
 				<p class="error" role="alert">{album.error}</p>
 				{#if !album.ready}<p><small>Available once every song is uploaded.</small></p>{/if}
 				<div class="row pair sticky">
-					<button disabled={!album.ready || album.busy}><Icon name="add" size={20} />{album.busy ? 'Adding…' : 'Add to library'}</button>
+					{#if !album.complete}
+						<button disabled={!album.ready || album.busy}><Icon name="add" size={20} />{album.busy ? 'Adding…' : album.target ? 'Add to album' : 'Add to library'}</button>
+					{/if}
 					<button type="button" class="quiet" title="Discard" disabled={album.busy} onclick={() => uploads.removeAlbum(album)}><Icon name="delete" size={20} /><span class="words">Discard</span></button>
 				</div>
 			</form>

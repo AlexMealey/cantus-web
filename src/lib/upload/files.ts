@@ -34,6 +34,12 @@ export async function readTags(file: File): Promise<Tags> {
 		return {
 			title: common.title,
 			length: format.duration || undefined,
+			audio: {
+				format: /\.flac$/i.test(file.name) ? 'flac' : /\.mp3$/i.test(file.name) ? 'mp3' : 'm4a',
+				bitrate: Math.round((format.bitrate ?? 0) / 1000),
+				bit_depth: format.bitsPerSample,
+				sample_rate: format.sampleRate ?? 0
+			},
 			artists: list(common.artists, common.artist),
 			album: common.album,
 			albumArtists: list(common.albumArtists, common.albumArtist),

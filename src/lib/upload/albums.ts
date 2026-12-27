@@ -1,3 +1,4 @@
+import type { Audio } from '../duplicates/better';
 import { cleanTags, type NewTag } from '../tags';
 import { creditsOf, formatCredits, splitTitle } from './credits';
 
@@ -17,6 +18,7 @@ export type Tags = {
 	moods?: string[];
 	/** Seconds */
 	length?: number;
+	audio?: Audio;
 };
 export type TaggedFile = { file: File; tags: Tags };
 export type Kind = 'album' | 'ep' | 'single' | 'compilation';
@@ -33,6 +35,7 @@ export type TrackDraft = {
 	lyrics: string;
 	tags: NewTag[];
 	length?: number;
+	audio?: Audio;
 };
 export type AlbumDraft = {
 	/** A song without an album, which stays on its own */
@@ -92,7 +95,7 @@ function toDraft(items: TaggedFile[]): AlbumDraft {
 		const { title, ...who } = credits[index];
 		return {
 			file, title: title || titleFromName(file.name), untitled: !title, artists: formatCredits(who), disc, number, unplaced: !numbered,
-			lyrics: tags.lyrics ?? '', tags: songTags, length: tags.length
+			lyrics: tags.lyrics ?? '', tags: songTags, length: tags.length, audio: tags.audio
 		};
 	});
 

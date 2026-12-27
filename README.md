@@ -105,7 +105,9 @@ Up on the floating player opens `/playing`, and down on the cover goes back.
 `upload/credits.ts` reads artists: a semicolon separates them, and those after "feat." are guests.
 `albums/form.svelte.ts` holds what someone is editing and compares it with the library and MusicBrainz. Values from files
 and people always win: only gaps are filled in, only on a certain match, and "Undo" takes that back.
-`upload/uploads.svelte.ts` asks about one album or song after another. Nothing waits for the answers.
+Before sending songs, `upload/uploads.svelte.ts` asks the server which ones it has, and only sends new and better files
+(`worthReplacing` in `duplicates/better.ts`).
+It asks MusicBrainz about one album or song after another. Nothing waits for the answers.
 
 `albums/refresh.ts` is "Update details" in the menus of songs and albums. It replaces what is in the library with what
 MusicBrainz has, but only on a certain match. Otherwise it opens the form for a person to decide. Covers are only added.

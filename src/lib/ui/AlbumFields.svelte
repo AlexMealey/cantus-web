@@ -126,7 +126,7 @@
 		<div class="row two">
 			<div class="field">
 				<label for="{id}-kind">Type</label>
-				<select id="{id}-kind" bind:value={album.kind}>
+				<select id="{id}-kind" bind:value={album.kind} onchange={onedit}>
 					{#each Object.entries(kinds) as [value, label] (value)}<option {value}>{label}</option>{/each}
 				</select>
 			</div>

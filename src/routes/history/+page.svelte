@@ -21,7 +21,8 @@
 		edit_artist: 'Renamed artist',
 		merge_artists: 'Combined artists into',
 		merge_songs: 'Combined copies of',
-		edit_lyrics: 'Changed lyrics of'
+		edit_lyrics: 'Changed lyrics of',
+		replace_files: 'Put better files on'
 	};
 	const searches: Record<string, string> = {
 		find_tags: 'Added tags to songs without any',

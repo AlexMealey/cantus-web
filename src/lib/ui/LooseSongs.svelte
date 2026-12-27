@@ -75,7 +75,7 @@
 						<button type="button" class="quiet icon wide" aria-label="Year and tags of {track.title}" title="Year and tags" aria-expanded={opened.includes(song)} onclick={() => toggle(song)}><Icon name="tag" /></button>
 						<button type="button" class="quiet icon" aria-label="Leave out {track.title}" title="Leave out" disabled={song.busy} onclick={() => uploads.removeAlbum(song)}><Icon name="remove" /><span class="brief">Leave out</span></button>
 					</div>
-					<div class="state"><UploadNote {track} /></div>
+					<div class="state"><UploadNote {track} form={song} /></div>
 				</div>
 				{#if opened.includes(song)}
 					<div class="more">

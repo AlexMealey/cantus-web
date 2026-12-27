@@ -370,6 +370,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find out which songs of an album are in the library already
+         * @description Compares title, artists and length, and what they sound like if that is known.
+         */
+        post: operations["matchLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/links/accept": {
         parameters: {
             query?: never;
@@ -1581,6 +1601,8 @@ export interface components {
             similarity: number;
         };
         Duplicates: {
+            /** @description Whether this server can make smaller copies; see `keep_small` of `mergeSongs` */
+            can_shrink: boolean;
             /** @description Most alike first, at most 100 */
             pairs: components["schemas"]["DuplicatePair"][];
             /** @description Songs nobody's device has listened to yet, at most 500 */
@@ -1763,6 +1785,24 @@ export interface components {
             note: string;
             role: components["schemas"]["Role"];
         };
+        Known: {
+            album?: components["schemas"]["KnownAlbum"] | null;
+            /** @description One for each track that was sent, in the same order */
+            tracks: (components["schemas"]["KnownSong"] | null)[];
+        };
+        KnownAlbum: {
+            /** @description Whether you may add songs to it */
+            can_edit: boolean;
+            id: string;
+            title: string;
+        };
+        KnownSong: {
+            /** @description Whether you may replace its file with a better one */
+            can_replace: boolean;
+            /** @description Whether it is on `album` */
+            on_album: boolean;
+            song: components["schemas"]["Song"];
+        };
         LastBackup: {
             /**
              * Format: int64
@@ -1835,6 +1875,28 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        MaybeKnown: {
+            artists?: string[];
+            kind: components["schemas"]["ReleaseKind"];
+            /** @description Whether this is a song without an album */
+            loose?: boolean;
+            /** @description Of the album. Ignored for a song without one. */
+            title?: string;
+            /** @description At most 1000 */
+            tracks: components["schemas"]["MaybeKnownTrack"][];
+        };
+        MaybeKnownTrack: {
+            /** @description Everyone on it, also guests */
+            artists: string[];
+            /**
+             * Format: int64
+             * @description Without it, the song is not looked for.
+             */
+            duration_ms?: number | null;
+            /** @description See `setFingerprint`. Songs with the same name that sound different are left out. */
+            fingerprint?: string | null;
+            title: string;
+        };
         MediaToken: {
             /**
              * Format: int64
@@ -1850,6 +1912,11 @@ export interface components {
         MergeSong: {
             /** @description The song to replace, on every album and playlist */
             from: string;
+            /**
+             * @description Make sure that the kept song has its original and a smaller copy. For a copy
+             *     in high quality and one in low: the song then has both.
+             */
+            keep_small?: boolean;
         };
         MoveSong: {
             /** @description The song it should follow; `null` moves it to the start */
@@ -1901,6 +1968,11 @@ export interface components {
             loose?: boolean;
             /** @description Also make smaller copies of songs with a `smaller_size`, in the background */
             make_smaller?: boolean;
+            /**
+             * @description Add the songs to this album of yours instead of making a new one. Songs that
+             *     are on it already stay once. The album keeps its own details.
+             */
+            release_id?: string | null;
             tracks: components["schemas"]["NewTrack"][];
         };
         NewShare: {
@@ -1915,18 +1987,23 @@ export interface components {
             artists: string[];
             /** Format: int64 */
             disc: number;
-            /** @description See `setFingerprint` */
+            /** @description Of the uploaded file; see `setFingerprint` */
             fingerprint?: string | null;
             /** @description Artists that the song only features */
             guests?: string[];
             lyrics?: string | null;
             /** Format: int64 */
             number: number;
+            /**
+             * @description A song in the library to use, as `matchLibrary` finds it. If there is an
+             *     upload too, that replaces the song's file everywhere, which can be undone.
+             */
+            recording_id?: string | null;
             /** @description Ignored if the song is in the library already, like the lyrics */
             tags?: components["schemas"]["NewTag"][];
             title: string;
-            /** @description A finished upload of yours */
-            upload_id: string;
+            /** @description A finished upload of yours. Can be left out with `recording_id`. */
+            upload_id?: string | null;
         };
         /** @description What belongs to an album otherwise */
         OwnDetails: {
@@ -3172,6 +3249,39 @@ export interface operations {
                 content?: never;
             };
             /** @description Not allowed, or no such invite */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    matchLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaybeKnown"];
+            };
+        };
+        responses: {
+            /** @description What is there already */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Known"];
+                };
+            };
+            /** @description Too many songs, or needs `upload` */
             "4XX": {
                 headers: {
                     [name: string]: unknown;

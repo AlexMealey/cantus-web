@@ -28,10 +28,10 @@
 		busy = false;
 	}
 
-	const keep = (song: Schemas['Song'], other: Schemas['Song']) =>
+	const keep = (song: Schemas['Song'], other: Schemas['Song'], both = false) =>
 		run(async () => {
 			const params = { path: { id: song.recording_id } };
-			await unwrap(app.api.POST('/api/v1/recordings/{id}/merge', { params, body: { from: other.recording_id } }));
+			await unwrap(app.api.POST('/api/v1/recordings/{id}/merge', { params, body: { from: other.recording_id, keep_small: both } }));
 			menu.say('Combined. You can undo this in the history.');
 		});
 
@@ -82,7 +82,7 @@
 				</section>
 			{/if}
 			{#each found.data.pairs as pair (pair.first.recording_id + pair.second.recording_id)}
-				<DuplicatePair {pair} {busy} onkeep={keep} ondismiss={() => dismiss(pair)} />
+				<DuplicatePair {pair} {busy} canShrink={found.data.can_shrink} onkeep={keep} ondismiss={() => dismiss(pair)} />
 			{:else}
 				<p>There is nothing to decide.</p>
 			{/each}

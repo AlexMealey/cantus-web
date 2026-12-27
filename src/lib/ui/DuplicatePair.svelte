@@ -11,12 +11,24 @@
 	type Props = {
 		pair: Schemas['DuplicatePair'];
 		busy: boolean;
-		onkeep: (song: Song, other: Song) => void;
+		/** Whether the server can make smaller files */
+		canShrink: boolean;
+		/** `both` means that the kept song also gets a smaller file */
+		onkeep: (song: Song, other: Song, both?: boolean) => void;
 		ondismiss: () => void;
 	};
-	let { pair, busy, onkeep, ondismiss }: Props = $props();
+	let { pair, busy, canShrink, onkeep, ondismiss }: Props = $props();
 	const songs = $derived([pair.first, pair.second]);
 	const suggested = $derived(better(pair.first.audio, pair.second.audio));
+
+	/** The only lossless copy, if it can have a smaller file next to it */
+	const large = $derived.by(() => {
+		const [index, second] = [0, 1].filter((index) => songs[index].audio.format === 'flac');
+		if (index === undefined || second !== undefined) return;
+		const { size, duration_ms, small_size } = songs[index].audio;
+		// The server makes copies of 160 kbps, which has to save something.
+		return small_size || (canShrink && size > duration_ms * 20) ? index : undefined;
+	});
 
 	/** Which copy is heard; both keep the same position. */
 	let heard = $state<number>();
@@ -51,13 +63,19 @@
 				{#if index === suggested}<small class="best">Better quality</small>{/if}
 				<div class="row pair">
 					<button class="quiet" aria-pressed={heard === index} onclick={() => hear(index)}><Icon name={heard === index ? 'pause' : 'play'} size={18} />{heard === index ? 'Pause' : 'Listen'}</button>
-					<button class={{ quiet: index !== suggested }} disabled={busy} onclick={() => onkeep(song, songs[1 - index])}>Keep this one</button>
+					<button class={{ quiet: index !== suggested || large !== undefined }} disabled={busy} onclick={() => onkeep(song, songs[1 - index])}>Keep this one</button>
 				</div>
 			</div>
 		{/each}
 	</div>
-	<p><small>The one you keep replaces the other on every album and playlist.</small></p>
-	<button class="quiet" disabled={busy} onclick={ondismiss}>They are different, keep both</button>
+	<p><small>
+		The one you keep replaces the other on every album and playlist.
+		{#if large !== undefined}With both sizes, it is one song that has the FLAC for high quality and an Opus file for normal streaming.{/if}
+	</small></p>
+	<div class="row">
+		{#if large !== undefined}<button disabled={busy} onclick={() => onkeep(songs[large], songs[1 - large], true)}>Keep both sizes</button>{/if}
+		<button class="quiet" disabled={busy} onclick={ondismiss}>They are different, keep both</button>
+	</div>
 </section>
 
 <style>
