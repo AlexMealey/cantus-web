@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artists/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find out whom artist names mean
+         * @description Compares them with the library only. Leaves out names that need no change.
+         */
+        post: operations["matchArtists"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artists/{id}": {
         parameters: {
             query?: never;
@@ -396,6 +416,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lookup/lyrics/exact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find the lyrics of exactly this song on LRCLIB */
+        get: operations["lookupExactLyrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup/match-release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find the album on MusicBrainz that someone is adding */
+        post: operations["matchRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lookup/match-song": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a song on MusicBrainz that has no album */
+        get: operations["matchSong"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lookup/releases": {
         parameters: {
             query?: never;
@@ -437,7 +508,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** See an album's cover from the Cover Art Archive before using it */
+        get: operations["previewCover"];
         put?: never;
         /** Store an album's cover from the Cover Art Archive */
         post: operations["lookupCover"];
@@ -459,6 +531,48 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loose-songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List songs without an album, newest first */
+        get: operations["listLooseSongs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lyrics-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the progress of the search for lyrics */
+        get: operations["getLyricsSearch"];
+        put?: never;
+        /**
+         * Find lyrics for all songs without any
+         * @description Continues in the background. Everything it adds can be undone at once.
+         */
+        post: operations["startLyricsSearch"];
+        /**
+         * Stop looking for lyrics
+         * @description New songs still get theirs.
+         */
+        delete: operations["stopLyricsSearch"];
         options?: never;
         head?: never;
         patch?: never;
@@ -936,7 +1050,7 @@ export interface paths {
         /**
          * Change an album and its songs
          * @description Titles belong to this album if a song is also on others; artists always
-         *     belong to the song itself.
+         *     belong to the song itself. A song without an album becomes an album this way.
          */
         put: operations["editRelease"];
         post?: never;
@@ -1314,12 +1428,26 @@ export interface components {
             /** @description The ten most common ones of the songs */
             tags: components["schemas"]["TagCount"][];
         };
+        ArtistMatch: {
+            /** @description As it was sent */
+            name: string;
+            /** @description The artists that this name certainly stands for */
+            split?: string[] | null;
+            /** @description Artists that it may stand for, best first */
+            suggestions: string[][];
+        };
+        ArtistNames: {
+            /** @description At most 500 */
+            names: string[];
+        };
         ArtistPage: {
             items: components["schemas"]["Artist"][];
             /** Format: int64 */
             total: number;
         };
         ArtistRef: {
+            /** @description Whether a song only features this artist. Never set for albums. */
+            guest?: boolean;
             id: string;
             name: string;
         };
@@ -1393,6 +1521,11 @@ export interface components {
             current_password: string;
             new_password: string;
         };
+        CoverSource: {
+            /** Format: uuid */
+            group_id?: string | null;
+            id: string;
+        };
         CreateInvite: {
             /** Format: int64 */
             expires_in_days: number;
@@ -1444,6 +1577,9 @@ export interface components {
         EditSong: {
             /** @description Names in order; matching artists are reused */
             artists: string[];
+            /** @description Artists that the song only features */
+            guests?: string[];
+            own?: components["schemas"]["OwnDetails"] | null;
             /** @description Stay as they are if left out */
             tags?: components["schemas"]["NewTag"][] | null;
             title: string;
@@ -1452,6 +1588,8 @@ export interface components {
             artists: string[];
             /** Format: int64 */
             disc: number;
+            /** @description Artists that the song only features */
+            guests?: string[];
             id: string;
             /** Format: int64 */
             number: number;
@@ -1469,10 +1607,14 @@ export interface components {
             /** @description Explanation for people. May change between versions. */
             message: string;
         };
+        ExactLyrics: {
+            /** @description Nothing if LRCLIB has none for a song of this length */
+            text?: string | null;
+        };
         Existing: {
             artists: components["schemas"]["ArtistRef"][];
             recording_id: string;
-            /** @description Titles of the albums it is on */
+            /** @description Titles of the albums it is on, if any */
             releases: string[];
             title: string;
         };
@@ -1486,6 +1628,16 @@ export interface components {
             /** @description Whether each line has a time */
             synced: boolean;
             text: string;
+            title: string;
+        };
+        FoundPlace: {
+            artists: string[];
+            /** Format: int64 */
+            disc: number;
+            id: string;
+            kind: components["schemas"]["ReleaseKind"];
+            /** Format: int64 */
+            number?: number | null;
             title: string;
         };
         FoundRelease: {
@@ -1504,6 +1656,11 @@ export interface components {
         };
         FoundReleaseDetails: {
             artists: string[];
+            /**
+             * Format: uuid
+             * @description MusicBrainz ID of all editions together, to find a cover
+             */
+            group_id?: string | null;
             id: string;
             kind: components["schemas"]["ReleaseKind"];
             /** @description Genres of the album, or of its artists if it has none */
@@ -1513,6 +1670,19 @@ export interface components {
             /**
              * Format: int64
              * @description When the album first came out, not this edition
+             */
+            year?: number | null;
+        };
+        FoundSong: {
+            album?: components["schemas"]["FoundPlace"] | null;
+            artists: string[];
+            cover?: components["schemas"]["CoverSource"] | null;
+            /** @description Artists that the song only features */
+            guests: string[];
+            title: string;
+            /**
+             * Format: int64
+             * @description When it first came out
              */
             year?: number | null;
         };
@@ -1528,6 +1698,8 @@ export interface components {
             disc: number;
             /** Format: int64 */
             duration_ms?: number | null;
+            /** @description Artists that the song only features */
+            guests: string[];
             /** Format: int64 */
             number: number;
             title: string;
@@ -1633,6 +1805,23 @@ export interface components {
             /** @description Plain, or LRC with a time on each line. Empty if there are none. */
             text: string;
         };
+        LyricsSearch: {
+            /**
+             * Format: int64
+             * @description Songs looked up so far
+             */
+            done: number;
+            /**
+             * Format: int64
+             * @description Songs that got lyrics
+             */
+            found: number;
+            /** @description Why it is waiting */
+            problem?: string | null;
+            running: boolean;
+            /** Format: int64 */
+            total: number;
+        };
         MediaToken: {
             /**
              * Format: int64
@@ -1652,6 +1841,13 @@ export interface components {
         MoveSong: {
             /** @description The song it should follow; `null` moves it to the start */
             after?: string | null;
+        };
+        MyRelease: {
+            /** @description The first one */
+            artist: string;
+            /** @description The length of each song in playing order, as far as it is known */
+            durations_ms: (number | null)[];
+            title: string;
         };
         NewFingerprint: {
             /** @description Base64 of little-endian 32-bit numbers, or empty if the song is unreadable */
@@ -1688,6 +1884,8 @@ export interface components {
             keep_lossless?: boolean;
             /** @description The same for the originals in other formats */
             keep_lossy?: boolean;
+            /** @description For one song without an album. Its title and artists count, not those of the album. */
+            loose?: boolean;
             /** @description Also make smaller copies of songs with a `smaller_size`, in the background */
             make_smaller?: boolean;
             tracks: components["schemas"]["NewTrack"][];
@@ -1706,6 +1904,8 @@ export interface components {
             disc: number;
             /** @description See `setFingerprint` */
             fingerprint?: string | null;
+            /** @description Artists that the song only features */
+            guests?: string[];
             lyrics?: string | null;
             /** Format: int64 */
             number: number;
@@ -1714,6 +1914,12 @@ export interface components {
             title: string;
             /** @description A finished upload of yours */
             upload_id: string;
+        };
+        /** @description What belongs to an album otherwise */
+        OwnDetails: {
+            cover_id?: string | null;
+            /** Format: int64 */
+            year?: number | null;
         };
         PartyBasicCommand: {
             /** @description This device plays for a screen. Only its owner can say so. */
@@ -2008,6 +2214,8 @@ export interface components {
             duration_ms: number;
             id: string;
             kind: components["schemas"]["ReleaseKind"];
+            /** @description Whether it only holds a song without an album. Lists leave these out. */
+            loose: boolean;
             title: string;
             /** Format: int64 */
             track_count: number;
@@ -2036,6 +2244,11 @@ export interface components {
         };
         /** @enum {string} */
         ReleaseKind: "album" | "ep" | "single" | "compilation";
+        ReleaseMatch: {
+            /** @description Whether it is certainly the same album */
+            confident: boolean;
+            release?: components["schemas"]["FoundReleaseDetails"] | null;
+        };
         ReleasePage: {
             items: components["schemas"]["Release"][];
             /** Format: int64 */
@@ -2126,10 +2339,30 @@ export interface components {
         SongAlbum: {
             cover_id?: string | null;
             id: string;
+            /**
+             * @description Whether the song has no album. Then this only holds its own cover, and is
+             *     not to be shown.
+             */
+            loose?: boolean;
             title: string;
         };
         SongDetails: components["schemas"]["Song"] & {
             tags: components["schemas"]["Tag"][];
+            /**
+             * Format: int64
+             * @description Of the album it is shown with
+             */
+            year?: number | null;
+        };
+        SongMatch: {
+            /** @description Whether it is certainly the same song */
+            confident: boolean;
+            song?: components["schemas"]["FoundSong"] | null;
+        };
+        SongPage: {
+            items: components["schemas"]["Song"][];
+            /** Format: int64 */
+            total: number;
         };
         SongPair: {
             first: string;
@@ -2255,6 +2488,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArtistPage"];
+                };
+            };
+        };
+    };
+    matchArtists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtistNames"];
+            };
+        };
+        responses: {
+            /** @description Names that may mean other artists */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistMatch"][];
+                };
+            };
+            /** @description Too many names */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };
@@ -2937,6 +3203,106 @@ export interface operations {
             };
         };
     };
+    lookupExactLyrics: {
+        parameters: {
+            query: {
+                title: string;
+                artist: string;
+                duration_ms: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description With times if possible */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExactLyrics"];
+                };
+            };
+            /** @description Off, busy or not allowed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    matchRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyRelease"];
+            };
+        };
+        responses: {
+            /** @description The same or a similar album, if there is one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseMatch"];
+                };
+            };
+            /** @description Off, busy or not allowed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    matchSong: {
+        parameters: {
+            query: {
+                title: string;
+                /** @description The first one */
+                artist: string;
+                duration_ms?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The same or a similar song, if there is one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongMatch"];
+                };
+            };
+            /** @description Off, busy or not allowed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     lookupReleases: {
         parameters: {
             query: {
@@ -3003,9 +3369,47 @@ export interface operations {
             };
         };
     };
+    previewCover: {
+        parameters: {
+            query?: {
+                /** @description MusicBrainz ID of all editions together. Saves a request if it is known. */
+                group?: string;
+            };
+            header?: never;
+            path: {
+                /** @description MusicBrainz ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most 250 pixels wide */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": number[];
+                };
+            };
+            /** @description Off, busy, no cover or not allowed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     lookupCover: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description MusicBrainz ID of all editions together. Saves a request if it is known. */
+                group?: string;
+            };
             header?: never;
             path: {
                 /** @description MusicBrainz ID */
@@ -3062,6 +3466,115 @@ export interface operations {
             };
             /** @description Off, busy or not allowed */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listLooseSongs: {
+        parameters: {
+            query?: {
+                /** @description 1 to 200, 100 if left out */
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of songs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongPage"];
+                };
+            };
+        };
+    };
+    getLyricsSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current or last one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LyricsSearch"];
+                };
+            };
+            /** @description Only for administrators */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    startLyricsSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started, or running already */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LyricsSearch"];
+                };
+            };
+            /** @description Lookups are off, or not an administrator */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stopLyricsSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stopped */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only for administrators */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

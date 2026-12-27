@@ -16,14 +16,16 @@
 		edit_album: 'Edited album',
 		edit_song: 'Edited song',
 		delete_album: 'Deleted album',
+		delete_song: 'Deleted song',
 		merge_albums: 'Combined albums into',
 		edit_artist: 'Renamed artist',
 		merge_artists: 'Combined artists into',
 		merge_songs: 'Combined copies of',
 		edit_lyrics: 'Changed lyrics of'
 	};
+	const searches: Record<string, string> = { find_tags: 'Added tags to songs without any', find_lyrics: 'Added lyrics to songs without any' };
 	const describe = ({ kind, summary }: Change) =>
-		kind === 'find_tags' ? 'Added tags to songs without any' : `${labels[kind] ?? 'Changed'} “${summary}”`;
+		searches[kind] ?? `${labels[kind] ?? 'Changed'} “${summary}”`;
 	const date = (seconds: number) => new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 	async function run(work: () => Promise<unknown>) {

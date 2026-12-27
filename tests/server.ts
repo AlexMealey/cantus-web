@@ -127,6 +127,16 @@ export async function openQueue(page: Page) {
 	await expect(page.getByRole('region', { name: 'Queue' })).toBeVisible();
 }
 
+/** Files that name no album stay songs of their own until someone makes an album of them. */
+export async function makeAlbum(page: Page, title: string, artists: string) {
+	const button = page.getByRole('button', { name: /^(Make an album of|Put it on an album)/ });
+	const name = page.getByLabel('Album title');
+	await button.or(name).first().waitFor();
+	if (await button.isVisible()) await button.click();
+	await name.fill(title);
+	await page.getByLabel('Album artists').fill(artists);
+}
+
 /** Phones show only the number and title of a song in the album form until someone asks for more. */
 export async function showDetails(page: Page, index = 0) {
 	const button = page.getByRole('button', { name: /^Details of/ }).nth(index);

@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
 import { guest, watchAudio } from './people';
-import { app, expectFits, newPage, open, setUp, shot, useServer } from './server';
+import { app, expectFits, makeAlbum, newPage, open, setUp, shot, useServer } from './server';
 
 // Music in a bucket. Needs ffmpeg with libopus on this computer, or its path in CANTUS_TEST_FFMPEG.
 const FFMPEG = process.env.CANTUS_TEST_FFMPEG ?? 'ffmpeg';
@@ -52,8 +52,7 @@ async function addSong(page: Page, keep: boolean) {
 	await open(page, 'Add music');
 	const song = flac(melody(1, 44100, { seconds: 20 }), 44100);
 	await page.getByLabel('Choose files').setInputFiles({ name: 'one.flac', mimeType: 'audio/flac', buffer: song });
-	await page.getByLabel('Album title').fill('Evening');
-	await page.getByLabel('Album artists').fill('Ana');
+	await makeAlbum(page, 'Evening', 'Ana');
 	await page.getByLabel('Song title').fill('One');
 	const box = page.getByLabel('Keep the FLAC originals');
 	await expect(box).toBeChecked();

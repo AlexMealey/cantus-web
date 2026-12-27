@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { newPage, open, openSettings, PASSWORD } from './server';
+import { makeAlbum, newPage, open, openSettings, PASSWORD } from './server';
 
 // For tests with several people and devices.
 
@@ -43,8 +43,7 @@ export async function addSongs(page: Page, songs: Record<string, number>) {
 		name: `${index}.flac`, mimeType: 'audio/flac', buffer: flac(melody(index + 1, 44100, { seconds }), 44100)
 	}));
 	await page.getByLabel('Choose files').setInputFiles(files);
-	await page.getByLabel('Album title').fill('Evening');
-	await page.getByLabel('Album artists').fill('Ana');
+	await makeAlbum(page, 'Evening', 'Ana');
 	for (const [index, title] of Object.keys(songs).entries()) await page.getByLabel('Song title').nth(index).fill(title);
 	await page.getByRole('button', { name: 'Add to library' }).click();
 	await page.getByRole('status').getByRole('link', { name: 'Evening' }).click();

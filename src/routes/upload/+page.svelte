@@ -1,12 +1,18 @@
 <script lang="ts">
 	import { app } from '#lib/app.svelte.js';
-	import { count, size } from '#lib/format.js';
+	import { count } from '#lib/format.js';
+	import { lookup } from '#lib/lookup.svelte.js';
 	import AlbumFields from '#lib/ui/AlbumFields.svelte';
 	import { droppedFiles } from '#lib/upload/files.js';
-	import { uploads, type AlbumUpload, type TrackUpload } from '#lib/upload/uploads.svelte.js';
+	import ConvertChoice from '#lib/ui/ConvertChoice.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import LooseSongs from '#lib/ui/LooseSongs.svelte';
+	import UploadNote from '#lib/ui/UploadNote.svelte';
+	import { uploads, type AlbumUpload } from '#lib/upload/uploads.svelte.js';
 
-	let published = $state.raw<{ id: string; title: string; duplicates: number }[]>([]);
+	let published = $state.raw<{ key: number; id: string; title: string; loose: boolean; duplicates: number }[]>([]);
 	let over = $state(false);
+	const albums = $derived(uploads.albums.filter((album) => !album.loose));
 
 	const add = (files: File[]) => uploads.add(files, app.server!, app.user!);
 
@@ -23,24 +29,17 @@
 		if (event.dataTransfer) await add(await droppedFiles(event.dataTransfer));
 	}
 
-	async function publish(event: SubmitEvent, album: AlbumUpload) {
-		event.preventDefault();
+	async function publish(album: AlbumUpload) {
 		const added = await uploads.publish(album);
 		if (!added) return;
-		const { id, title } = added.release;
-		published = [{ id, title, duplicates: added.possible_duplicates }, ...published];
+		const { id, title, loose } = added.release;
+		published = [{ key: published.length, id, title, loose, duplicates: added.possible_duplicates }, ...published];
 	}
 
-	function status(track: TrackUpload): string {
-		if (track.state === 'failed') return track.error;
-		if (track.state === 'waiting') return 'Waiting';
-		if (track.state === 'sending') return track.progress < 1 ? `Uploading ${Math.floor(track.progress * 100)}%` : 'Checking';
-		const existing = track.result?.existing;
-		return existing ? `Already in the library as “${existing.title}”. It will be linked, not stored twice.` : 'Uploaded';
+	/** One after another. A song that cannot be added says why, and the others go on. */
+	async function publishSongs(songs: AlbumUpload[]) {
+		for (const song of songs) await publish(song);
 	}
-
-	const names = (formats: string[]) => formats.map((format) => format.toUpperCase()).join(' and ');
-	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
 <main>
@@ -60,53 +59,30 @@
 		<div role="status">
 			{#if uploads.reading}<p>Reading tags, {uploads.reading} left…</p>{/if}
 			{#if uploads.skipped}<p class="muted">{uploads.skipped} other {uploads.skipped === 1 ? 'file was' : 'files were'} left out.</p>{/if}
-			{#each published as album (album.id)}
+			{#if uploads.toLookUp && !uploads.problem}<p class="muted">Looking up details on MusicBrainz, {uploads.toLookUp} left. You need not wait for it.</p>{/if}
+			{#if uploads.problem}
+				<p class="muted">Details could not be looked up: {uploads.problem} <button class="link" onclick={() => uploads.lookAgain()}>Try again</button></p>
+			{/if}
+			{#each published as album (album.key)}
 				<p>
-					Added <a href="/album/{album.id}">{album.title}</a>.
+					Added {#if album.loose}“{album.title}”{:else}<a href="/album/{album.id}">{album.title}</a>{/if}.
 					{#if album.duplicates}
-						{count(album.duplicates, 'song')} on it may already be in the library.
+						{#if album.loose}It may already be in the library.{:else}{count(album.duplicates, 'song')} on it may already be in the library.{/if}
 						{#if app.can('merge')}<a href="/duplicates">Compare them</a>{:else}Someone with permission can combine them.{/if}
 					{/if}
 				</p>
 			{/each}
 		</div>
 
-		{#each uploads.albums as album, index (album)}
-			<form class="card" aria-label={album.title || 'Untitled album'} onsubmit={(e) => publish(e, album)}>
-				<AlbumFields {album} onremove={(track) => uploads.removeTrack(album, track)}>
-					{#snippet note(track)}
-						<div class="row">
-							<small class={{ error: track.state === 'failed' }}>{status(track)}{track.lyrics ? ' · With lyrics' : ''}</small>
-							{#if track.state === 'failed'}<button type="button" class="link" onclick={() => uploads.retry(track)}>Try again</button>{/if}
-						</div>
-						{#if track.state === 'sending'}<progress value={track.progress} aria-label="Upload of {track.title}"></progress>{/if}
-					{/snippet}
+		{#if uploads.unfinished && lookup.enabled}<p><small>Lyrics that are missing are looked for after you add the music.</small></p>{/if}
+
+		{#if uploads.loose.length}<LooseSongs onadd={publishSongs} />{/if}
+		{#each albums as album (album)}
+			<form class="card" aria-label={album.title || 'Untitled album'} onsubmit={(e) => (e.preventDefault(), publish(album))}>
+				<AlbumFields {album} onedit={() => uploads.edited(album)} onremove={(track) => uploads.removeTrack(album, track)}>
+					{#snippet note(track)}<UploadNote {track} />{/snippet}
 				</AlbumFields>
-				{#if album.convertible.count}
-					{const { count: songs, size: before, smaller, others, lossless, lossy } = $derived(album.convertible)}
-					{const replaced = $derived([...(lossless && !album.keepLossless ? ['flac'] : []), ...(album.keepLossy ? [] : lossy)])}
-					<div class="convert">
-						<label class="check"><input type="checkbox" bind:checked={album.convert} aria-describedby="convert-{index}" /> Convert to Opus</label>
-						<small id="convert-{index}">
-							{count(songs, 'song')}: {size(before)} become about {size(smaller)}. The server does this in the background.
-							{#if others}{count(others, 'other song')} {others === 1 ? 'stays as it is' : 'stay as they are'}, because converting would not help.{/if}
-						</small>
-						{#if album.convert}
-							{#if lossless}
-								<label class="check"><input type="checkbox" bind:checked={album.keepLossless} /> Keep the FLAC originals</label>
-							{/if}
-							{#if lossy.length}
-								<label class="check"><input type="checkbox" bind:checked={album.keepLossy} /> Keep the {names(lossy)} originals</label>
-							{/if}
-							{#if lossless && album.keepLossless || lossy.length && album.keepLossy}
-								<small>Opus plays unless someone chooses high quality.</small>
-							{/if}
-							{#if replaced.length}
-								<small>The {names(replaced)} originals are deleted from the server afterwards, which cannot be undone. Keep your own copy of them.</small>
-							{/if}
-						{/if}
-					</div>
-				{/if}
+				<ConvertChoice tracks={album.tracks} sizes={album.sizes} />
 				<p class="error" role="alert">{album.error}</p>
 				{#if !album.ready}<p><small>Available once every song is uploaded.</small></p>{/if}
 				<div class="row pair">
@@ -134,19 +110,5 @@
 	form {
 		margin-top: 1.5rem;
 		padding: 1.25rem;
-	}
-	.convert {
-		margin-top: 1rem;
-	}
-	.convert small {
-		display: block;
-	}
-	small.error {
-		color: var(--danger);
-	}
-	progress {
-		width: 100%;
-		height: 4px;
-		accent-color: var(--accent);
 	}
 </style>

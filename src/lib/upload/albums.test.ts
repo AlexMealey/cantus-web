@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { groupIntoAlbums, joinArtists, splitArtists, type Tags } from './albums';
+import { groupIntoAlbums, type Tags } from './albums';
 
 const item = (path: string, tags: Partial<Tags> = {}) => {
 	const file = new File(['x'], path.split('/').pop()!);
@@ -26,10 +26,13 @@ it('keeps albums apart that only share a title', () => {
 	expect(groupIntoAlbums([item('a.mp3', hits('Ana')), item('b.mp3', hits('Ben'))])).toHaveLength(2);
 });
 
-it('uses file names and folders when tags are missing', () => {
-	const [album] = groupIntoAlbums([item('Demos/10 Last.mp3'), item('Demos/02 - Second.mp3'), item('Demos/1. First.mp3')]);
-	expect(album.title).toBe('Demos');
-	expect(album.tracks.map((t) => [t.number, t.title])).toEqual([[1, 'First'], [2, 'Second'], [3, 'Last']]);
+it('keeps songs without an album apart, even in one folder', () => {
+	const drafts = groupIntoAlbums([
+		item('Demos/10 Last.mp3', { artists: ['Ana'] }), item('Demos/02 - Second.mp3', { title: 'Two', artists: ['Ben'], album: ' ' }), item('First.mp3')
+	]);
+	expect(drafts.map(({ loose, tracks }) => [loose, tracks.length, tracks[0].title, tracks[0].artists, tracks[0].untitled])).toEqual([
+		[true, 1, 'Last', 'Ana', true], [true, 1, 'Two', 'Ben', false], [true, 1, 'First', '', true]
+	]);
 });
 
 it('gives every song its own number when tags repeat them', () => {
@@ -37,14 +40,20 @@ it('gives every song its own number when tags repeat them', () => {
 	expect(album.tracks.map((t) => t.number)).toEqual([1, 2]);
 });
 
-it('recognises compilations and singles', () => {
-	const mixed = groupIntoAlbums([item('a.mp3', { album: 'Mix', artists: ['Ana'] }), item('b.mp3', { album: 'Mix', artists: ['Ben'] })]);
-	expect(mixed[0]).toMatchObject({ kind: 'compilation', artists: 'Various Artists' });
-	expect(groupIntoAlbums([item('Song.mp3', { artists: ['Ana'] })])[0]).toMatchObject({ kind: 'single', title: 'Song' });
+it('lists every main artist, and calls only what says so a compilation', () => {
+	const song = (path: string, artist: string, more: Partial<Tags> = {}) => item(path, { album: 'Mix', artists: [artist], ...more });
+	expect(groupIntoAlbums([song('a.mp3', 'Ana feat. Cleo'), song('b.mp3', 'Ben'), song('c.mp3', 'ana')])[0])
+		.toMatchObject({ kind: 'album', artists: 'Ana; Ben', unsorted: true });
+	expect(groupIntoAlbums([song('a.mp3', 'Ana', { compilation: true, albumArtists: ['Various Artists'] }), song('b.mp3', 'Ben', { albumArtists: ['Various Artists'] })])[0])
+		.toMatchObject({ kind: 'compilation', artists: 'Various Artists', unsorted: false });
+	expect(groupIntoAlbums([song('a.mp3', 'Ana')])[0]).toMatchObject({ kind: 'single', title: 'Mix' });
 });
 
-it('separates artists only at semicolons', () => {
-	const names = ['Earth, Wind & Fire', 'Ana'];
-	expect(splitArtists(joinArtists(names))).toEqual(names);
-	expect(splitArtists(' ; Ana ;')).toEqual(['Ana']);
+it('takes guests from artists and titles', () => {
+	const [album] = groupIntoAlbums([
+		item('a.mp3', { album: 'X', title: 'One (feat. Ben)', artists: ['Ana'], albumArtists: ['Ana feat. Ben'], number: 1 }),
+		item('b.mp3', { album: 'X', title: 'Two [feat. Cleo]', artists: ['Ana feat. Cleo'], albumArtists: ['Ana'], number: 2 })
+	]);
+	expect(album.artists).toBe('Ana');
+	expect(album.tracks.map(({ title, artists }) => [title, artists])).toEqual([['One', 'Ana feat. Ben'], ['Two', 'Ana feat. Cleo']]);
 });

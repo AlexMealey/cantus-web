@@ -41,3 +41,14 @@ it('finds artists and songs without a server', () => {
 	expect(library.search('deja ANA').songs.map((found) => found.recording_id)).toEqual(['1']);
 	expect(library.search('ben').artists).toMatchObject([{ id: 'ben', song_count: 2 }]);
 });
+
+it('keeps songs without an album, and guests, apart from albums', () => {
+	const guest = { ...ben, guest: true };
+	const alone = song('5', 'flac', [ana, guest]);
+	alone.album = { id: 'hidden', title: 'Song 5', cover_id: null, loose: true };
+	const library = savedLibrary([...all, { ...base, kind: 'song', details: alone, quality: 'opus' } as SavedCollection]);
+	expect(library.releases.map(({ id }) => id)).toEqual(['album']);
+	expect(library.songs.filter((saved) => saved.album.loose).map((saved) => saved.recording_id)).toEqual(['5']);
+	expect(library.artists.find(({ id }) => id === 'ben')).toEqual({ ...ben, song_count: 3, release_count: 0 });
+	expect(library.artist('ben')!.songs.map((saved) => saved.recording_id)).toContain('5');
+});

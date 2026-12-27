@@ -204,7 +204,7 @@ class Player {
 	}
 
 	/** Shows corrected details of a song that is queued already. */
-	correct(recordingId: string, details: Pick<QueueItem, 'title' | 'artists'>) {
+	correct(recordingId: string, details: Partial<QueueItem>) {
 		// The same objects stay, because the queue's two orders share them.
 		for (const item of this.queue.original) if (item.recordingId === recordingId) Object.assign(item, details);
 		this.queue = { ...this.queue, items: [...this.queue.items] };

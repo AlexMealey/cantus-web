@@ -15,14 +15,12 @@
 		onplay: () => void;
 		/** Shown in place of the cover */
 		number?: number;
-		/** Leaves out the artists if they are the same */
-		albumArtists?: string;
 		detail?: string;
 		/** Defaults to whether this song is playing */
 		current?: boolean;
 		actions?: Action[];
 	};
-	let { item, onplay, number, albumArtists, detail, current, actions }: Props = $props();
+	let { item, onplay, number, detail, current, actions }: Props = $props();
 	const playing = $derived(current ?? player.current?.recordingId === item.recordingId);
 	const saved = $derived(downloads.has(item.audioId));
 </script>
@@ -36,7 +34,7 @@
 		{/if}
 		<span class="name">
 			<span class="title">{item.title}</span>
-			{#if names(item.artists) !== albumArtists}<small>{names(item.artists)}</small>{/if}
+			<small>{names(item.artists)}</small>
 		</span>
 		{#if saved}<span class="saved"><Icon name="downloaded" /><span class="visually-hidden">Downloaded</span></span>{/if}
 		{#if detail}<small class="detail">{detail}</small>{/if}

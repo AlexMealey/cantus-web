@@ -163,7 +163,7 @@
 					{#if settings.title}
 						<h1>{song.title}</h1>
 						<p class="by">{names(song.artists)}</p>
-						<p class="album">{song.album}</p>
+						{#if song.album}<p class="album">{song.album}</p>{/if}
 					{/if}
 					{#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
 					{#if settings.progress}

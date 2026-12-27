@@ -46,7 +46,7 @@
 			<div>
 				<strong>{song.title}</strong>
 				<span>{names(song.artists)}</span>
-				<small>on <a href="/album/{song.album.id}">{song.album.title}</a></small>
+				<small>{#if song.album.loose}without an album{:else}on <a href="/album/{song.album.id}">{song.album.title}</a>{/if}</small>
 				<small>{quality(song.audio)} · {size(song.audio.size)} · {clock(song.audio.duration_ms / 1000)}</small>
 				{#if index === suggested}<small class="best">Better quality</small>{/if}
 				<div class="row pair">

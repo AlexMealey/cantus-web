@@ -2,7 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
-	import { clock } from '#lib/format.js';
+	import { before, clock } from '#lib/format.js';
 	import { party } from '#lib/party/party.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { openRecord } from '#lib/record/open.js';
@@ -68,7 +68,7 @@
 			<section class="player" aria-label="Player">
 				<div class="top">
 					<div class="back"><IconButton label="Back" icon="collapse" class="bare" onclick={back} /></div>
-					<a href="/album/{song.albumId}">{song.album}</a>
+					{#if !song.loose}<a href="/album/{song.albumId}">{song.album}</a>{/if}
 					<IconButton label="More" icon="more" class="bare" onclick={(e) => menu.openAt(playingTarget(song), e)} />
 				</div>
 				<div class="stage">
@@ -83,7 +83,7 @@
 				<div class="about">
 					<h1>{song.title}</h1>
 					<p class="credits">
-						{#each song.artists as artist, index (artist.id)}{index ? ', ' : ''}<a href="/artist/{artist.id}">{artist.name}</a>{/each}
+						{#each song.artists as artist, index (artist.id)}{before(song.artists, index)}<a href="/artist/{artist.id}">{artist.name}</a>{/each}
 					</p>
 					<p class="error" role="alert">{player.error}</p>
 				</div>
@@ -145,6 +145,9 @@
 		max-width: 26rem;
 		margin-inline: auto;
 		text-align: center;
+	}
+	.top > :global(:last-child) {
+		grid-column: 3;
 	}
 	.top {
 		display: grid;

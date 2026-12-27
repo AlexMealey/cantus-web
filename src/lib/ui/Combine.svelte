@@ -4,7 +4,8 @@
 	import { names } from '#lib/format.js';
 	import { menu } from './menu.svelte.js';
 
-	type Props = { kind: 'artist' | 'album'; id: string; name: string; onclose: () => void; ondone: () => void };
+	/** A song without an album goes to the album that someone chooses. The others stay, and take in what is chosen. */
+	type Props = { kind: 'artist' | 'album' | 'song'; id: string; name: string; onclose: () => void; ondone: (other: { id: string; name: string }) => void };
 	let { kind, id, name, onclose, ondone }: Props = $props();
 
 	let dialog = $state<HTMLDialogElement>();
@@ -40,19 +41,22 @@
 		run(async () => {
 			const options = { params: { path: { id } }, body: { from: [chosen!.id] } };
 			if (kind === 'artist') await unwrap(app.api.POST('/api/v1/artists/{id}/merge', options));
-			else await unwrap(app.api.POST('/api/v1/releases/{id}/merge', options));
-			menu.say(`Combined with ${chosen!.name}`);
-			ondone();
+			else if (kind === 'album') await unwrap(app.api.POST('/api/v1/releases/{id}/merge', options));
+			else await unwrap(app.api.POST('/api/v1/releases/{id}/merge', { params: { path: { id: chosen!.id } }, body: { from: [id] } }));
+			menu.say(kind === 'song' ? `Added to ${chosen!.name}` : `Combined with ${chosen!.name}`);
+			ondone(chosen!);
 			onclose();
 		});
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="combine-title" {onclose}>
 	{#if chosen}
-		<h2 id="combine-title">Move everything to “{name}”?</h2>
+		<h2 id="combine-title">{kind === 'song' ? `Add “${name}” to “${chosen.name}”?` : `Move everything to “${name}”?`}</h2>
 		<p>
 			{#if kind === 'artist'}
 				All songs and albums of “{chosen.name}” will belong to “{name}”. Music added later under the old name will too.
+			{:else if kind === 'song'}
+				It becomes the last song there. You can change its number by editing the album.
 			{:else}
 				All songs of “{chosen.name}” move to “{name}”. Songs that are on both stay once.
 			{/if}
@@ -60,14 +64,14 @@
 		</p>
 		<p class="error" role="alert">{error}</p>
 		<div class="row pair">
-			<button disabled={busy} onclick={combine}>Combine</button>
+			<button disabled={busy} onclick={combine}>{kind === 'song' ? 'Add' : 'Combine'}</button>
 			<button class="quiet" disabled={busy} onclick={() => (chosen = undefined)}>Back</button>
 		</div>
 	{:else}
-		<h2 id="combine-title">Combine with “{name}”</h2>
+		<h2 id="combine-title">{kind === 'song' ? `Add “${name}” to an album` : `Combine with “${name}”`}</h2>
 		<form onsubmit={(e) => (e.preventDefault(), search())}>
 			<div class="field">
-				<label for="combine-search">Find the other {kind}</label>
+				<label for="combine-search">{kind === 'song' ? 'Find the album' : `Find the other ${kind}`}</label>
 				<input id="combine-search" type="search" bind:value={text} required />
 			</div>
 			<button disabled={busy}>Search</button>

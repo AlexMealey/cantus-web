@@ -4,14 +4,14 @@
 	import { ApiError, messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { count, kinds } from '#lib/format.js';
-	import { splitArtists } from '#lib/upload/albums.js';
+	import { parseCredits } from '#lib/upload/credits.js';
 
 	/** Closes with a message if the form was filled in. */
 	let { album, onclose }: { album: AlbumForm; onclose: (message?: string) => void } = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 	let title = $state(untrack(() => album.title));
-	let artist = $state(untrack(() => splitArtists(album.artists)[0] ?? ''));
+	let artist = $state(untrack(() => parseCredits(album.artists).artists[0] ?? ''));
 	let withCover = $state(untrack(() => !album.coverUrl));
 	let found = $state.raw<Schemas['FoundRelease'][]>();
 	let busy = $state('');
@@ -49,7 +49,7 @@
 			if (withCover) {
 				busy = 'Loading the cover…';
 				try {
-					cover = (await unwrap(app.api.POST('/api/v1/lookup/releases/{id}/cover', { params }))).id;
+					cover = (await unwrap(app.api.POST('/api/v1/lookup/releases/{id}/cover', { params: { ...params, query: { group: details.group_id ?? undefined } } }))).id;
 				} catch (e) {
 					trouble = e instanceof ApiError && e.code === 'not_found' ? ' There is no cover for it.' : ` No cover: ${messageOf(e)}`;
 				}

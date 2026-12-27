@@ -30,7 +30,7 @@ let base: string;
 test.beforeAll(async () => {
 	services = createServer((request, response) => {
 		const path = new URL(request.url!, 'http://x').pathname;
-		if (path === `/art/release/${mbid}/front-1200`) return void response.end(readFileSync('static/icon-512.png'));
+		if (path === `/art/release/${mbid}/front-500`) return void response.end(readFileSync('static/icon-512.png'));
 		if (!(path in replies)) response.statusCode = 404;
 		response.end(JSON.stringify(replies[path] ?? {}));
 	});
@@ -178,15 +178,15 @@ test('finds different files of the same song', async ({ browser }) => {
 	// These files have no tags, so the artist is missing.
 	const add = async (file: ReturnType<typeof song>) => {
 		await choose(page, file);
-		await page.getByLabel('Album artists').fill('Someone');
+		await page.getByLabel('Song artists').fill('Someone');
 		await page.getByRole('button', { name: 'Add to library' }).click();
-		await expect(page.getByRole('status').getByRole('link', { name: file.name.slice(0, -5), exact: true })).toBeVisible();
+		await expect(page.getByText(`Added “${file.name.slice(0, -5)}”.`)).toBeVisible();
 	};
 	await add(song('Original', 1));
 	await add(song('Another', 2));
 	await expect(page.getByText('may already be in the library')).toBeHidden();
 	await add(song('Copy', 1, 48000, { volume: 0.5, noise: 0.01 }));
-	await expect(page.getByText('1 song on it may already be in the library.')).toBeVisible();
+	await expect(page.getByText('It may already be in the library.')).toBeVisible();
 
 	// Added by a device that could not listen.
 	await page.route('**/api/v1/releases', (route) => {

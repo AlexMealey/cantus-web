@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { app, expectFits, newPage, open, openPlaying, openSettings, setUp, shot, useServer } from './server';
+import { app, expectFits, makeAlbum, newPage, open, openPlaying, openSettings, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -10,8 +10,7 @@ type Files = Parameters<ReturnType<Page['getByLabel']>['setInputFiles']>[0];
 async function addAlbum(page: Page, files: Files, title: string, songs: string[]) {
 	await open(page, 'Add music');
 	await page.getByLabel('Choose files').setInputFiles(files);
-	await page.getByLabel('Album title').fill(title);
-	await page.getByLabel('Album artists').fill('Ana');
+	await makeAlbum(page, title, 'Ana');
 	for (const [index, song] of songs.entries()) await page.getByLabel('Song title').nth(index).fill(song);
 	await page.getByLabel('Add cover').setInputFiles('static/icon-512.png');
 	await page.getByRole('button', { name: 'Add to library' }).click();

@@ -56,9 +56,9 @@ function albumQuality(id: string): Action[] {
 }
 
 export function songTarget(song: QueueItem, more: Action[] = []): Target {
-	const { recordingId, title, artists, audio, album, albumId, coverId } = song;
+	const { recordingId, title, artists, audio, album, albumId, coverId, loose } = song;
 	const actions: Action[] = [
-		{ label: 'Go to album', icon: 'album', run: () => goto(`/album/${albumId}`) },
+		...(loose ? [] : [{ label: 'Go to album', icon: 'album' as const, run: () => goto(`/album/${albumId}`) }]),
 		...goToArtists(artists),
 		...songQuality(song)
 	];
@@ -68,7 +68,10 @@ export function songTarget(song: QueueItem, more: Action[] = []): Target {
 	if (song.addedBy && app.canEdit(song.addedBy)) {
 		actions.push({ label: 'Edit song', icon: 'edit', run: () => songEditor.open(song) });
 	}
-	const details = { recording_id: recordingId, title, artists, audio, added_by: song.addedBy ?? '', album: { id: albumId, title: album, cover_id: coverId } };
+	if (loose && song.addedBy && mayDelete({ added_by: song.addedBy })) {
+		actions.push({ label: 'Delete song', icon: 'delete', run: () => deleteSong(song) });
+	}
+	const details = { recording_id: recordingId, title, artists, audio, added_by: song.addedBy ?? '', album: { id: albumId, title: loose ? title : album, cover_id: coverId, loose } };
 	return {
 		title,
 		song,
@@ -81,8 +84,24 @@ export function songTarget(song: QueueItem, more: Action[] = []): Target {
 /** The song that is playing */
 export const playingTarget = (song: QueueItem) => songTarget(song, [{ label: 'Record view', icon: 'record', run: openRecord }]);
 
-export const mayDelete = (release: Schemas['Release']) =>
+export const mayDelete = (release: Pick<Schemas['Release'], 'added_by'>) =>
 	app.can('delete_any') || (app.can('upload') && release.added_by === app.user?.id);
+
+/** Only for songs without an album. The others are deleted with theirs, or left out of it. */
+function deleteSong({ recordingId, title, albumId }: QueueItem) {
+	menu.ask({
+		title: `Delete “${title}”?`,
+		text: "It is deleted for everyone and leaves everyone's playlists. You can undo this for 30 days.",
+		yes: 'Delete song',
+		no: 'Keep it',
+		run: async () => {
+			await unwrap(app.api.DELETE('/api/v1/releases/{id}', { params: { path: { id: albumId } } }));
+			player.remove((item) => item.recordingId === recordingId);
+			menu.say('Song deleted. You can undo this in the history.');
+			library.changed();
+		}
+	});
+}
 
 export function deleteAlbum({ id, title }: Schemas['Release']) {
 	menu.ask({

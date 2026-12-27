@@ -24,6 +24,18 @@ export function getAlbums(offset: number, limit: number) {
 	);
 }
 
+/** Songs without an album, the newest first */
+export function getLooseSongs(offset: number, limit: number) {
+	const { api } = app;
+	return orSaved<Schemas['SongPage']>(
+		() => unwrap(api.GET('/api/v1/loose-songs', { params: { query: { offset, limit } } })),
+		async () => {
+			const songs = (await saved())?.songs.filter((song) => song.album.loose);
+			return songs && { items: songs.slice(offset), total: songs.length };
+		}
+	);
+}
+
 export function getAlbum(id: string) {
 	const { api } = app;
 	return orSaved(

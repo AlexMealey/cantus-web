@@ -83,7 +83,7 @@ test('explains broken files and songs that are already there', async ({ browser 
 		{ name: 'Copy.flac', mimeType: 'audio/flac', buffer: readFileSync(fixture('tone-retagged.flac')) }
 	]);
 	await expect(page.getByText('Already in the library as “First Tone”', { exact: false })).toBeVisible();
-	const broken = page.getByRole('form', { name: 'Broken' });
+	const broken = page.getByRole('form', { name: 'Songs without an album' });
 	await expect(broken.getByRole('button', { name: 'Try again' })).toBeVisible();
 	await expect(broken.getByRole('button', { name: 'Add to library' })).toBeDisabled();
 	await shot(page, 'upload-problems');

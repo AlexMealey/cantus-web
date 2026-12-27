@@ -18,6 +18,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import LogoSettings from '#lib/ui/LogoSettings.svelte';
+	import LyricsSettings from '#lib/ui/LyricsSettings.svelte';
 	import SmallFiles from '#lib/ui/SmallFiles.svelte';
 	import TagSettings from '#lib/ui/TagSettings.svelte';
 	import Password from '#lib/ui/Password.svelte';
@@ -213,7 +214,7 @@
 					<div class="field">
 						<label for="contact">Contact address</label>
 						<input id="contact" bind:value={contact} disabled={contact === undefined} placeholder="Email or web address" autocomplete="off" aria-describedby="contact-hint" />
-						<small id="contact-hint">MusicBrainz, the Cover Art Archive and LRCLIB want to know whom to contact about an app's requests. Your server sends them this address, with the titles and artists it looks up. Lookups are off while this is empty.</small>
+						<small id="contact-hint">MusicBrainz, the Cover Art Archive and LRCLIB want to know whom to contact about an app's requests. Your server sends them this address, and the titles, artists and lengths of all music that anyone adds, to find details, covers and lyrics. Nothing is sent while this is empty.</small>
 					</div>
 					<button disabled={busy}>Save address</button>
 				</form>
@@ -221,6 +222,10 @@
 			<section>
 				<h2>Tags</h2>
 				<TagSettings />
+			</section>
+			<section>
+				<h2>Lyrics</h2>
+				<LyricsSettings />
 			</section>
 			<section>
 				<h2>Smaller files</h2>

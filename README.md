@@ -85,6 +85,14 @@ The installed icon does not change, because browsers do not update it reliably.
 `--fill-raised`, `--well`, `--accent-fill` and `--glass` for new controls, so that the switch in the settings reaches them.
 Only the floating navigation and player blur what is behind them, because blurring is the slow part.
 
+## Adding music
+
+`upload/albums.ts` sorts files into albums by their tags. A file that names no album becomes a song of its own.
+`upload/credits.ts` reads artists: a semicolon separates them, and those after "feat." are guests.
+`albums/form.svelte.ts` holds what someone is editing and compares it with the library and MusicBrainz. Values from files
+and people always win: only gaps are filled in, only on a certain match, and "Undo" takes that back.
+`upload/uploads.svelte.ts` asks about one album or song after another. Nothing waits for the answers.
+
 ## Tags and related songs
 
 Tags come from the files (`upload/files.ts`), from people, or as suggestions from MusicBrainz and Last.fm. "Add more" in
