@@ -5,6 +5,10 @@ export type Scene = 'turntable' | 'closeup' | 'lyrics' | 'poster';
 export const sceneNames: Record<Scene, string> = { turntable: 'Turntable', closeup: 'Close-up', lyrics: 'Lyrics stage', poster: 'Poster' };
 export const scenes = Object.keys(sceneNames) as Scene[];
 
+/** Turns a minute. At 0 the record stands still while the music plays. */
+export const speeds = [45, 33, 25, 15, 8, 5, 0] as const;
+export type Speed = (typeof speeds)[number];
+
 const shown = { title: true, clock: false, progress: true, next: false, lyrics: false };
 /** The details that a scene shows. Every scene has its own. */
 export type Shown = typeof shown;
@@ -16,7 +20,7 @@ export const defaults = {
 	backgroundColour: '#2a1c16',
 	vinyl: 'black' as Vinyl,
 	vinylColour: '#b0413e',
-	rpm: 33 as 33 | 45,
+	rpm: 33 as Speed,
 	grain: true,
 	dust: true,
 	flicker: false,

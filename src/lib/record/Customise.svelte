@@ -2,7 +2,7 @@
 	import ColourPicker from '#lib/ui/ColourPicker.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import { look } from './look.svelte.js';
-	import { sceneNames, scenes, type Background, type Settings, type Shown, type Vinyl } from './settings.js';
+	import { sceneNames, scenes, speeds, type Background, type Settings, type Shown, type Vinyl } from './settings.js';
 
 	let { onclose }: { onclose: () => void } = $props();
 	const backgrounds: Record<Background, string> = { cover: 'Blurred cover', lamp: 'Warm lamp', drift: 'Drifting colours', plain: 'One colour' };
@@ -70,8 +70,7 @@
 		<div class="field">
 			<label for="rpm">Speed</label>
 			<select id="rpm" bind:value={() => look.now.rpm, (rpm) => look.set({ rpm })}>
-				<option value={33}>33 turns a minute</option>
-				<option value={45}>45 turns a minute</option>
+				{#each speeds as speed (speed)}<option value={speed}>{speed} turns a minute</option>{/each}
 			</select>
 		</div>
 		<fieldset>

@@ -95,6 +95,24 @@ test('plays a record on the whole screen, as someone likes it, behind a PIN', as
 	await expect(page.getByRole('heading', { name: 'Hi, root' })).toBeVisible();
 });
 
+test('turns as fast as someone likes, or not at all', async ({ browser }) => {
+	const page = await newPage(browser);
+	await setUp(page);
+	await playAlbum(page);
+	await expect.poll(() => moving(page)).toBe(true);
+	await page.mouse.move(50, 60);
+	await page.getByRole('group', { name: 'Controls' }).getByRole('button', { name: 'Customise' }).click();
+	const custom = page.getByRole('region', { name: 'Customise' });
+	const speed = custom.getByLabel('Speed');
+	await expect(speed.getByRole('option')).toHaveText([45, 33, 25, 15, 8, 5, 0].map((turns) => `${turns} turns a minute`));
+	const rate = () => page.locator('.disc').evaluate((disc) => disc.getAnimations()[0].playbackRate);
+	for (const turns of [45, 5, 0]) {
+		await speed.selectOption(`${turns} turns a minute`);
+		await expect.poll(rate).toBeCloseTo(turns / 60);
+	}
+	await expect(page.locator('[data-needle]')).toHaveAttribute('data-needle', 'down');
+});
+
 test('stands still for people who prefer less motion', async ({ browser }) => {
 	const page = await newPage(browser);
 	await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -2,10 +2,10 @@
 	import { onMount, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { calm } from './change.svelte.js';
-	import type { Vinyl } from './settings.js';
+	import type { Speed, Vinyl } from './settings.js';
 
 	/** A turning record that fills its box */
-	type Props = { cover: string; turning: boolean; vinyl: Vinyl; colour: string; rpm: number };
+	type Props = { cover: string; turning: boolean; vinyl: Vinyl; colour: string; rpm: Speed };
 	let { cover, turning, vinyl, colour, rpm }: Props = $props();
 
 	const still = calm();
@@ -19,7 +19,8 @@
 	});
 	/** A real one needs a moment to reach its speed, and to stop. */
 	$effect(() => {
-		const target = turning ? (rpm === 45 ? 45 : 100 / 3) / 60 : 0;
+		// What is called 33 is really 33⅓.
+		const target = turning ? (rpm === 33 ? 100 / 3 : rpm) / 60 : 0;
 		return untrack(() => {
 			if (!spin) return;
 			let frame: number;
