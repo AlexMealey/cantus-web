@@ -105,7 +105,7 @@
 	{/key}
 {:else}
 	<Nav {docked} away={filled} />
-	<div class={['page', player.current && 'playing', filled && 'filled']}>
+	<div class={['page', docked && 'playing', filled && 'filled']}>
 		{#if connection.offline}<p class="offline" role="status">Offline. Only <a href="/downloads">downloads</a> can be played.</p>{/if}
 		<PartyPill />
 		{#if !['/', '/friends'].includes(page.route.id ?? '')}<Invitations />{/if}

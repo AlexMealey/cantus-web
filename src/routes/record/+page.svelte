@@ -3,7 +3,6 @@
 	import { onMount } from 'svelte';
 	import { app } from '#lib/app.svelte.js';
 	import { signOut } from '#lib/auth/session.js';
-	import { clock, names } from '#lib/format.js';
 	import { media } from '#lib/media.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import Backdrop from '#lib/record/Backdrop.svelte';
@@ -11,10 +10,13 @@
 	import { party } from '#lib/party/party.svelte.js';
 	import Share from '#lib/record/Share.svelte';
 	import Customise from '#lib/record/Customise.svelte';
-	import Lines from '#lib/record/Lines.svelte';
 	import { lock } from '#lib/record/lock.svelte.js';
 	import { look } from '#lib/record/look.svelte.js';
-	import Turntable from '#lib/record/Turntable.svelte';
+	import CloseUp from '#lib/record/scenes/CloseUp.svelte';
+	import LyricsStage from '#lib/record/scenes/LyricsStage.svelte';
+	import Poster from '#lib/record/scenes/Poster.svelte';
+	import Turntable from '#lib/record/scenes/Turntable.svelte';
+	import { sceneNames } from '#lib/record/settings.js';
 	import { palette, pixelsOf } from '#lib/theme/colour.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -22,11 +24,16 @@
 	const song = $derived(player.current);
 	const settings = $derived(look.now);
 	const cover = $derived(song?.coverId ? media.url('images', song.coverId) : '');
-	const next = $derived(player.queue.items[player.queue.index + 1]);
 	const canSkip = $derived(player.canControl);
 	let colours = $state.raw<string[]>([]);
 	const vinylColour = $derived(settings.vinyl === 'cover' ? (colours[0] ?? '#15151a') : settings.vinylColour);
-	const withText = $derived(settings.title || settings.clock || settings.progress || settings.next || settings.lyrics);
+	const shown = $derived(look.shown);
+	const words = $derived(shown.title || shown.clock || shown.progress || shown.next || shown.lyrics);
+	const scenes = { turntable: Turntable, closeup: CloseUp, lyrics: LyricsStage, poster: Poster };
+	const Scene = $derived(scenes[settings.scene]);
+	const poster = $derived(settings.scene === 'poster');
+	/** Told to people who cannot see the change */
+	let announced = $state('');
 
 	$effect(() => {
 		if (!cover) return void (colours = []);
@@ -51,7 +58,6 @@
 	}
 
 	let full = $state(false);
-	let now = $state(new Date());
 	/** A picture that never moves can leave traces on some screens. */
 	let shift = $state({ x: 0, y: 0 });
 	const crackle = new Crackle();
@@ -70,11 +76,9 @@
 		size();
 		document.addEventListener('visibilitychange', stayOn);
 		document.addEventListener('fullscreenchange', size);
-		const time = setInterval(() => (now = new Date()), 5000);
 		const move = setInterval(() => (shift = { x: Math.random() * 24 - 12, y: Math.random() * 24 - 12 }), 60_000);
 		return () => {
 			clearTimeout(sleep);
-			clearInterval(time);
 			clearInterval(move);
 			document.removeEventListener('visibilitychange', stayOn);
 			document.removeEventListener('fullscreenchange', size);
@@ -83,9 +87,19 @@
 		};
 	});
 	$effect(() => {
-		const audible = settings.crackle && player.playing && !player.muted;
+		const audible = settings.crackle && !poster && player.playing && !player.muted;
 		crackle.set(audible ? 0.09 * player.volume ** 2 : 0);
 	});
+
+	function nextScene() {
+		look.nextScene();
+		announced = `Scene: ${sceneNames[look.now.scene]}`;
+	}
+
+	/** One of the scenes consists of them. */
+	function toggleLyrics() {
+		if (look.now.scene !== 'lyrics') look.show({ lyrics: !look.shown.lyrics });
+	}
 
 	function toggleFull() {
 		if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
@@ -107,7 +121,8 @@
 		n: () => canSkip && player.next(),
 		p: () => canSkip && player.previous(),
 		f: toggleFull,
-		l: () => look.set({ lyrics: !look.now.lyrics }),
+		l: toggleLyrics,
+		s: nextScene,
 		Escape: () => (customising ? (customising = false) : leave())
 	};
 	function key(event: KeyboardEvent) {
@@ -150,35 +165,12 @@
 <svelte:window onkeydown={key} onpointermove={wake} onpointerdown={() => (wake(), party.unblock())} oncontextmenu={(e) => lock.on && e.preventDefault()} />
 
 <main class={{ idle: !visible }}>
-	<Backdrop {settings} {cover} {colours} />
-	<div class={['stage', withText && 'split']} style:translate="{shift.x}px {shift.y}px">
-		<div class="deck">
-			<Turntable {song} {cover} playing={player.playing} progress={song ? player.position / song.duration : 0}
-				vinyl={settings.vinyl} colour={vinylColour} rpm={settings.rpm} />
-		</div>
-		{#if withText}
-			<div class="text">
-				{#if settings.clock}<p class="clock">{now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</p>{/if}
-				{#if song}
-					{#if settings.title}
-						<h1>{song.title}</h1>
-						<p class="by">{names(song.artists)}</p>
-						{#if song.album}<p class="album">{song.album}</p>{/if}
-					{/if}
-					{#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
-					{#if settings.progress}
-						<div class="progress"><div style:width="{Math.min(100, (player.position / song.duration) * 100)}%"></div></div>
-						<p class="times"><span>{clock(player.position)}</span><span>{clock(song.duration)}</span></p>
-					{/if}
-					{#if settings.lyrics}<Lines id={song.recordingId} />{/if}
-					{#if settings.next && next}<p class="next">Next: {next.title} · {names(next.artists)}</p>{/if}
-				{:else}
-					<h1>Nothing is playing</h1>
-					{#if !lock.on}<p><a href="/">Choose some music</a></p>{/if}
-				{/if}
-			</div>
-		{/if}
+	{#if !poster}<Backdrop {settings} {cover} {colours} />{/if}
+	<div class="stage" style:translate="{shift.x}px {shift.y}px">
+		<Scene {song} pressing={{ id: song?.recordingId ?? '', cover, colour: vinylColour }} colour={colours[0]} playing={player.playing}
+			progress={song ? player.position / song.duration : 0} {settings} {shown} {words} />
 	</div>
+	<p class="visually-hidden" role="status">{announced}</p>
 
 	{#if party.blocked}<p class="blocked" role="status">The browser paused the music. Click anywhere to go on.</p>{/if}
 	{#if visible}
@@ -190,7 +182,8 @@
 				<IconButton label="Previous" icon="previous" class="bare" disabled={!canSkip || !song} onclick={() => player.previous()} />
 				<IconButton label={player.playing ? 'Pause' : 'Play'} icon={player.playing ? 'pause' : 'play'} class="main" disabled={!song} onclick={() => player.toggle()} />
 				<IconButton label="Next" icon="next" class="bare" disabled={!canSkip || !player.hasNext} onclick={() => player.next()} />
-				<IconButton label="Lyrics" icon="lyrics" class={['bare', settings.lyrics && 'on']} aria-pressed={settings.lyrics} onclick={() => look.set({ lyrics: !settings.lyrics })} />
+				{#if settings.scene !== 'lyrics'}<IconButton label="Lyrics" icon="lyrics" class={['bare', shown.lyrics && 'on']} aria-pressed={shown.lyrics} onclick={toggleLyrics} />{/if}
+				<IconButton label="Scene: {sceneNames[settings.scene]}" icon="scene" class="bare" onclick={nextScene} />
 				<IconButton label="Customise" icon="customise" class="bare" aria-expanded={customising} onclick={() => (customising = !customising)} />
 				<IconButton label="Use as a screen" icon="screen" class={['bare', party.role === 'speaker' && 'on']} onclick={() => (sharing = true)} />
 				{#if lock.possible}<IconButton label="Lock" icon="unlock" class="bare" onclick={ask} />{/if}
@@ -222,6 +215,8 @@
 
 <style>
 	main {
+		/* Below it are the controls. On narrow screens they need two rows. */
+		--floor: max(14vmin, 6rem);
 		position: fixed;
 		inset: 0;
 		max-width: none;
@@ -236,68 +231,7 @@
 	.stage {
 		position: absolute;
 		inset: 0;
-		display: grid;
-		place-items: center;
-		padding: 5vmin 5vmin 14vmin;
 		transition: translate 8s ease-in-out;
-	}
-	.deck {
-		width: min(100%, 92vh);
-	}
-	.split {
-		align-content: center;
-		gap: 4vmin;
-	}
-	.split .deck {
-		width: min(100%, 58vh);
-	}
-	.text {
-		width: 100%;
-		max-width: 60rem;
-		text-align: center;
-	}
-	h1 {
-		margin: 0;
-		font-size: clamp(1.7rem, 5.6vmin, 5rem);
-		font-weight: 600;
-	}
-	.by {
-		margin: 0.2em 0 0;
-		font-size: clamp(1.1rem, 3.3vmin, 2.8rem);
-	}
-	.album,
-	.next,
-	.times {
-		margin: 0.3em 0 0;
-		color: #ffffffbf;
-		font-size: clamp(0.95rem, 2.2vmin, 1.8rem);
-	}
-	.next {
-		margin-top: 1.4em;
-	}
-	.clock {
-		margin: 0 0 0.3em;
-		font-size: clamp(1.5rem, 6vmin, 5rem);
-		font-weight: 300;
-		font-variant-numeric: tabular-nums;
-	}
-	.progress {
-		height: max(4px, 0.6vmin);
-		margin-top: 3vmin;
-		overflow: hidden;
-		border-radius: 9px;
-		background: #ffffff33;
-	}
-	.progress div {
-		height: 100%;
-		border-radius: 9px;
-		background: #fff;
-	}
-	.times {
-		display: flex;
-		justify-content: space-between;
-		margin-bottom: 1.4em;
-		font-variant-numeric: tabular-nums;
 	}
 	.blocked {
 		position: absolute;
@@ -334,17 +268,9 @@
 	dialog input {
 		background: var(--well);
 	}
-	@media (orientation: landscape) {
-		.split {
-			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-			gap: 5vw;
-			padding-inline: 5vw;
-		}
-		.split .deck {
-			width: min(100%, 100vh);
-		}
-		.split .text {
-			text-align: left;
+	@media (width < 480px) {
+		main {
+			--floor: 9rem;
 		}
 	}
 	@media (width < 420px) {

@@ -66,8 +66,10 @@ nobody can control it. It ends when the friend stops, when sharing is turned off
 
 ## Record view and screens
 
-`/record` shows a turntable that fills the screen, made for a television. Its look and an optional PIN are remembered
-on the device. The PIN only keeps passers-by from changing things: a browser can always be closed.
+`/record` fills the screen with the music, made for a television. `src/lib/record/scenes/` has its four scenes: a
+turntable, a close-up of the record, large lyrics and a poster. Each remembers which details it shows (`settings.ts`);
+colours and effects are shared. `change.svelte.ts` swaps the record between songs, while the music plays on.
+The look and an optional PIN are remembered on the device. The PIN only keeps passers-by from changing things: a browser can always be closed.
 
 "Use as a screen" shares that device. Its owner chooses "Control" on another device, whose player then steers the
 screen without making a sound. Invited people can add songs. A screen uses the same connection as a listening party

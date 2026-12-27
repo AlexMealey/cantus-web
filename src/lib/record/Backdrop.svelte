@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
-	import type { Settings } from './look.svelte.js';
+	import type { Settings } from './settings.js';
 
 	/** `colours` are those of the cover, the most striking first. */
 	let { settings, cover, colours }: { settings: Settings; cover: string; colours: string[] } = $props();

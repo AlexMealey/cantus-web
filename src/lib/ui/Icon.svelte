@@ -53,6 +53,7 @@
 	import unlockSvg from '@phosphor-icons/core/regular/lock-open.svg?raw';
 	import fullscreenSvg from '@phosphor-icons/core/regular/corners-out.svg?raw';
 	import customiseSvg from '@phosphor-icons/core/regular/sliders-horizontal.svg?raw';
+	import sceneSvg from '@phosphor-icons/core/regular/slideshow.svg?raw';
 	import historySvg from '@phosphor-icons/core/regular/clock-counter-clockwise.svg?raw';
 	import albumSvg from '@phosphor-icons/core/regular/music-notes.svg?raw';
 	import qualitySvg from '@phosphor-icons/core/regular/waveform.svg?raw';
@@ -120,6 +121,7 @@
 		unlock: unlockSvg,
 		fullscreen: fullscreenSvg,
 		customise: customiseSvg,
+		scene: sceneSvg,
 		history: historySvg,
 		album: albumSvg,
 		quality: qualitySvg,

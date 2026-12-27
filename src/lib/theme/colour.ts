@@ -64,8 +64,8 @@ function until(hex: string, other: string, background: string, wanted: number): 
 /** Lightens a colour just enough to read as text. Dark text on top of it then works too. */
 export const readable = (hex: string): string => until(hex, '#ffffff', BACKGROUND, 4.5);
 
-/** Darkens a colour just enough for a shape to stand out from a light background. */
-export const darkened = (hex: string, background: string): string => until(hex, '#000000', background, 3);
+/** Darkens a colour just enough for a shape to stand out from a light background. Words need a contrast of 4.5. */
+export const darkened = (hex: string, background: string, wanted = 3): string => until(hex, '#000000', background, wanted);
 
 /** The most striking colours in RGBA pixels, at most `count`. A grey picture has none. */
 export function palette(pixels: Uint8ClampedArray, count: number): string[] {

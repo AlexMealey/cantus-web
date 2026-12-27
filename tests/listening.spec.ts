@@ -64,6 +64,7 @@ test('controls the queue, shuffle, loop and volume', async ({ browser }) => {
 	if (test.info().project.name === 'phone') {
 		await expect(volume).toBeHidden();
 	} else {
+		await player.getByRole('button', { name: 'Mute' }).hover();
 		await volume.fill('0.5');
 		await page.getByRole('button', { name: 'Mute' }).click();
 		await expect(volume).toHaveValue('0');

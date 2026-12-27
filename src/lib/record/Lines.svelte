@@ -1,23 +1,16 @@
 <script lang="ts">
-	import { fetched } from '#lib/fetched.svelte.js';
-	import { lineAt, parseLrc } from '#lib/lyrics/lrc.js';
-	import { getLyrics } from '#lib/offline/library.js';
-	import { player } from '#lib/player/player.svelte.js';
+	import { timedLyrics } from './timed.svelte.js';
 
-	/** Only lyrics with times fit here, since nobody scrolls on a screen across the room. */
 	let { id }: { id: string } = $props();
-	const loaded = fetched(() => getLyrics(id));
-	const lines = $derived(parseLrc(loaded.data?.text ?? ''));
-	const at = $derived(lines ? lineAt(lines, player.position) : -1);
-	const shown = $derived([-1, 0, 1, 2].map((step) => ({ step, index: at + step, text: lines?.[at + step]?.text })).filter(({ text }) => text !== undefined));
+	const lyrics = timedLyrics(() => id);
 </script>
 
-{#if lines}
+{#if lyrics.lines}
 	<div class="lines" aria-label="Lyrics" role="group">
-		{#each shown as { step, index, text } (index)}<p class={{ now: step === 0 }}>{text || '♪'}</p>{/each}
+		{#each lyrics.around([-1, 0, 1, 2]) as { step, index, text } (index)}<p class={{ now: step === 0 }}>{text || '♪'}</p>{/each}
 	</div>
-{:else if loaded.data}
-	<p class="none">{loaded.data.text ? 'The lyrics of this song have no times.' : 'No lyrics'}</p>
+{:else if lyrics.missing}
+	<p class="none">{lyrics.missing}</p>
 {/if}
 
 <style>

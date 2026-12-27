@@ -120,7 +120,7 @@ export async function openPlaying(page: Page) {
 	if (test.info().project.name === 'phone') await page.getByRole('link', { name: /^Now playing: / }).click();
 }
 
-/** Shows the queue on the playing screen. Larger screens have it next to the art. */
+/** Shows the queue on the playing screen: next to the art where there is room, or in its place. */
 export async function openQueue(page: Page) {
 	const button = page.getByRole('button', { name: 'Queue', exact: true });
 	if ((await button.getAttribute('aria-pressed')) === 'false') await button.click();
