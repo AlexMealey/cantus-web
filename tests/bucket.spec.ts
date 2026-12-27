@@ -55,17 +55,17 @@ async function addSong(page: Page, keep: boolean) {
 	await page.getByLabel('Album title').fill('Evening');
 	await page.getByLabel('Album artists').fill('Ana');
 	await page.getByLabel('Song title').fill('One');
-	const box = page.getByLabel('Also keep the originals');
-	await expect(box).not.toBeChecked();
-	await expect(page.getByText('cannot be undone')).toBeVisible();
-	await expect(page.getByLabel('Also make smaller files')).toHaveCount(0);
+	const box = page.getByLabel('Keep the FLAC originals');
+	await expect(box).toBeChecked();
+	await expect(page.getByLabel('Keep the MP3 originals')).toHaveCount(0);
+	await expect(page.getByText('cannot be undone')).toHaveCount(0);
+	if (!keep) {
+		await box.uncheck();
+		await expect(page.getByText('The FLAC originals are deleted')).toBeVisible();
+	}
 	await box.scrollIntoViewIfNeeded();
 	await shot(page, 'bucket-upload');
 	await expectFits(page);
-	if (keep) {
-		await box.check();
-		await expect(page.getByText('Both are stored')).toBeVisible();
-	}
 	await page.getByRole('button', { name: 'Add to library' }).click();
 	await page.getByRole('status').getByRole('link', { name: 'Evening' }).click();
 	await expect(page.getByRole('heading', { name: 'Evening' })).toBeVisible();
@@ -112,7 +112,7 @@ test('keeps only Opus, and plays and downloads it from the bucket', async ({ bro
 	await expect.poll(() => other.evaluate(() => (window as never as { players: HTMLAudioElement[] }).players[0].currentTime)).toBeGreaterThan(12.2);
 });
 
-test('also keeps originals if someone wants that', async ({ browser }) => {
+test('keeps FLAC originals unless someone unticks that', async ({ browser }) => {
 	test.setTimeout(60_000);
 	const page = await newPage(browser);
 	await watchAudio(page);

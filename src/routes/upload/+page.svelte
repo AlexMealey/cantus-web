@@ -38,6 +38,8 @@
 		const existing = track.result?.existing;
 		return existing ? `Already in the library as “${existing.title}”. It will be linked, not stored twice.` : 'Uploaded';
 	}
+
+	const names = (formats: string[]) => formats.map((format) => format.toUpperCase()).join(' and ');
 	import Icon from '#lib/ui/Icon.svelte';
 </script>
 
@@ -80,20 +82,29 @@
 						{#if track.state === 'sending'}<progress value={track.progress} aria-label="Upload of {track.title}"></progress>{/if}
 					{/snippet}
 				</AlbumFields>
-				{#if album.large.optional}
-					<div class="smaller">
-						<label class="check"><input type="checkbox" bind:checked={album.keepOriginals} aria-describedby="smaller-{index}" /> Also keep the originals (FLAC and other large files)</label>
-						<small id="smaller-{index}">
-							{count(album.large.count, 'large song')}: {size(album.large.size)} become about {size(album.large.smaller)} (Opus).
-							{#if album.keepOriginals}Both are stored, and everyone can switch to the originals.{:else}The originals are deleted from the server afterwards, which cannot be undone. Keep your own copy of them.{/if}
+				{#if album.convertible.count}
+					{const { count: songs, size: before, smaller, others, lossless, lossy } = $derived(album.convertible)}
+					{const replaced = $derived([...(lossless && !album.keepLossless ? ['flac'] : []), ...(album.keepLossy ? [] : lossy)])}
+					<div class="convert">
+						<label class="check"><input type="checkbox" bind:checked={album.convert} aria-describedby="convert-{index}" /> Convert to Opus</label>
+						<small id="convert-{index}">
+							{count(songs, 'song')}: {size(before)} become about {size(smaller)}. The server does this in the background.
+							{#if others}{count(others, 'other song')} {others === 1 ? 'stays as it is' : 'stay as they are'}, because converting would not help.{/if}
 						</small>
-					</div>
-				{:else if album.large.count}
-					<div class="smaller">
-						<label class="check"><input type="checkbox" bind:checked={album.makeSmaller} aria-describedby="smaller-{index}" /> Also make smaller files for streaming</label>
-						<small id="smaller-{index}">
-							{count(album.large.count, 'large song')}: {size(album.large.size)} become about {size(album.large.smaller)} (Opus). The server does this slowly in the background. The originals stay, and everyone can switch to them.
-						</small>
+						{#if album.convert}
+							{#if lossless}
+								<label class="check"><input type="checkbox" bind:checked={album.keepLossless} /> Keep the FLAC originals</label>
+							{/if}
+							{#if lossy.length}
+								<label class="check"><input type="checkbox" bind:checked={album.keepLossy} /> Keep the {names(lossy)} originals</label>
+							{/if}
+							{#if lossless && album.keepLossless || lossy.length && album.keepLossy}
+								<small>Opus plays unless someone chooses high quality.</small>
+							{/if}
+							{#if replaced.length}
+								<small>The {names(replaced)} originals are deleted from the server afterwards, which cannot be undone. Keep your own copy of them.</small>
+							{/if}
+						{/if}
 					</div>
 				{/if}
 				<p class="error" role="alert">{album.error}</p>
@@ -124,8 +135,11 @@
 		margin-top: 1.5rem;
 		padding: 1.25rem;
 	}
-	.smaller {
+	.convert {
 		margin-top: 1rem;
+	}
+	.convert small {
+		display: block;
 	}
 	small.error {
 		color: var(--danger);

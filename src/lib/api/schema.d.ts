@@ -1682,11 +1682,12 @@ export interface components {
         };
         NewRelease: components["schemas"]["ReleaseInfo"] & {
             /**
-             * @description Without this, only the smaller copies are kept, except of songs that were in
-             *     the library before. Needs `make_smaller`, and only counts for uploads with
-             *     `original_optional`.
+             * @description If false, the FLAC originals of uploads with `original_optional` are deleted
+             *     once their smaller copy is stored. Needs `make_smaller`.
              */
-            keep_originals?: boolean;
+            keep_lossless?: boolean;
+            /** @description The same for the originals in other formats */
+            keep_lossy?: boolean;
             /** @description Also make smaller copies of songs with a `smaller_size`, in the background */
             make_smaller?: boolean;
             tracks: components["schemas"]["NewTrack"][];
@@ -2209,7 +2210,7 @@ export interface components {
             existing?: components["schemas"]["Existing"] | null;
             filename: string;
             id: string;
-            /** @description Whether the smaller copy can replace the original; see `keep_originals` */
+            /** @description Whether the smaller copy can replace the original; see `keep_lossless` and `keep_lossy` */
             original_optional: boolean;
             /** Format: int64 */
             received: number;
@@ -2217,8 +2218,8 @@ export interface components {
             size: number;
             /**
              * Format: int64
-             * @description About how large a smaller copy would be. Missing if it is not worth making
-             *     one, there is one already, or this server cannot.
+             * @description About how large a smaller copy would be. Missing if it would not be smaller,
+             *     there is one already, or this server cannot make one.
              */
             smaller_size?: number | null;
             state: components["schemas"]["UploadState"];

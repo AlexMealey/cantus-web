@@ -46,10 +46,11 @@ export class TrackUpload extends TrackForm {
 }
 
 export class AlbumUpload extends AlbumForm<TrackUpload> {
-	/** Whether the server should also make smaller files for streaming */
-	makeSmaller = $state(true);
-	/** Whether the originals of `large.optional` songs are stored too */
-	keepOriginals = $state(false);
+	/** Whether the server should convert songs to Opus */
+	convert = $state(true);
+	/** Whether it also keeps the originals of converted songs. FLAC loses quality, and the others lost it before. */
+	keepLossless = $state(true);
+	keepLossy = $state(false);
 
 	constructor({ tracks, cover, ...draft }: AlbumDraft) {
 		super();
@@ -62,16 +63,21 @@ export class AlbumUpload extends AlbumForm<TrackUpload> {
 		return this.tracks.length > 0 && this.tracks.every((track) => track.state === 'ready');
 	}
 
-	/** The songs of which the server can make a smaller file, and what that saves */
-	get large() {
+	/** The songs that the server can convert, and what that saves */
+	get convertible() {
 		const songs = this.tracks.flatMap(({ result }) => (result?.audio && result.smaller_size ? [result] : []));
 		const sum = (sizes: number[]) => sizes.reduce((total, size) => total + size, 0);
 		return {
 			count: songs.length,
 			size: sum(songs.map((song) => song.audio!.size)),
 			smaller: sum(songs.map((song) => song.smaller_size!)),
-			/** With a bucket, the server can do without the originals. */
-			optional: songs.some((song) => song.original_optional)
+			/** New songs that would not become smaller */
+			others: this.tracks.filter(({ result }) => result?.audio && !result.existing && !result.smaller_size).length,
+			/** The formats of originals that can be deleted afterwards */
+			lossless: songs.some((song) => song.original_optional && song.audio!.format === 'flac'),
+			lossy: ['mp3', 'm4a'].filter((format) =>
+				songs.some((song) => song.original_optional && song.audio!.format === format)
+			)
 		};
 	}
 
@@ -86,8 +92,7 @@ export class AlbumUpload extends AlbumForm<TrackUpload> {
 				const fingerprint = (await track.fingerprint?.catch(() => '')) || null;
 				tracks.push({ ...place, fingerprint });
 			}
-			const { optional } = this.large;
-			const sizes = { make_smaller: optional || this.makeSmaller, keep_originals: !optional || this.keepOriginals };
+			const sizes = { make_smaller: this.convert, keep_lossless: this.keepLossless, keep_lossy: this.keepLossy };
 			return unwrap(api.POST('/api/v1/releases', { body: { ...info, tracks, ...sizes } }));
 		});
 	}
