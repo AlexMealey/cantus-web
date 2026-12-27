@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, openSettings, press, setUp, shot, showDetails, useServer } from './server';
+import { expectFits, newPage, open, openServerSettings, press, setUp, shot, showDetails, turnOnLookups, useServer } from './server';
 
 // Stands in for MusicBrainz, the Cover Art Archive and LRCLIB.
 const mbid = 'e32a3f0b-1c19-3170-bb1c-650893774744';
@@ -51,14 +51,23 @@ const song = (name: string, seed: number, rate: 44100 | 48000 = 44100, options =
 test('fills in an album from MusicBrainz, follows its lyrics and undoes an edit', async ({ browser }) => {
 	const page = await newPage(browser);
 	await setUp(page);
-	await openSettings(page, 'Server');
+	await openServerSettings(page);
 	await expect(page.getByText('The first backup is still to come.')).toBeVisible();
 	await page.getByLabel('Contact address').fill('nobody');
-	await page.getByRole('button', { name: 'Save address' }).click();
+	await page.getByRole('switch', { name: 'Look up music online' }).click();
 	await expect(page.getByText('Enter an email address or a web address.')).toBeVisible();
-	await page.getByLabel('Contact address').fill('https://music.example');
-	await page.getByRole('button', { name: 'Save address' }).click();
+	await expect(page.getByRole('switch', { name: 'Look up music online' })).not.toBeChecked();
+	await turnOnLookups(page);
+	// Off keeps the address.
+	const lookups = page.getByRole('switch', { name: 'Look up music online' });
+	await lookups.click();
+	await expect(page.getByText('Online lookups are off.')).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel('Contact address')).toHaveValue('https://music.example');
+	await expect(lookups).not.toBeChecked();
+	await lookups.click();
 	await expect(page.getByText('Online lookups are on.')).toBeVisible();
+	await expectFits(page);
 	await shot(page, 'settings');
 
 	await open(page, 'Add music');

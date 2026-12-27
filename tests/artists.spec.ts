@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, openSettings, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, openServerSettings, setUp, shot, turnOnLookups, useServer } from './server';
 
 // Stands in for MusicBrainz, which knows the artists only by the song.
 let services: Server;
@@ -36,10 +36,8 @@ test('joint artist names are fixed in the background and can be undone', async (
 	await expect(artist('Feint & Laura Brehm')).toBeVisible();
 	await fix.click();
 	await expect(main.getByRole('alert').filter({ hasText: /\w/ })).toBeVisible();
-	await openSettings(page, 'Server');
-	await page.getByLabel('Contact address').fill('https://music.example');
-	await page.getByRole('button', { name: 'Save address' }).click();
-	await expect(page.getByText('Online lookups are on.')).toBeVisible();
+	await openServerSettings(page);
+	await turnOnLookups(page);
 
 	await open(page, 'Search');
 	await expect(fix).toBeVisible();

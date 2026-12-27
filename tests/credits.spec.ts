@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, openPlaying, openSettings, press, setUp, shot, showDetails, useServer } from './server';
+import { expectFits, newPage, open, openPlaying, openServerSettings, press, setUp, shot, showDetails, turnOnLookups, useServer } from './server';
 
 // Several artists, songs without an album, and what is looked up without asking.
 
@@ -52,10 +52,8 @@ const choose = (page: Page, files: Files) => page.getByLabel('Choose files').set
 const main = (page: Page) => page.locator('main');
 
 async function turnOn(page: Page) {
-	await openSettings(page, 'Server');
-	await page.getByLabel('Contact address').fill('https://music.example');
-	await page.getByRole('button', { name: 'Save address' }).click();
-	await expect(page.getByText('Online lookups are on.')).toBeVisible();
+	await openServerSettings(page);
+	await turnOnLookups(page);
 }
 
 test('songs without an album stay on their own, on the pages of everyone who made them', async ({ browser }) => {

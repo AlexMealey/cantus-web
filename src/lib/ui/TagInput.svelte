@@ -87,9 +87,7 @@
 			{/each}
 			{#if left.length > 1}<li><button type="button" class="link" onclick={() => add(left)}>Add all</button></li>{/if}
 		</ul>
-		<small>
-			Suggested by MusicBrainz{#if left.some((tag) => tag.source === 'lastfm')}{' '}and <a href="https://www.last.fm" target="_blank" rel="noreferrer">Last.fm</a>{/if}.
-		</small>
+		<small>Suggested by MusicBrainz</small>
 	{/if}
 </div>
 

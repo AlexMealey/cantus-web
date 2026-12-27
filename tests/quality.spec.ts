@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
 import { guest, watchAudio } from './people';
-import { app, expectFits, makeAlbum, newPage, open, openSettings, setUp, shot, useServer } from './server';
+import { app, expectFits, makeAlbum, newPage, open, openPlaying, openServerSettings, openSettings, setUp, shot, useServer } from './server';
 
 // Smaller files need ffmpeg with libopus on this computer, or its path in CANTUS_TEST_FFMPEG.
 const FFMPEG = process.env.CANTUS_TEST_FFMPEG ?? 'ffmpeg';
@@ -100,7 +100,9 @@ test('streams smaller files, and originals where someone wants them', async ({ b
 
 	await openSettings(page, 'Music');
 	await page.getByLabel('Always play originals').check();
-	await page.goBack();
+	// Phones reach the settings through other screens, so "back" would not lead to the album.
+	await open(page, 'Home');
+	await page.locator('main').getByRole('link', { name: 'Evening' }).click();
 	await expect(page.getByRole('heading', { name: 'Evening' })).toBeVisible();
 	await expect(page.getByText('→ Opus')).toHaveCount(0);
 	await page.getByRole('button', { name: 'More for One' }).click();
@@ -114,7 +116,7 @@ test('makes smaller files of older songs, and downloads them', async ({ browser 
 	await setUp(page);
 	await addAlbum(page, ['One'], 20, false);
 	const album = page.url();
-	await openSettings(page, 'Server');
+	await openServerSettings(page);
 	await page.getByRole('button', { name: 'Make 1 song smaller' }).click();
 	await expect(page.getByText('1 song has a smaller copy')).toBeVisible({ timeout: 20_000 });
 	await expect(page.getByText('Every large song has been taken care of.')).toBeVisible();
@@ -163,6 +165,7 @@ test('keeps a party together when one device plays the original', async ({ brows
 	await ana.getByRole('region', { name: 'Party of root' }).getByRole('button', { name: 'Join' }).click();
 	await plays(root, 'small');
 	await plays(ana, 'audio');
+	await openPlaying(root);
 	await root.getByRole('slider', { name: 'Position' }).fill('30');
 	await expect.poll(async () => (await audio(ana)).position).toBeGreaterThan(31);
 	const position = (page: Page) =>

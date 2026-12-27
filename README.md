@@ -112,8 +112,13 @@ MusicBrainz has, but only on a certain match. Otherwise it opens the form for a 
 
 ## Tags and related songs
 
-Tags come from the files (`upload/files.ts`), from people, or as suggestions from MusicBrainz and Last.fm. "Add more" in
+Tags come from the files (`upload/files.ts`), from people, or as suggestions from MusicBrainz. "Add more" in
 a playlist, song radio and Autoplay all ask the server for related songs (`player/related.ts`).
+
+## Server settings
+
+Administrators have a page of their own, `/settings/server`: online lookups, tags and lyrics for the whole library, smaller
+files and backups. The settings link to it. Lookups only use public services that need no API key.
 
 ## Hosting
 

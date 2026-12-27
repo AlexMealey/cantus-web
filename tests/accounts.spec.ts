@@ -94,18 +94,18 @@ test('stays signed in through expiry, several tabs and being offline', async ({ 
 		await page.locator('main').getByRole('link', { name: 'Settings', exact: true }).click();
 		await expect(tab('General')).toHaveAttribute('aria-selected', 'true');
 		await expect(tab('Account')).toBeHidden();
-		await tab('Server').click();
-		await tab('Server').press('ArrowRight');
+		await tab('People').click();
+		await tab('People').press('ArrowRight');
 	} else {
 		await tab('Account').press('ArrowRight');
 	}
 	await expect(tab('General')).toBeFocused();
 	await expect(page.getByRole('heading', { name: 'Look' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Password' })).toBeHidden();
-	await tab('Server').click();
+	await tab('People').click();
 	await page.reload();
-	await expect(page.getByRole('heading', { name: 'Backups' })).toBeVisible();
-	await expect(tab('Server')).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
+	await expect(tab('People')).toHaveAttribute('aria-selected', 'true');
 
 	await page.waitForFunction(() => !!navigator.serviceWorker.controller);
 	server.kill();

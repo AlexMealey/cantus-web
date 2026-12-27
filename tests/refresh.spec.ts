@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { newPage, open, openSettings, press, setUp, shot, useServer } from './server';
+import { newPage, open, openServerSettings, press, setUp, shot, turnOnLookups, useServer } from './server';
 
 // Stands in for MusicBrainz and the Cover Art Archive.
 const mbid = 'e32a3f0b-1c19-3170-bb1c-650893774744';
@@ -44,10 +44,8 @@ async function add(page: Page, tags: Record<string, string>) {
 	await page.getByRole('button', { name: 'Add to library' }).click();
 	await expect(page.getByRole('status').getByText(/^Added/)).toBeVisible();
 	online = true;
-	await openSettings(page, 'Server');
-	await page.getByLabel('Contact address').fill('https://music.example');
-	await page.getByRole('button', { name: 'Save address' }).click();
-	await expect(page.getByText('Online lookups are on.')).toBeVisible();
+	await openServerSettings(page);
+	await turnOnLookups(page);
 }
 
 test('an album gets its details from MusicBrainz, once', async ({ browser }) => {

@@ -2,9 +2,9 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, openSettings, press, setUp, shot, showDetails, useServer } from './server';
+import { expectFits, newPage, open, openServerSettings, press, setUp, shot, showDetails, turnOnLookups, useServer } from './server';
 
-// Stands in for MusicBrainz and Last.fm.
+// Stands in for MusicBrainz.
 let services: Server;
 let base: string;
 const mbid = 'e32a3f0b-1c19-3170-bb1c-650893774744';
@@ -12,16 +12,18 @@ test.beforeAll(async () => {
 	services = createServer((request, response) => {
 		const url = new URL(request.url!, 'http://x');
 		const credit = [{ name: 'Ana', joinphrase: '' }];
-		const tags = { toptags: { tag: [{ name: 'melancholy', count: 90 }, { name: 'Ana', count: 80 }] } };
-		if (url.pathname.startsWith('/fm/')) return void response.end(JSON.stringify(tags));
 		const release = { id: mbid, title: 'Evening', 'artist-credit': credit, 'track-count': 2, genres: [{ name: 'dream pop', count: 3 }] };
+		// A song is asked about by its title, and has the genres of its album.
+		const place = { id: mbid, title: 'Evening', 'release-group': { id: 'g', 'primary-type': 'Album' } };
+		const recordings = [{ title: 'Dusk', score: 100, 'artist-credit': credit, releases: [place] }];
+		if (url.pathname.startsWith('/mb/recording')) return void response.end(JSON.stringify({ recordings }));
 		response.end(JSON.stringify(url.pathname.endsWith(mbid) ? release : { releases: [release] }));
 	});
 	await new Promise<void>((resolve) => services.listen(0, '127.0.0.1', resolve));
 	base = `http://127.0.0.1:${(services.address() as AddressInfo).port}`;
 });
 test.afterAll(() => void services.close());
-useServer(() => ({ CANTUS_MUSICBRAINZ_URL: `${base}/mb`, CANTUS_LASTFM_URL: `${base}/fm/2.0/` }));
+useServer(() => ({ CANTUS_MUSICBRAINZ_URL: `${base}/mb` }));
 
 const song = (title: string, seed: number, album: string, genre?: string) => {
 	const tags = { TITLE: title, ARTIST: 'Ana', ALBUM: album, ...(genre && { GENRE: genre }) };
@@ -31,13 +33,8 @@ const song = (title: string, seed: number, album: string, genre?: string) => {
 test('tags come from files, people and online suggestions, and lead to songs', async ({ browser }) => {
 	const page = await newPage(browser);
 	await setUp(page);
-	await openSettings(page, 'Server');
-	await page.getByLabel('Contact address').fill('https://music.example');
-	await page.getByRole('button', { name: 'Save address' }).click();
-	await expect(page.getByText('Online lookups are on.')).toBeVisible();
-	await page.getByLabel('Last.fm API key').fill('0123456789abcdef0123456789abcdef');
-	await page.getByRole('button', { name: 'Save key' }).click();
-	await expect(page.getByText('Last.fm is on.')).toBeVisible();
+	await openServerSettings(page);
+	await turnOnLookups(page);
 
 	await open(page, 'Add music');
 	await page.getByLabel('Choose files').setInputFiles([song('Dusk', 1, 'Evening', 'Shoegaze'), song('Night', 2, 'Evening', 'Shoegaze'), song('Plain', 3, 'Untagged')]);
@@ -45,8 +42,7 @@ test('tags come from files, people and online suggestions, and lead to songs', a
 	const all = form.getByRole('group', { name: 'Tags for all songs' });
 	await expect(all.getByText('Shoegaze')).toBeVisible();
 	await form.getByRole('button', { name: 'Find tags' }).click();
-	await expect(all.getByText('Suggested by MusicBrainz and Last.fm')).toBeVisible();
-	await expect(all.getByRole('button', { name: 'Add tag Ana' })).toBeHidden();
+	await expect(all.getByText('Suggested by MusicBrainz')).toBeVisible();
 	await all.getByRole('button', { name: 'Add tag dream pop' }).click();
 	await expect(all.getByRole('button', { name: 'Remove tag dream pop' })).toBeVisible();
 	await showDetails(page, 1);
@@ -81,8 +77,10 @@ test('tags come from files, people and online suggestions, and lead to songs', a
 	await page.getByRole('dialog').getByRole('button', { name: 'Edit song' }).click();
 	const editor = page.getByRole('dialog', { name: 'Edit song' });
 	await editor.getByRole('button', { name: 'Remove tag Shoegaze' }).click();
+	await editor.getByRole('button', { name: 'Remove tag dream pop' }).click();
 	await editor.getByRole('button', { name: 'Find tags' }).click();
-	await expect(editor.getByRole('button', { name: 'Add tag melancholy' })).toBeVisible();
+	await editor.getByRole('button', { name: 'Add tag dream pop' }).click();
+	await expect(editor.getByRole('button', { name: 'Remove tag dream pop' })).toBeVisible();
 	await editor.getByLabel('New tag').fill('LATE');
 	await shot(page, 'song-editor-tags');
 	await editor.getByRole('button', { name: 'Save' }).click();
@@ -94,7 +92,7 @@ test('tags come from files, people and online suggestions, and lead to songs', a
 	await expect(page.getByText('Mood · 2 songs')).toBeVisible();
 
 	// The song without tags
-	await openSettings(page, 'Server');
+	await openServerSettings(page);
 	await page.getByRole('button', { name: 'Find tags for untagged songs' }).click();
 	await expect(page.getByText('Looked up 1 album. 0 got new tags.')).toBeVisible();
 	await shot(page, 'tag-settings');

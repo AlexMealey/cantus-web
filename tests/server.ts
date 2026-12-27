@@ -144,11 +144,25 @@ export async function showDetails(page: Page, index = 0) {
 }
 
 /** Opens one of the tabs in the settings. On phones, the account is a screen of its own. */
-export async function openSettings(page: Page, tab: 'General' | 'Music' | 'People' | 'Server' | 'Account') {
+export async function openSettings(page: Page, tab: 'General' | 'Music' | 'People' | 'Account') {
 	if (tab === 'Account') return open(page, 'Account');
 	await open(page, 'Settings');
 	await page.getByRole('tab', { name: tab }).click();
 	await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+}
+
+/** Opens the administrator's page. Phones link to it from the account, larger screens from the settings. */
+export async function openServerSettings(page: Page) {
+	await open(page, test.info().project.name === 'phone' ? 'Account' : 'Settings');
+	await page.locator('main').getByRole('link', { name: 'Server settings' }).click();
+	await expect(page.getByRole('heading', { name: 'Server settings' })).toBeVisible();
+}
+
+/** Expects the server settings to be open. */
+export async function turnOnLookups(page: Page) {
+	await page.getByLabel('Contact address').fill('https://music.example');
+	await page.getByRole('switch', { name: 'Look up music online' }).click();
+	await expect(page.getByText('Online lookups are on.')).toBeVisible();
 }
 
 /** Presses one of an album's or playlist's buttons. Phones keep the less common ones in the menu. */

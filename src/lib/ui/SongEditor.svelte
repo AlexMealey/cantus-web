@@ -71,7 +71,7 @@
 		run(async () => {
 			status = 'Looking for tags…';
 			const mine = song;
-			const query = { title, artist: parseCredits(artists).artists[0] ?? '', album: song!.album || undefined };
+			const query = { title, artist: parseCredits(artists).artists[0] ?? '', duration_ms: Math.round(song!.duration * 1000) };
 			const found = await unwrap(app.api.GET('/api/v1/lookup/tags', { params: { query } })).catch((e) => {
 				status = '';
 				throw e;

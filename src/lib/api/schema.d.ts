@@ -1162,24 +1162,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/settings/lastfm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ask whether Last.fm is set up */
-        get: operations["getLastfmStatus"];
-        /** Set the API key for Last.fm */
-        put: operations["setLastfmKey"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/settings/lookup": {
         parameters: {
             query?: never;
@@ -1729,8 +1711,6 @@ export interface components {
         FoundTag: {
             kind: components["schemas"]["TagKind"];
             name: string;
-            /** @description `musicbrainz` or `lastfm` */
-            source: string;
         };
         FoundTrack: {
             artists: string[];
@@ -1795,14 +1775,6 @@ export interface components {
              */
             size: number;
         };
-        LastfmKey: {
-            /** @description Empty removes it */
-            key: string;
-        };
-        LastfmStatus: {
-            /** @description Whether there is a key. It is never shown again. */
-            enabled: boolean;
-        };
         LinkInfo: {
             /** @enum {string} */
             kind: "invite";
@@ -1833,9 +1805,10 @@ export interface components {
         LookupSettings: {
             /**
              * @description Email or web address that MusicBrainz, the Cover Art Archive and LRCLIB
-             *     receive with every request. Lookups are off without one.
+             *     receive with every request. Lookups cannot be on without one.
              */
             contact?: string | null;
+            enabled: boolean;
         };
         LookupStatus: {
             enabled: boolean;
@@ -3571,8 +3544,10 @@ export interface operations {
                 album?: string;
                 /** @description Number of songs on the album */
                 tracks?: number;
-                /** @description For tags of one song */
+                /** @description For tags of one song, instead of an album */
                 title?: string;
+                /** @description Of that song */
+                duration_ms?: number;
             };
             header?: never;
             path?: never;
@@ -3580,7 +3555,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Suggestions from MusicBrainz, and from Last.fm if there is a key */
+            /** @description Genres from MusicBrainz */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4880,68 +4855,6 @@ export interface operations {
             };
             /** @description Only for administrators */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    getLastfmStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Status */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LastfmStatus"];
-                };
-            };
-            /** @description Only for administrators */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    setLastfmKey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LastfmKey"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LastfmStatus"];
-                };
-            };
-            /** @description Not a key, or not an administrator */
-            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -5,7 +5,6 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
-	import { size } from '#lib/format.js';
 	import { signOut } from '#lib/auth/session.js';
 	import { theme, type AccentSource } from '#lib/theme/theme.svelte.js';
 	import { install } from '#lib/install.svelte.js';
@@ -18,9 +17,6 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import LogoSettings from '#lib/ui/LogoSettings.svelte';
-	import LyricsSettings from '#lib/ui/LyricsSettings.svelte';
-	import SmallFiles from '#lib/ui/SmallFiles.svelte';
-	import TagSettings from '#lib/ui/TagSettings.svelte';
 	import Password from '#lib/ui/Password.svelte';
 	import UpdateButton from '#lib/ui/UpdateButton.svelte';
 	import { update } from '#lib/update.svelte.js';
@@ -33,28 +29,9 @@
 	let error = $state('');
 	let leaving = $state<HTMLDialogElement>();
 	let status = $state('');
-	/** Nothing until it is loaded */
-	let contact = $state<string>();
-	let backup = $state.raw<Schemas['BackupStatus']>();
 
 	const load = async () => (devices = await unwrap(app.api.GET('/api/v1/me/devices')));
-	onMount(() =>
-		run(async () => {
-			await load();
-			if (app.user?.role === 'admin') {
-				contact = (await unwrap(app.api.GET('/api/v1/settings/lookup'))).contact ?? '';
-				backup = await unwrap(app.api.GET('/api/v1/settings/backup'));
-			}
-		})
-	);
-
-	const saveContact = () =>
-		run(async () => {
-			const saved = await unwrap(app.api.PUT('/api/v1/settings/lookup', { body: { contact } }));
-			contact = saved.contact ?? '';
-			status = contact ? 'Online lookups are on.' : 'Online lookups are off.';
-		});
-
+	onMount(() => run(load));
 
 	async function run(work: () => Promise<unknown>) {
 		busy = true;
@@ -90,14 +67,14 @@
 			await goto('/');
 		});
 
+	const admin = $derived(app.user?.role === 'admin');
 	const date = (seconds: number) => new Date(seconds * 1000).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
-	type Tab = 'general' | 'music' | 'people' | 'server' | 'account';
+	type Tab = 'general' | 'music' | 'people' | 'account';
 	const tabs = $derived<{ id: Tab; label: string }[]>([
 		{ id: 'general', label: 'General' },
 		...(quality.supported || downloads.supported ? [{ id: 'music', label: 'Music' } as const] : []),
 		...(app.can('manage_users') ? [{ id: 'people', label: 'People' } as const] : []),
-		...(app.user?.role === 'admin' ? [{ id: 'server', label: 'Server' } as const] : []),
 		{ id: 'account', label: 'Account' }
 	]);
 	// In the address, so that a reload or going back returns to the same one.
@@ -149,11 +126,12 @@
 	<p class="error" role="alert">{error}</p>
 	<p role="status">{status}</p>
 
-	{#if (alone || !phone.current) && (downloads.supported || app.can('upload') || app.can('edit_any') || app.can('merge'))}
-		<nav class={alone ? 'links rows' : 'row'} aria-label="Library">
+	{#if (alone || !phone.current) && (downloads.supported || app.can('upload') || app.can('edit_any') || app.can('merge') || admin)}
+		<nav class={alone ? 'links rows' : 'row'} aria-label="More">
 			{#if downloads.supported}<a class="button quiet" href="/downloads"><Icon name="download" size={20} />Downloads</a>{/if}
 			{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history"><Icon name="history" size={20} />History and undo</a>{/if}
 			{#if app.can('merge')}<a class="button quiet" href="/duplicates"><Icon name="copy" size={20} />Duplicates</a>{/if}
+			{#if admin}<a class="button quiet" href="/settings/server"><Icon name="settings" size={20} />Server settings</a>{/if}
 		</nav>
 	{/if}
 
@@ -230,44 +208,6 @@
 				<h2>People</h2>
 				<People />
 			</section>
-		{:else if tab === 'server'}
-			<section>
-				<h2>Online lookups</h2>
-				<form onsubmit={(e) => (e.preventDefault(), saveContact())}>
-					<div class="field">
-						<label for="contact">Contact address</label>
-						<input id="contact" bind:value={contact} disabled={contact === undefined} placeholder="Email or web address" autocomplete="off" aria-describedby="contact-hint" />
-						<small id="contact-hint">MusicBrainz, the Cover Art Archive and LRCLIB want to know whom to contact about an app's requests. Your server sends them this address, and the titles, artists and lengths of all music that anyone adds, to find details, covers and lyrics. Nothing is sent while this is empty.</small>
-					</div>
-					<button disabled={busy}>Save address</button>
-				</form>
-			</section>
-			<section>
-				<h2>Tags</h2>
-				<TagSettings />
-			</section>
-			<section>
-				<h2>Lyrics</h2>
-				<LyricsSettings />
-			</section>
-			<section>
-				<h2>Smaller files</h2>
-				<SmallFiles />
-			</section>
-			{#if backup}
-				<section>
-					<h2>Backups</h2>
-					{#if backup.last}
-						<p class={{ error: backup.overdue }}>
-							{backup.overdue ? 'Nightly backups have stopped. The server’s log says why. The last one is from' : 'The database was last backed up on'}
-							{date(backup.last.created_at)} ({size(backup.last.size)}).
-						</p>
-					{:else}
-						<p>The server backs up its database every night. The first backup is still to come.</p>
-					{/if}
-					<p class="muted">These copies are on the server’s own disk. Copy them and the music to another place regularly.</p>
-				</section>
-			{/if}
 		{:else}
 			<section>
 				<h2>Devices</h2>
