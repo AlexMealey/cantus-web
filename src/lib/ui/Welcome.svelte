@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { app } from '#lib/app.svelte.js';
 	import { identify, messageOf, publicApi, unwrap, type Schemas } from '#lib/api/client.js';
 	import { deviceName } from '#lib/auth/device.js';
@@ -16,6 +17,18 @@
 	let busy = $state(false);
 	let error = $state('');
 	let info = $state<Schemas['ServerInfo']>();
+	/** Whether this is still finding out if the app comes from a Cantus server */
+	let looking = $state(!app.server);
+
+	// Usually it does, and nobody has to type its address.
+	onMount(() => {
+		if (!looking) return;
+		const timer = setTimeout(() => (looking = false), 3000);
+		void connect(location.origin, () => looking)
+			.catch(() => {}) // Another website, which only has the app.
+			.finally(() => (looking = false));
+		return () => ((looking = false), clearTimeout(timer));
+	});
 
 	// A saved server may still be waiting for its first administrator.
 	$effect(() => {
@@ -40,10 +53,12 @@
 		busy = false;
 	}
 
-	async function connect() {
-		const origin = serverOrigin(address);
-		info = await identify(origin);
-		await saveServer({ id: info.id, name: info.name, origin });
+	async function connect(to: string, wanted = () => true) {
+		const origin = serverOrigin(to);
+		const found = await identify(origin);
+		if (!wanted()) return;
+		info = found;
+		await saveServer({ id: found.id, name: found.name, origin });
 	}
 
 	async function signIn() {
@@ -85,9 +100,12 @@
 			<button disabled={busy}>{info?.setup_required ? 'Create account' : 'Sign in'}</button>
 		</form>
 		<p><button type="button" class="link" onclick={changeServer}>Use another server</button></p>
+	{:else if looking}
+		<h1>Cantus</h1>
+		<p role="status">Connecting…</p>
 	{:else}
 		<h1>Cantus</h1>
-		<form onsubmit={(e) => submit(e, connect)} novalidate>
+		<form onsubmit={(e) => submit(e, () => connect(address))} novalidate>
 			<div class="field">
 				<label for="address">Server address</label>
 				<input id="address" bind:value={address} placeholder="music.example.com" inputmode="url" autocomplete="url"

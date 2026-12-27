@@ -1,7 +1,7 @@
 # cantus-web
 
 The Cantus web app: a static, installable SvelteKit site that connects to any
-[cantus-server](../cantus-server).
+[cantus-server](../cantus-server). If a server also serves the app, the app connects to that one by itself.
 
 ![Home on a desktop: a grid of albums, with the sidebar and player](docs/images/home-desktop.webp)
 
