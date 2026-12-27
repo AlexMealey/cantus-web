@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { messageOf, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { library } from '#lib/library.svelte.js';
@@ -16,6 +17,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Logo from '#lib/ui/Logo.svelte';
 
+	const phone = new MediaQuery('width < 800px');
 	const name = $derived(app.user?.username ?? '');
 	let releases = $state.raw<Schemas['Release'][]>([]);
 	let total = $state<number>();
@@ -79,14 +81,16 @@
 <svelte:window ononline={online} />
 
 <main class="wide glow">
-	<div class="row top">
-		<a class="avatar" href="/settings?tab=account" aria-label="Account" title="Account">{name.charAt(0).toUpperCase()}</a>
-		<span class="server">{app.server?.name}</span>
-		<div class="links">
-			{#if app.can('upload')}<a href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
+	<header>
+		<div class="row top">
+			<a class="avatar" href="/settings?tab=account" aria-label="Account" title="Account">{name.charAt(0).toUpperCase()}</a>
+			<span class="server">{app.server?.name}</span>
+			<div class="links">
+				{#if app.can('upload')}<a href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
+			</div>
 		</div>
-	</div>
-	<div class="greeting"><Logo size={44} /><h1>Hi, {name}</h1></div>
+		<div class="greeting"><Logo size={phone.current ? 32 : 44} /><h1>Hi, {name}</h1></div>
+	</header>
 	{#if install.suggested}
 		<div class="card row install">
 			<span>Install Cantus to open it like any other app.</span>
@@ -220,5 +224,41 @@
 	}
 	.albums {
 		margin-top: 2rem;
+	}
+	@media (width < 800px) {
+		/* One line: the account, the greeting and adding music */
+		header {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			margin-bottom: 1rem;
+		}
+		.top {
+			display: contents;
+		}
+		.server {
+			display: none;
+		}
+		.avatar {
+			width: 44px;
+			height: 44px;
+			font-size: 1.15rem;
+		}
+		.greeting {
+			flex: 1;
+			gap: 0.6rem;
+			min-width: 0;
+			margin: 0;
+		}
+		.links {
+			order: 1;
+		}
+		.links a {
+			width: 44px;
+			height: 44px;
+		}
+		.albums {
+			margin-top: 1.25rem;
+		}
 	}
 </style>

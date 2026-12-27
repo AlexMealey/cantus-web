@@ -39,7 +39,7 @@
 <nav aria-label="Main" class={{ narrow: !sidebar.wide, docked, away, closed: docked && !dock.open }} bind:this={nav}>
 	{#if docked}
 		<button type="button" class="bare menu" aria-label="Open navigation" aria-expanded={dock.open} bind:this={dock.button} onclick={open}>
-			<Icon name="menu" size={28} />
+			<Icon name="menu" />
 		</button>
 	{/if}
 	<div class="top">
@@ -52,7 +52,7 @@
 		<a {href} class={{ wide }} aria-current={page.url.pathname === href ? 'page' : undefined}
 			title={sidebar.wide ? undefined : label}>
 			<i class="outline"><Icon name={icon} /></i>
-			{#if solid}<i class="solid"><Icon name={solid} size={28} /></i>{/if}
+			{#if solid}<i class="solid"><Icon name={solid} /></i>{/if}
 			<span>{label}</span>
 		</a>
 	{/each}
@@ -87,9 +87,9 @@
 	}
 	@media (width < 800px) {
 		nav {
-			bottom: calc(1rem + env(safe-area-inset-bottom));
-			left: calc(50% - 8.3rem);
-			width: 16.6rem;
+			bottom: calc(16px + env(safe-area-inset-bottom));
+			left: calc(50% - 120px);
+			width: 240px;
 			height: var(--dock);
 			border-radius: var(--pill);
 			overflow: hidden;
@@ -99,8 +99,8 @@
 			display: none;
 		}
 		.docked {
-			left: 1rem;
-			width: calc(100% - 2.5rem - var(--dock));
+			left: 16px;
+			width: calc(100% - 40px - var(--dock));
 		}
 		.closed {
 			width: var(--dock);
@@ -142,10 +142,6 @@
 		a[aria-current] .outline,
 		a:not([aria-current]) .solid {
 			display: none;
-		}
-		.outline :global(svg) {
-			width: 28px;
-			height: 28px;
 		}
 		a span {
 			position: absolute;
@@ -207,7 +203,7 @@
 		a {
 			flex-shrink: 0;
 			gap: 0.85rem;
-			min-height: 48px;
+			min-height: var(--control);
 			padding: 0 1rem;
 			border-radius: var(--pill);
 		}

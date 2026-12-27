@@ -51,7 +51,7 @@
 		align-items: center;
 		gap: 0.6rem;
 		min-width: 0;
-		min-height: 48px;
+		min-height: var(--control);
 		padding: 0 1.25rem;
 		border-radius: inherit;
 		color: var(--text);

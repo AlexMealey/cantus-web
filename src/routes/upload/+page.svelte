@@ -14,6 +14,8 @@
 	let over = $state(false);
 	const albums = $derived(uploads.albums.filter((album) => !album.loose));
 
+	/** Music is listed, so phones keep only the buttons of the box above it. */
+	const listed = $derived(uploads.albums.length > 0 || !!uploads.reading);
 	const add = (files: File[]) => uploads.add(files, app.server!, app.user!);
 
 	async function choose(event: Event & { currentTarget: HTMLInputElement }) {
@@ -43,17 +45,20 @@
 </script>
 
 <main>
-	<h1>Add music</h1>
 	{#if !app.can('upload')}
+		<h1>Add music</h1>
 		<p>You do not have permission to add music. Ask an administrator for it.</p>
 	{:else}
-		<!-- Dropping is an extra; the two inputs do the same. -->
-		<div class={['drop', over && 'over']} role="group" aria-label="Choose music"
-			ondragover={(e) => (e.preventDefault(), (over = true))} ondragleave={() => (over = false)} ondrop={drop}>
-			<p>FLAC, MP3 or M4A. Drop files or folders here, or choose them. Lyrics in .lrc files are added to songs of the same name.</p>
-			<div class="row pair">
-				<label class="button"><Icon name="file" size={20} />Files<input type="file" aria-label="Choose files" multiple accept=".flac,.mp3,.m4a,.m4b,.lrc,audio/*" onchange={choose} /></label>
-				<label class="button quiet"><Icon name="folder" size={20} />Folder<input type="file" aria-label="Choose a folder" webkitdirectory onchange={choose} /></label>
+		<div class={['choose', listed && 'listed']}>
+			<h1>Add music</h1>
+			<!-- Dropping is an extra; the two inputs do the same. -->
+			<div class={['drop', over && 'over']} role="group" aria-label="Choose music"
+				ondragover={(e) => (e.preventDefault(), (over = true))} ondragleave={() => (over = false)} ondrop={drop}>
+				<p>FLAC, MP3 or M4A. Drop files or folders here, or choose them. Lyrics in .lrc files are added to songs of the same name.</p>
+				<div class="row pair">
+					<label class="button"><Icon name="file" size={20} />Files<input type="file" aria-label="Choose files" multiple accept=".flac,.mp3,.m4a,.m4b,.lrc,audio/*" onchange={choose} /></label>
+					<label class="button quiet"><Icon name="folder" size={20} /><span>Folder</span><input type="file" aria-label="Choose a folder" webkitdirectory onchange={choose} /></label>
+				</div>
 			</div>
 		</div>
 		<div role="status">
@@ -78,14 +83,14 @@
 
 		{#if uploads.loose.length}<LooseSongs onadd={publishSongs} />{/if}
 		{#each albums as album (album)}
-			<form class="card" aria-label={album.title || 'Untitled album'} onsubmit={(e) => (e.preventDefault(), publish(album))}>
+			<form class="card panels" aria-label={album.title || 'Untitled album'} onsubmit={(e) => (e.preventDefault(), publish(album))}>
 				<AlbumFields {album} onedit={() => uploads.edited(album)} onremove={(track) => uploads.removeTrack(album, track)}>
 					{#snippet note(track)}<UploadNote {track} />{/snippet}
 				</AlbumFields>
 				<ConvertChoice tracks={album.tracks} sizes={album.sizes} />
 				<p class="error" role="alert">{album.error}</p>
 				{#if !album.ready}<p><small>Available once every song is uploaded.</small></p>{/if}
-				<div class="row pair">
+				<div class="row pair sticky">
 					<button disabled={!album.ready || album.busy}><Icon name="add" size={20} />{album.busy ? 'Adding…' : 'Add to library'}</button>
 					<button type="button" class="quiet" title="Discard" disabled={album.busy} onclick={() => uploads.removeAlbum(album)}><Icon name="delete" size={20} /><span class="words">Discard</span></button>
 				</div>
@@ -110,5 +115,44 @@
 	form {
 		margin-top: 1.5rem;
 		padding: 1.25rem;
+	}
+	@media (width < 800px) {
+		.drop {
+			padding: 1.1rem;
+			margin-bottom: 1rem;
+		}
+		.listed {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+			margin-bottom: 1rem;
+		}
+		.listed h1,
+		.listed .drop {
+			margin: 0;
+		}
+		.listed .drop {
+			padding: 0;
+			border: 0;
+		}
+		.listed p {
+			display: none;
+		}
+		.listed .quiet {
+			flex: none;
+			width: var(--control);
+			padding: 0;
+		}
+		.listed .quiet span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		form {
+			margin-top: 1rem;
+		}
 	}
 </style>
