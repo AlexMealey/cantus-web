@@ -70,4 +70,28 @@
 	p.error {
 		margin: 0;
 	}
+	@media (width < 800px) {
+		.note {
+			margin: 0.5rem 0;
+			font-size: 0.9rem;
+		}
+		.note .link {
+			min-height: 32px;
+		}
+		.found {
+			gap: 0.75rem;
+			margin-top: 0.75rem;
+		}
+		img {
+			width: 4rem;
+		}
+		.row {
+			gap: 0.4rem;
+		}
+		.row button {
+			min-height: 36px;
+			padding: 0.2rem 0.8rem;
+			font-size: 0.9rem;
+		}
+	}
 </style>

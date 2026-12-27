@@ -2,7 +2,9 @@
 	color-scheme: dark;
 	--nav-width: 16rem;
 	/* The phone's bottom row: its height, and how its parts move. */
-	--dock: 72px;
+	--dock: 60px;
+	/* The height of buttons and fields */
+	--control: 44px;
 	--slide: 0.3s cubic-bezier(0.3, 0.8, 0.3, 1);
 	--bg: #08080d;
 	--surface: #1b1b26;
@@ -52,12 +54,12 @@
 }
 *, ::before, ::after { box-sizing: border-box; }
 body { margin: 0; }
-button, input, select { font: inherit; min-height: 48px; border-radius: var(--pill); padding: 0.5rem 1.25rem; }
+button, input, select { font: inherit; min-height: var(--control); border-radius: var(--pill); padding: 0.5rem 1.25rem; }
 button { border: 0; background: var(--accent-fill); color: var(--on-accent); font-weight: 600; cursor: pointer; }
 button.bare { background: none; color: var(--text); }
 button.quiet { background: var(--fill); box-shadow: var(--edge); color: var(--text); font-weight: 500; }
 button:has(> svg) { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; }
-button.icon, .button.icon { display: grid; place-items: center; width: 48px; padding: 0; flex-shrink: 0; }
+button.icon, .button.icon { display: grid; place-items: center; width: var(--control); padding: 0; flex-shrink: 0; }
 button:disabled { opacity: 0.6; cursor: default; }
 @media (hover: hover) {
 	button:not(.link, :disabled):hover { filter: brightness(1.12); }
@@ -81,10 +83,10 @@ main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; overflow-wr
 main.narrow { max-width: 26rem; padding-top: max(14vh, 6rem); }
 main.narrow form > button { justify-self: stretch; }
 h1, h2, h3 { font-weight: 500; line-height: 1.25; }
-h1 { margin: 0 0 1rem; font-size: 2.1rem; letter-spacing: -0.02em; }
-h2 { font-size: 1.5rem; margin: 0 0 1rem; letter-spacing: -0.01em; }
+h1 { margin: 0 0 1rem; font-size: 1.9rem; letter-spacing: -0.02em; }
+h2 { font-size: 1.35rem; margin: 0 0 1rem; letter-spacing: -0.01em; }
 h3 { font-size: 1.05rem; margin: 1.75rem 0 0.75rem; }
-section { margin-top: 2.5rem; }
+section { margin-top: 2rem; }
 form, fieldset { display: grid; gap: 1.1rem; }
 form > button { justify-self: start; }
 fieldset { border: 0; margin: 1rem 0 0; padding: 0; min-width: 0; }
@@ -94,7 +96,7 @@ fieldset { border: 0; margin: 1rem 0 0; padding: 0; min-width: 0; }
 @media (width < 800px) {
 	.pair { flex-wrap: nowrap; gap: 0.6rem; }
 	.pair > :is(button, .button) { flex: 1 1 auto; min-width: 0; padding-inline: 0.75rem; }
-	.pair > :is(button, .button):has(> .words) { flex: none; width: 48px; padding: 0; gap: 0; }
+	.pair > :is(button, .button):has(> .words) { flex: none; width: var(--control); padding: 0; gap: 0; }
 	.pair .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .actions { container-type: inline-size; }
@@ -102,11 +104,11 @@ fieldset { border: 0; margin: 1rem 0 0; padding: 0; min-width: 0; }
 /* Labels go when a row gets narrow. Icons keep them for screen readers and as a tooltip. */
 @container (width < 30rem) {
 	.actions .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-	.actions :is(button, .button):has(> .words) { width: 48px; padding: 0; gap: 0; }
+	.actions :is(button, .button):has(> .words) { width: var(--control); padding: 0; gap: 0; }
 }
 /* On phones these are in the menu instead. */
 @media (width < 800px) { .roomy { display: none !important; } }
-.card { background: var(--surface); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 0.75rem; }
+.card { background: var(--surface); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.75rem; }
 .card input:not([type='checkbox']), .card select { background-color: var(--well); }
 .card .quiet { background: var(--fill-raised); }
 .feature { background: var(--feature); color: var(--on-feature); border-radius: var(--radius); padding: 1.5rem; }
@@ -119,7 +121,7 @@ input[role='switch']::after { content: ''; position: absolute; top: 50%; left: 0
 input[role='switch']:checked { border-color: var(--accent); background: var(--accent); }
 input[role='switch']:checked::after { left: calc(100% - 1.3rem); background: var(--on-accent); }
 .list { list-style: none; margin: 0 0 1rem; padding: 0; }
-.list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 72px; padding: 0.75rem 0.75rem 0.75rem 1.25rem; margin-bottom: 0.5rem; background: var(--surface); border-radius: var(--radius); }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; padding: 0.6rem 0.75rem 0.6rem 1.1rem; margin-bottom: 0.5rem; background: var(--surface); border-radius: var(--radius); }
 .list li button { flex-shrink: 0; background: var(--fill-raised); }
 summary { display: block; cursor: pointer; padding: 0.4rem 2rem 0.4rem 0; border-radius: 12px; background: var(--chevron) no-repeat right center; }
 summary::-webkit-details-marker { display: none; }
@@ -151,7 +153,7 @@ button.link { background: none; color: var(--accent); padding: 0; font-weight: 5
 }
 main.wide { max-width: 72rem; }
 /* Links and file pickers that look like buttons. */
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 48px; padding: 0.5rem 1.25rem; border-radius: var(--pill); background: var(--accent-fill); color: var(--on-accent); font-weight: 600; text-decoration: none; cursor: pointer; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: var(--control); padding: 0.5rem 1.25rem; border-radius: var(--pill); background: var(--accent-fill); color: var(--on-accent); font-weight: 600; text-decoration: none; cursor: pointer; }
 .button.quiet { background: var(--fill-raised); box-shadow: var(--edge); color: var(--text); font-weight: 500; }
 .button:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 .button input { position: absolute; width: 1px; min-height: 1px; height: 1px; padding: 0; opacity: 0; }
@@ -175,3 +177,54 @@ dialog .quiet { background: var(--fill-raised); }
 	.head dialog { text-align: left; }
 }
 .slider { display: block; min-height: 24px; height: 24px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); }
+/* The controls of the song that is playing are used without looking. */
+main.filled, main > .controls { --control: 48px; }
+/* Phones show more at once: smaller text, lower controls and less space around them. */
+@media (width < 800px) {
+	:root {
+		--control: 40px;
+		--radius: 20px;
+		font-size: 15px;
+		/* What gets the focus stays clear of the bars at the bottom. */
+		scroll-padding-bottom: 9rem;
+	}
+	:root:has(main.filled) { scroll-padding-bottom: 0; }
+	/* Some browsers zoom in on fields with smaller text. */
+	input, select, textarea { font-size: 16px; }
+	button, input, select, .button { padding: 0.4rem 1rem; }
+	select { padding-right: 2.4rem; }
+	h1 { font-size: 25px; margin-bottom: 0.75rem; }
+	h2 { font-size: 18px; margin-bottom: 0.6rem; }
+	h3 { margin: 1.25rem 0 0.5rem; }
+	section { margin-top: 1.25rem; }
+	main { padding: 18px 16px 2rem; }
+	form, fieldset { gap: 0.85rem; }
+	.card { padding: 14px; }
+	.feature { padding: 1.1rem; }
+	dialog { padding: 1.15rem; }
+	.list li { min-height: 52px; padding: 0.4rem 0.5rem 0.4rem 14px; }
+	.grid { gap: 1rem 0.75rem; }
+	.head { gap: 1rem; margin-bottom: 1rem; }
+	/* Fingers get a little more than they see. */
+	button.icon, .button.icon { position: relative; }
+	button.icon::before, .button.icon::before { content: ''; position: absolute; inset: -2px; }
+	/* One panel of thin rows */
+	.rows { padding: 0 14px; border-radius: var(--radius); background: var(--surface); }
+	.rows > * { min-height: 44px; border-top: 1px solid var(--line); }
+	.rows > :first-child { border-top: 0; }
+	/* What a form is sent with stays in reach, above the bar at the bottom. */
+	.sticky {
+		position: sticky;
+		z-index: 1;
+		bottom: calc(24px + var(--dock) + env(safe-area-inset-bottom));
+		padding: 6px;
+		border: 1px solid var(--glass-line);
+		border-radius: var(--pill);
+		background: var(--glass);
+		backdrop-filter: var(--blur);
+	}
+	/* A form of several panels, right on the page */
+	form.card.panels { padding: 0; border-radius: 0; background: none; }
+	form.card.panels + form.card.panels { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+	.list.rows li { margin: 0; padding: 0.35rem 0; border-radius: 0; background: none; }
+}

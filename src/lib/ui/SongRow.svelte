@@ -107,6 +107,13 @@
 		color: var(--muted);
 	}
 	@media (width < 800px) {
+		.play {
+			min-height: 52px;
+		}
+		.art {
+			width: 44px;
+			--cover-radius: 12px;
+		}
 		.detail {
 			display: none;
 		}

@@ -48,7 +48,7 @@
 	const discard = () => songs.forEach((song) => uploads.removeAlbum(song));
 </script>
 
-<form class="card" aria-label="Songs without an album" onsubmit={add}>
+<form class="card panels" aria-label="Songs without an album" onsubmit={add}>
 	<h2>Songs without an album</h2>
 	<p><small>Each one stays on its own and has its own cover. Separate several artists with a semicolon; those after “feat.” are guests.</small></p>
 	<div class="row">
@@ -62,18 +62,20 @@
 		{#each songs as song (song)}
 			{const [track] = $derived(song.tracks)}
 			<li>
-				<div class="song">
+				<div class={['song', opened.includes(song) && 'opened']}>
 					<label class="cover" title="Choose a cover">
 						{#if song.coverUrl}<img src={song.coverUrl} alt="" />{:else}<Icon name="picture" />{/if}
 						<input type="file" aria-label="Cover of {track.title}" accept="image/jpeg,image/png,image/webp" onchange={(e) => chooseCover(e, song)} />
 					</label>
 					<label class="grow"><small aria-hidden="true">Title</small><input aria-label="Song title" bind:value={track.title} onchange={() => uploads.edited(song)} required maxlength="300" /></label>
 					<label class="grow"><small aria-hidden="true">Artists</small><input aria-label="Song artists" bind:value={track.artists} onchange={() => uploads.edited(song)} required /></label>
+					<button type="button" class="quiet icon toggle" aria-label="Details of {track.title}" title="Details" aria-expanded={opened.includes(song)} onclick={() => toggle(song)}><Icon name="collapse" size={20} /></button>
 					<div class="buttons">
-						<button type="button" class="quiet icon" aria-label="Lyrics of {track.title}" title="Lyrics" onclick={() => editLyrics(song)}><Icon name="lyrics" /></button>
-						<button type="button" class="quiet icon" aria-label="Year and tags of {track.title}" title="Year and tags" aria-expanded={opened.includes(song)} onclick={() => toggle(song)}><Icon name="tag" /></button>
-						<button type="button" class="quiet icon" aria-label="Leave out {track.title}" title="Leave out" disabled={song.busy} onclick={() => uploads.removeAlbum(song)}><Icon name="remove" /></button>
+						<button type="button" class="quiet icon" aria-label="Lyrics of {track.title}" title="Lyrics" onclick={() => editLyrics(song)}><Icon name="lyrics" /><span class="brief">Lyrics</span></button>
+						<button type="button" class="quiet icon wide" aria-label="Year and tags of {track.title}" title="Year and tags" aria-expanded={opened.includes(song)} onclick={() => toggle(song)}><Icon name="tag" /></button>
+						<button type="button" class="quiet icon" aria-label="Leave out {track.title}" title="Leave out" disabled={song.busy} onclick={() => uploads.removeAlbum(song)}><Icon name="remove" /><span class="brief">Leave out</span></button>
 					</div>
+					<div class="state"><UploadNote {track} /></div>
 				</div>
 				{#if opened.includes(song)}
 					<div class="more">
@@ -89,14 +91,13 @@
 						<button type="button" class="link" disabled={busy} onclick={() => uploads.putOnAlbum(song)}>Put it on that album</button>
 					</div>
 				{/if}
-				<UploadNote {track} />
 				<p class="error" role="alert">{song.error}</p>
 			</li>
 		{/each}
 	</ol>
 	<ConvertChoice tracks={songs.flatMap((song) => song.tracks)} sizes={uploads.looseSizes} />
 	{#if ready.length < songs.length}<p><small>{ready.length} of {count(songs.length, 'song')} uploaded. You can add those already.</small></p>{/if}
-	<div class="row pair">
+	<div class="row pair sticky">
 		<button disabled={!ready.length || busy || !app.can('upload')}><Icon name="add" size={20} />{busy ? 'Adding…' : 'Add to library'}</button>
 		<button type="button" class="quiet" title="Discard" disabled={busy} onclick={discard}><Icon name="delete" size={20} /><span class="words">Discard</span></button>
 	</div>
@@ -168,19 +169,98 @@
 	.year {
 		width: 6rem;
 	}
+	.state {
+		order: 2;
+		flex-basis: 100%;
+	}
+	.brief,
+	.toggle {
+		display: none !important;
+	}
 	.place {
 		margin-top: 0.4rem;
 	}
 	@media (width < 800px) {
-		.grow {
-			flex-basis: calc(100% - 5.5rem);
+		ol {
+			margin: 0;
+			padding: 0 14px;
+			border-radius: var(--radius);
+			background: var(--surface);
 		}
-		.grow + .grow {
-			flex-basis: 100%;
+		li {
+			padding: 0.4rem 0;
+		}
+		li:first-child {
+			border-top: 0;
+		}
+		/* Cover, title above artists, and a button. The rest comes below them. */
+		.song {
+			display: grid;
+			grid-template-columns: 48px minmax(0, 1fr) auto auto;
+			align-items: center;
+			gap: 0 0.6rem;
+		}
+		.cover {
+			grid-row: 1 / 3;
+			width: 48px;
+			border-radius: 12px;
+		}
+		.grow {
+			grid-column: 2;
+		}
+		.grow small {
+			display: none;
+		}
+		.grow input {
+			min-height: 30px;
+			padding: 0;
+			border-color: transparent;
+			border-radius: 8px;
+			background-color: transparent;
+		}
+		.grow input:focus-visible {
+			outline-offset: 0;
+		}
+		.grow + .grow input {
+			color: var(--muted);
+		}
+		.state {
+			grid-area: 1 / 3 / 3;
+		}
+		/* What needs attention has a line of its own. */
+		.state:has(:global(.note:not(.brief))) {
+			grid-area: 3 / 1 / auto / -1;
+		}
+		.toggle {
+			display: grid !important;
+			grid-area: 1 / 4 / 3;
+			margin-right: -10px;
+			background: none;
+			box-shadow: none;
+			color: var(--muted);
+		}
+		.toggle :global(svg) {
+			transition: rotate 0.15s;
+		}
+		.opened .toggle :global(svg) {
+			rotate: 180deg;
+		}
+		.brief {
+			display: inline !important;
+		}
+		.wide,
+		.song:not(.opened) .buttons {
+			display: none;
 		}
 		.buttons {
+			grid-area: 4 / 1 / auto / -1;
+			margin-top: 0.5rem;
+		}
+		.buttons button {
+			display: flex;
 			flex: 1;
-			justify-content: space-between;
+			gap: 0.4rem;
+			font-size: 0.9rem;
 		}
 	}
 </style>

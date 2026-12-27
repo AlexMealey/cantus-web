@@ -109,19 +109,20 @@
 <div class="details">
 	<div class="cover">
 		{#if album.coverUrl}<img src={album.coverUrl} alt="Cover" />{/if}
+		<span class="what" aria-hidden="true">Cover</span>
 		<label class="button quiet"><Icon name="picture" size={20} />{album.coverUrl ? 'Change' : 'Add cover'}
 			<input type="file" accept="image/jpeg,image/png,image/webp" onchange={chooseCover} /></label>
 	</div>
 	<div class="fields">
-		<div class="field"><label for="{id}-title">Album title</label><input id="{id}-title" bind:value={album.title} onchange={onedit} required maxlength="300" />
+		<div class="field"><label for="{id}-title"><span class="album">Album</span> title</label><input id="{id}-title" bind:value={album.title} onchange={onedit} required maxlength="300" />
 			<Suggestions hints={hints('title')} /></div>
 		<div class="field">
-			<label for="{id}-artists">Album artists</label>
+			<label for="{id}-artists"><span class="album">Album</span> artists</label>
 			<input id="{id}-artists" bind:value={album.artists} onchange={onedit} required aria-describedby="{id}-hint" />
 			<small id="{id}-hint">Separate several artists with a semicolon.</small>
 			<Suggestions hints={hints('artists')} />
 		</div>
-		<div class="row">
+		<div class="row two">
 			<div class="field">
 				<label for="{id}-kind">Type</label>
 				<select id="{id}-kind" bind:value={album.kind}>
@@ -161,7 +162,7 @@
 	</details>
 </div>
 <p role="status">{status}</p>
-<div class="field">
+<div class="field all">
 	<span>Tags for all songs</span>
 	<TagInput label="Tags for all songs" tags={shared} suggested={album.suggested} onchange={(tags) => shareTags(album.tracks, tags)} />
 </div>
@@ -171,21 +172,21 @@
 		<li>
 			<div class={['track', opened.includes(track) && 'opened']}>
 				<label class="tiny extra"><small aria-hidden="true">Disc</small><input aria-label="Disc" type="number" min="1" max="999" required oninvalid={() => reveal(track)} bind:value={track.disc} /></label>
-				<label class="tiny"><small aria-hidden="true">Track</small><input aria-label="Track number" type="number" min="1" max="9999" required bind:value={track.number} /></label>
-				<label class="grow"><small aria-hidden="true">Title</small><input aria-label="Song title" bind:value={track.title} onchange={onedit} required maxlength="300" /></label>
+				<label class="tiny main"><small aria-hidden="true">Track</small><input aria-label="Track number" type="number" min="1" max="9999" required bind:value={track.number} /></label>
+				<label class="grow main"><small aria-hidden="true">Title</small><input aria-label="Song title" bind:value={track.title} onchange={onedit} required maxlength="300" /></label>
 				<label class="grow extra"><small aria-hidden="true">Artists</small><input aria-label="Song artists" bind:value={track.artists} onchange={onedit} placeholder={album.artists} /></label>
 				<button type="button" class="quiet icon toggle" aria-label="Details of {track.title}" title="Details" aria-expanded={opened.includes(track)}
-					onclick={() => (opened = toggle(opened, track))}><Icon name="more" /></button>
+					onclick={() => (opened = toggle(opened, track))}><Icon name="collapse" size={20} /></button>
 				<button type="button" class="quiet icon extra" aria-label="Lyrics of {track.title}" onclick={() => editLyrics(track)}><Icon name="lyrics" /><span class="brief">Lyrics</span></button>
 				<button type="button" class="quiet icon extra" aria-label="Tags of {track.title}" title="Tags" aria-expanded={tagging.includes(track)}
 					onclick={() => (tagging = toggle(tagging, track))}><Icon name="tag" /><span class="brief">Tags</span></button>
 				<button type="button" class="quiet icon extra" aria-label="Leave out {track.title}" onclick={() => onremove(track)}><Icon name="remove" /><span class="brief">Leave out</span></button>
+				<div class="state">{@render note?.(track)}</div>
 			</div>
 			{#if tagging.includes(track)}
 				<div class="own"><TagInput label="Tags of {track.title}" tags={track.tags} onchange={(tags) => (track.tags = tags)} /></div>
 			{/if}
 			<Suggestions hints={album.trackHints(track)} about={track.title} />
-			{@render note?.(track)}
 		</li>
 	{/each}
 </ol>
@@ -265,6 +266,14 @@
 		flex: 1 1 10rem;
 		min-width: 0;
 	}
+	.state {
+		order: 2;
+		flex-basis: 100%;
+	}
+	.state:empty {
+		display: none;
+	}
+	.what,
 	.brief,
 	.toggle {
 		display: none !important;
@@ -278,6 +287,158 @@
 		}
 		.toggle {
 			display: grid !important;
+			order: 1;
+			background: none;
+			box-shadow: none;
+			color: var(--muted);
+		}
+		.toggle :global(svg) {
+			transition: rotate 0.15s;
+		}
+		.opened .toggle :global(svg) {
+			rotate: 180deg;
+		}
+		/* One panel, with a row for every detail: what it is on the left, its value on the right. */
+		.details,
+		ol {
+			padding: 0 14px;
+			border-radius: var(--radius);
+			background: var(--surface);
+		}
+		.details {
+			display: block;
+		}
+		.fields {
+			gap: 0;
+		}
+		.cover {
+			display: flex;
+			align-items: center;
+			width: auto;
+			min-height: 56px;
+		}
+		.cover img {
+			width: 44px;
+			border-radius: 12px;
+		}
+		.what {
+			display: block !important;
+			color: var(--muted);
+			font-size: 0.9rem;
+		}
+		.cover .button {
+			min-height: 36px;
+			margin-left: auto;
+		}
+		.fields > :is(.field, .two) {
+			border-top: 1px solid var(--line);
+		}
+		.fields .field {
+			grid-template-columns: 3.6rem minmax(0, 1fr);
+			align-items: center;
+			gap: 0 0.5rem;
+		}
+		.fields .field > :global(:nth-child(n + 3)) {
+			grid-column: 2;
+		}
+		.fields small {
+			margin-top: -0.4rem;
+			padding-bottom: 0.5rem;
+			font-size: 0.8rem;
+		}
+		.fields label,
+		.all > span {
+			color: var(--muted);
+			font-size: 0.9rem;
+		}
+		/* Short labels, which still say everything to screen readers */
+		.fields label {
+			text-transform: capitalize;
+		}
+		.album {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.fields .field select {
+			padding-right: 1.5rem;
+			background-position: right center;
+		}
+		.fields .two {
+			flex-wrap: nowrap;
+		}
+		.fields .two .field:first-child {
+			flex: 1;
+		}
+		.fields .two .short {
+			grid-template-columns: auto 3rem;
+			width: auto;
+		}
+		/* The row is the field. */
+		.fields .field input,
+		.fields .field select,
+		.track .main input {
+			min-height: 44px;
+			padding-left: 0;
+			border-color: transparent;
+			border-radius: 8px;
+			background-color: transparent;
+		}
+		.fields .field input,
+		.track .main input {
+			padding-right: 0;
+		}
+		:is(.fields .field, .track .main) :is(input, select):focus-visible {
+			outline-offset: 0;
+		}
+		.all {
+			margin-block: 0.85rem;
+		}
+		.main small {
+			display: none;
+		}
+		li {
+			padding: 0;
+		}
+		li:first-child {
+			border-top: 0;
+		}
+		.track {
+			align-items: center;
+		}
+		.opened {
+			padding-bottom: 0.6rem;
+		}
+		.own {
+			margin: 0 0 0.75rem;
+		}
+		.tiny.main {
+			width: 1.9rem;
+		}
+		.tiny.main input {
+			color: var(--muted);
+			appearance: textfield;
+		}
+		.tiny.main input::-webkit-inner-spin-button {
+			display: none;
+		}
+		.grow.main {
+			flex: 1 1 0;
+		}
+		.state {
+			order: 0;
+			flex: none;
+		}
+		.toggle {
+			margin-right: -10px;
+		}
+		/* What needs attention has a line of its own. */
+		.state:has(:global(.note:not(.brief))) {
+			order: 3;
+			flex-basis: 100%;
+			padding-bottom: 0.5rem;
 		}
 		.tools {
 			display: grid;
@@ -291,12 +452,15 @@
 		.tools details {
 			grid-column: 1 / -1;
 		}
-		/* Number, title and a button. The rest comes below them. */
-		.grow {
-			flex-basis: calc(100% - 4.5rem - 48px - 1rem - 2px);
+		/* The rest of an open song starts on a new line. */
+		.opened::after {
+			content: '';
+			order: 1;
+			flex-basis: 100%;
+			margin-top: -0.5rem;
 		}
 		.extra {
-			order: 1;
+			order: 2;
 		}
 		.grow.extra {
 			flex-basis: calc(100% - 5rem - 2px);

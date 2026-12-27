@@ -134,21 +134,21 @@
 	@media (width < 800px) {
 		/* Next to the button for the navigation, or a disc at the other end once that is open. */
 		section {
-			inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)) calc(1.5rem + var(--dock));
+			inset: auto 16px calc(16px + env(safe-area-inset-bottom)) calc(24px + var(--dock));
 			height: var(--dock);
 			border-radius: var(--pill);
 			overflow: hidden;
 			transition: left var(--slide), translate var(--slide);
 			@starting-style {
-				translate: calc(100% + 1rem);
+				translate: calc(100% + 16px);
 			}
 		}
 		.small {
-			left: calc(100% - 1rem - var(--dock));
+			left: calc(100% - 16px - var(--dock));
 		}
 		.bar {
 			height: 100%;
-			padding: 0 0.8rem 0 0.7rem;
+			padding: 0 0.5rem 0 0.55rem;
 			/* Swipes are the player's own. */
 			touch-action: none;
 		}
@@ -156,6 +156,7 @@
 			overflow: hidden;
 		}
 		.art {
+			width: 42px;
 			--cover-radius: 50%;
 		}
 		.seek,

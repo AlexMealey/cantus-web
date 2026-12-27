@@ -122,6 +122,15 @@
 	}
 </script>
 
+{#snippet password()}
+	<form onsubmit={(e) => (e.preventDefault(), changePassword())}>
+		<input type="text" hidden autocomplete="username" value={app.user?.username} />
+		<Password id="current" label="Current password" bind:value={current} />
+		<Password id="next" label="New password" bind:value={next} isNew />
+		<button disabled={busy}>Change password</button>
+	</form>
+{/snippet}
+
 <main>
 	<div class="top">
 		{#if alone}
@@ -138,7 +147,7 @@
 	<p role="status">{status}</p>
 
 	{#if (alone || !phone.current) && (downloads.supported || app.can('upload') || app.can('edit_any') || app.can('merge'))}
-		<nav class={alone ? 'links' : 'row'} aria-label="Library">
+		<nav class={alone ? 'links rows' : 'row'} aria-label="Library">
 			{#if downloads.supported}<a class="button quiet" href="/downloads"><Icon name="download" size={20} />Downloads</a>{/if}
 			{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history"><Icon name="history" size={20} />History and undo</a>{/if}
 			{#if app.can('merge')}<a class="button quiet" href="/duplicates"><Icon name="copy" size={20} />Duplicates</a>{/if}
@@ -248,7 +257,7 @@
 		{:else}
 			<section>
 				<h2>Devices</h2>
-				<ul class="list">
+				<ul class="list rows">
 					{#each devices as device (device.id)}
 						<li>
 							<div>
@@ -265,13 +274,15 @@
 			</section>
 
 			<section>
-				<h2>Password</h2>
-				<form onsubmit={(e) => (e.preventDefault(), changePassword())}>
-					<input type="text" hidden autocomplete="username" value={app.user?.username} />
-					<Password id="current" label="Current password" bind:value={current} />
-					<Password id="next" label="New password" bind:value={next} isNew />
-					<button disabled={busy}>Change password</button>
-				</form>
+				{#if alone}
+					<details class="rows">
+						<summary>Change password</summary>
+						{@render password()}
+					</details>
+				{:else}
+					<h2>Password</h2>
+					{@render password()}
+				{/if}
 			</section>
 		{/if}
 	</div>
@@ -300,11 +311,24 @@
 	}
 	.links {
 		display: grid;
-		gap: 0.5rem;
-		margin-top: 1.5rem;
+		margin-top: 1rem;
 	}
+	/* Rows that lead to other pages */
 	.links a {
+		--chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a9a9b6' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 4 4 4-4 4'/%3E%3C/svg%3E");
 		justify-content: flex-start;
+		padding-inline: 0;
+		border-radius: 0;
+		background: var(--chevron) no-repeat right center;
+		box-shadow: none;
+	}
+	details form {
+		padding: 0.25rem 0 14px;
+		border: 0;
+	}
+	details summary {
+		display: flex;
+		align-items: center;
 	}
 	.tabs {
 		display: flex;

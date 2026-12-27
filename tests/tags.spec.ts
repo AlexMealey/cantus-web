@@ -54,7 +54,8 @@ test('tags come from files, people and online suggestions, and lead to songs', a
 	const own = form.getByRole('group', { name: 'Tags of Night' });
 	await own.getByLabel('New tag').fill('late');
 	await own.getByLabel('Kind of tag').selectOption('Mood');
-	await own.getByRole('button', { name: 'Add', exact: true }).click();
+	await own.getByLabel('New tag').press('Enter');
+	await expect(own.getByLabel('New tag')).toBeFocused();
 	await expect(all.getByText('late')).toBeHidden();
 	await expectFits(page);
 	await shot(page, 'tags-upload');
@@ -103,4 +104,43 @@ test('tags come from files, people and online suggestions, and lead to songs', a
 	await page.getByRole('group', { name: 'Tags for all songs' }).getByRole('button', { name: 'Remove tag late' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('list', { name: 'Tags' }).getByRole('link')).toHaveText(['dream pop', 'Shoegaze']);
+});
+
+test('tags are typed one after another into one box', async ({ browser }) => {
+	const page = await newPage(browser);
+	await setUp(page);
+	await open(page, 'Add music');
+	await page.getByLabel('Choose files').setInputFiles([song('Dusk', 1, 'Evening'), song('Night', 2, 'Evening')]);
+	const form = page.getByRole('form', { name: 'Evening' });
+	const all = form.getByRole('group', { name: 'Tags for all songs' });
+	const field = all.getByLabel('New tag');
+	const tags = all.getByRole('button', { name: /^Remove tag/ });
+	const names = (...expected: string[]) =>
+		expect.poll(() => tags.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')!.slice(11)))).toEqual(expected);
+
+	await field.click();
+	await page.keyboard.type('shoegaze');
+	await page.keyboard.press('Enter');
+	// Not one key press, as on a phone
+	await field.fill('dream pop,');
+	await expect(field).toHaveValue('');
+	await page.keyboard.type('late; Late,');
+	await names('shoegaze', 'dream pop', 'late');
+	await expect(field).toBeFocused();
+	await page.keyboard.press('Backspace');
+	await names('shoegaze', 'dream pop');
+	await all.getByRole('button', { name: 'Remove tag shoegaze' }).click();
+	await names('dream pop');
+	await expect(tags).toBeFocused();
+	await field.fill('A tag with a name that is much longer than most phones are wide');
+	await expect(all.getByLabel('Kind of tag')).toBeVisible();
+	await field.fill('a name that is much longer than small phones are wide,');
+	if (test.info().project.name === 'phone') await page.setViewportSize({ width: 320, height: 700 });
+	await expectFits(page);
+	await shot(page, 'tag-box');
+	// What is typed but not entered still counts, and the button is pressed at once.
+	await field.fill('unheard');
+	await form.getByRole('button', { name: 'Add to library' }).click();
+	await page.getByRole('status').getByRole('link', { name: 'Evening' }).click();
+	await expect(page.getByRole('list', { name: 'Tags' }).getByRole('link', { name: 'unheard' })).toBeVisible();
 });

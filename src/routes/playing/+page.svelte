@@ -178,7 +178,7 @@
 	}
 	.player {
 		/* The art, or what takes its place. Its height never changes, so neither do the places of the controls. */
-		--stage: clamp(11rem, min(100vw - 2.5rem, 100svh - 24rem), 26rem);
+		--stage: clamp(11rem, min(100vw - 2.5rem, 100svh - 24.5rem), 26rem);
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;

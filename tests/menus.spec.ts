@@ -69,6 +69,16 @@ test('corrects one song without leaving the page', async ({ browser }) => {
 	await expect(page.locator('main').getByText('Ana, Ben')).toBeVisible();
 
 	await open(page, 'Account');
+	await shot(page, 'account');
+	// Phones fold the password away.
+	const current = page.getByLabel('Current password', { exact: true });
+	if (test.info().project.name === 'phone') {
+		await expect(current).toBeHidden();
+		await page.locator('summary').filter({ hasText: 'Change password' }).click();
+	}
+	await expect(current).toBeVisible();
+	await expectFits(page);
+	await shot(page, 'account-password');
 	await page.getByRole('link', { name: 'History and undo' }).click();
 	await page.getByRole('button', { name: 'Undo: Edited song “Low Tide”' }).click();
 	await expect(page.getByText('Nothing to undo.')).toBeVisible();

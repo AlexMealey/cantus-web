@@ -38,4 +38,14 @@
 		text-align: left;
 		overflow-wrap: anywhere;
 	}
+	@media (width < 800px) {
+		.hints {
+			margin: 0 0 0.5rem;
+		}
+		button {
+			min-height: 32px;
+			padding: 0.2rem 0.75rem;
+			font-size: 0.9rem;
+		}
+	}
 </style>
