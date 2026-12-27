@@ -48,9 +48,9 @@ useServer(() => ({
 
 const stored = () => [...files.keys()].map((path) => path.split('.').pop()).sort();
 
-async function addSong(page: Page, keep: boolean) {
+async function addSong(page: Page, keep: boolean, seconds = 20) {
 	await open(page, 'Add music');
-	const song = flac(melody(1, 44100, { seconds: 20 }), 44100);
+	const song = flac(melody(1, 44100, { seconds }), 44100);
 	await page.getByLabel('Choose files').setInputFiles({ name: 'one.flac', mimeType: 'audio/flac', buffer: song });
 	await makeAlbum(page, 'Evening', 'Ana');
 	await page.getByLabel('Song title').fill('One');
@@ -125,4 +125,28 @@ test('keeps FLAC originals unless someone unticks that', async ({ browser }) => 
 	await page.locator('main').getByRole('button', { name: 'More for One', exact: true }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Play in high quality', exact: true }).click();
 	await expect.poll(() => audio(page)).toMatchObject({ kind: 'audio', plays: true });
+});
+
+test('goes on with a song that is converted while it plays', async ({ browser }) => {
+	test.setTimeout(60_000);
+	const page = await newPage(browser);
+	await watchAudio(page);
+	await setUp(page);
+	// Too long for the browser to load all of it at once
+	await addSong(page, false, 400);
+	await page.getByRole('button', { name: 'One' }).first().click();
+	await expect.poll(() => audio(page)).toMatchObject({ kind: 'audio', plays: true });
+	await page.evaluate(() => {
+		const { players, errors } = Object.assign(window as never as { players: HTMLAudioElement[]; errors: number }, { errors: 0 });
+		players[0].addEventListener('error', () => ((window as never as { errors: number }).errors = errors + 1));
+	});
+	await expect.poll(stored, { timeout: 30_000 }).toEqual(['opus']);
+	await page.waitForTimeout(500);
+	// These parts have to come from the server.
+	for (const place of [200, 350]) {
+		await page.evaluate((at) => ((window as never as { players: HTMLAudioElement[] }).players[0].currentTime = at), place);
+		await expect.poll(() => page.evaluate(() => (window as never as { players: HTMLAudioElement[] }).players[0].currentTime)).toBeGreaterThan(place + 0.5);
+	}
+	expect(await page.evaluate(() => (window as never as { errors: number }).errors)).toBe(0);
+	await expect(page.getByText('This song could not be played.')).toHaveCount(0);
 });
