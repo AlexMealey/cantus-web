@@ -62,19 +62,20 @@
 
 <main class="wide glow">
 	<div class="row top">
-		<span class="avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+		<a class="avatar" href="/settings?tab=account" aria-label="Account" title="Account">{name.charAt(0).toUpperCase()}</a>
 		<span class="server">{app.server?.name}</span>
 		<div class="links">
 			{#if app.can('upload')}<a href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
-			<a href="/settings" aria-label="Settings"><Icon name="settings" /></a>
 		</div>
 	</div>
 	<div class="greeting"><Logo size={44} /><h1>Hi, {name}</h1></div>
 	{#if install.suggested}
 		<div class="card row install">
 			<span>Install Cantus to open it like any other app.</span>
-			<button onclick={() => install.start()}>Install</button>
-			<button class="quiet" onclick={() => install.dismiss()}>Not now</button>
+			<div class="row pair">
+				<button onclick={() => install.start()}>Install</button>
+				<button class="quiet" onclick={() => install.dismiss()}>Not now</button>
+			</div>
 		</div>
 	{/if}
 	<RunningParties />
@@ -123,7 +124,9 @@
 		/* It sits over the brightest light. */
 		background: var(--glass);
 		box-shadow: var(--edge);
+		color: var(--text);
 		font-size: 1.35rem;
+		text-decoration: none;
 	}
 	.links {
 		display: flex;
@@ -183,6 +186,9 @@
 		margin-top: 1rem;
 		background: var(--on-feature);
 		color: var(--text);
+	}
+	.install > .pair {
+		flex: 1 0 auto;
 	}
 	.install span {
 		flex: 1 1 14rem;

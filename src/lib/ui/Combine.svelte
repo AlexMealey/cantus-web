@@ -59,7 +59,7 @@
 			You can undo this for 30 days.
 		</p>
 		<p class="error" role="alert">{error}</p>
-		<div class="row">
+		<div class="row pair">
 			<button disabled={busy} onclick={combine}>Combine</button>
 			<button class="quiet" disabled={busy} onclick={() => (chosen = undefined)}>Back</button>
 		</div>

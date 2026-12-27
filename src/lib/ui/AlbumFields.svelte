@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends TrackForm">
-	import { onMount, type Snippet } from 'svelte';
+	import { flushSync, onMount, type Snippet } from 'svelte';
 	import type { AlbumForm, TrackForm } from '#lib/albums/form.svelte.js';
 	import { ApiError, messageOf, unwrap } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
@@ -9,7 +9,7 @@
 	import { splitArtists } from '#lib/upload/albums.js';
 	import { sharedTags, shareTags } from '#lib/tags.js';
 	import FindAlbum from './FindAlbum.svelte';
-	import Icon from './Icon.svelte';
+	import Icon, { type IconName } from './Icon.svelte';
 	import { knownTags } from './knownTags.svelte.js';
 	import TagInput from './TagInput.svelte';
 
@@ -22,6 +22,13 @@
 	let searching = $state(false);
 	/** The songs whose own tags are shown */
 	let tagging = $state.raw<T[]>([]);
+	/** The songs that show everything on phones. Larger screens have room for it. */
+	let opened = $state.raw<T[]>([]);
+	const toggle = (list: T[], track: T) => (list.includes(track) ? list.filter((other) => other !== track) : [...list, track]);
+	/** The browser can only point at a mistake that is visible by the time this returns. */
+	function reveal(track: T) {
+		if (!opened.includes(track)) flushSync(() => (opened = [...opened, track]));
+	}
 	const shared = $derived(sharedTags(album.tracks));
 	onMount(() => {
 		void lookup.check().catch(() => {});
@@ -113,11 +120,16 @@
 	</div>
 </div>
 
-<div class="row">
+{#snippet tool(icon: IconName, label: string, brief: string, run: () => unknown, disabled = false)}
+	<button type="button" class="quiet" aria-label={label} {disabled} onclick={run}>
+		<Icon name={icon} size={20} /><span class="long">{label}</span><span class="brief">{brief}</span>
+	</button>
+{/snippet}
+<div class="row tools">
 	{#if lookup.enabled}
-		<button type="button" class="quiet" onclick={() => (finding = true)}><Icon name="find" size={20} />Find on MusicBrainz</button>
-		<button type="button" class="quiet" disabled={searching} onclick={findAllLyrics}><Icon name="lyrics" size={20} />Find all lyrics</button>
-		<button type="button" class="quiet" disabled={searching} onclick={findTags}><Icon name="tag" size={20} />Find tags</button>
+		{@render tool('find', 'Find info on MusicBrainz', 'Info', () => (finding = true))}
+		{@render tool('lyrics', 'Find all lyrics', 'Lyrics', findAllLyrics, searching)}
+		{@render tool('tag', 'Find tags', 'Tags', findTags, searching)}
 	{/if}
 	<details>
 		<summary>Change all songs</summary>
@@ -140,15 +152,17 @@
 <ol>
 	{#each album.tracks as track (track)}
 		<li>
-			<div class="track">
-				<label class="tiny"><small aria-hidden="true">Disc</small><input aria-label="Disc" type="number" min="1" max="999" required bind:value={track.disc} /></label>
+			<div class={['track', opened.includes(track) && 'opened']}>
+				<label class="tiny extra"><small aria-hidden="true">Disc</small><input aria-label="Disc" type="number" min="1" max="999" required oninvalid={() => reveal(track)} bind:value={track.disc} /></label>
 				<label class="tiny"><small aria-hidden="true">Track</small><input aria-label="Track number" type="number" min="1" max="9999" required bind:value={track.number} /></label>
 				<label class="grow"><small aria-hidden="true">Title</small><input aria-label="Song title" bind:value={track.title} required maxlength="300" /></label>
-				<label class="grow"><small aria-hidden="true">Artists</small><input aria-label="Song artists" bind:value={track.artists} placeholder={album.artists} /></label>
-				<button type="button" class="quiet icon" aria-label="Lyrics of {track.title}" onclick={() => editLyrics(track)}><Icon name="lyrics" /></button>
-				<button type="button" class="quiet icon" aria-label="Tags of {track.title}" title="Tags" aria-expanded={tagging.includes(track)}
-					onclick={() => (tagging = tagging.includes(track) ? tagging.filter((other) => other !== track) : [...tagging, track])}><Icon name="tag" /></button>
-				<button type="button" class="quiet icon" aria-label="Leave out {track.title}" onclick={() => onremove(track)}><Icon name="remove" /></button>
+				<label class="grow extra"><small aria-hidden="true">Artists</small><input aria-label="Song artists" bind:value={track.artists} placeholder={album.artists} /></label>
+				<button type="button" class="quiet icon toggle" aria-label="Details of {track.title}" title="Details" aria-expanded={opened.includes(track)}
+					onclick={() => (opened = toggle(opened, track))}><Icon name="more" /></button>
+				<button type="button" class="quiet icon extra" aria-label="Lyrics of {track.title}" onclick={() => editLyrics(track)}><Icon name="lyrics" /><span class="brief">Lyrics</span></button>
+				<button type="button" class="quiet icon extra" aria-label="Tags of {track.title}" title="Tags" aria-expanded={tagging.includes(track)}
+					onclick={() => (tagging = toggle(tagging, track))}><Icon name="tag" /><span class="brief">Tags</span></button>
+				<button type="button" class="quiet icon extra" aria-label="Leave out {track.title}" onclick={() => onremove(track)}><Icon name="remove" /><span class="brief">Leave out</span></button>
 			</div>
 			{#if tagging.includes(track)}
 				<div class="own"><TagInput label="Tags of {track.title}" tags={track.tags} onchange={(tags) => (track.tags = tags)} /></div>
@@ -176,6 +190,10 @@
 		gap: 0.75rem;
 		align-content: start;
 		width: 9rem;
+	}
+	.cover .button {
+		padding-inline: 0.75rem;
+		white-space: nowrap;
 	}
 	.cover img {
 		width: 100%;
@@ -228,5 +246,58 @@
 	.grow {
 		flex: 1 1 10rem;
 		min-width: 0;
+	}
+	.brief,
+	.toggle {
+		display: none !important;
+	}
+	@media (width < 800px) {
+		.long {
+			display: none;
+		}
+		.brief {
+			display: inline !important;
+		}
+		.toggle {
+			display: grid !important;
+		}
+		.tools {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 0.5rem;
+		}
+		.tools button {
+			gap: 0.4rem;
+			padding-inline: 0.5rem;
+		}
+		.tools details {
+			grid-column: 1 / -1;
+		}
+		/* Number, title and a button. The rest comes below them. */
+		.grow {
+			flex-basis: calc(100% - 4.5rem - 48px - 1rem - 2px);
+		}
+		.extra {
+			order: 1;
+		}
+		.grow.extra {
+			flex-basis: calc(100% - 5rem - 2px);
+		}
+		button.extra {
+			display: flex;
+			flex: 1 0 auto;
+			justify-content: center;
+			gap: 0.3rem;
+			width: auto;
+			padding-inline: 0.4rem;
+			font-size: 0.9rem;
+		}
+		button.extra :global(svg) {
+			width: 18px;
+			height: 18px;
+		}
+		.track:not(.opened) .extra {
+			display: none;
+		}
 	}
 </style>

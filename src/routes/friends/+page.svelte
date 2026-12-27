@@ -36,7 +36,7 @@
 			<section class="card along" aria-label="Listening along">
 				<div>
 					<strong>Listening along with {now?.host.username}</strong>
-					<p class="muted">{song ? `${song.title} · ${names(song.artists)}` : 'Waiting for the next song'}</p>
+					<p class="muted">{!party.connected ? 'Connecting…' : song ? `${song.title} · ${names(song.artists)}` : 'Waiting for the next song'}</p>
 				</div>
 				<button class="quiet" onclick={() => party.leave()}><Icon name="stop" size={20} />Stop listening along</button>
 			</section>
@@ -118,7 +118,7 @@
 			{/each}
 		</ul>
 		{#if party.isHost}<div class="invite"><InvitePeople invited={now.invited.map(({ id }) => id)} onchange={(id, on) => party.invite(id, on)} /></div>{/if}
-		<div class="row">
+		<div class="row pair">
 			<button class="quiet" onclick={() => party.leave()}><Icon name="leave" size={20} />Leave</button>
 			{#if party.isHost}<button class="quiet" onclick={() => ending?.showModal()}><Icon name="stop" size={20} />End for everyone</button>{/if}
 		</div>
@@ -137,7 +137,7 @@
 	<dialog bind:this={ending} aria-labelledby="end-title">
 		<h2 id="end-title">{title}</h2>
 		<p>{text}</p>
-		<div class="row">
+		<div class="row pair">
 			<button class="danger" onclick={() => (ending?.close(), party.manage({ type: 'end' }))}>{yes}</button>
 			<button class="quiet" onclick={() => ending?.close()}>{no}</button>
 		</div>

@@ -108,14 +108,14 @@
 					<TagInput label="Tags" {tags} {suggested} onchange={(changed) => (tags = changed)} />
 				</div>
 				<p role="status">{status}</p>
-				<div class="row">
+				<div class="row pair">
 					{#if lookup.enabled}<button type="button" class="quiet" onclick={findTags}><Icon name="tag" size={20} />Find tags</button>{/if}
 					<button type="button" class="quiet" onclick={() => lyrics.editSong(song.recordingId, title, names(song.artists.slice(0, 1)), song.duration)}>
 						<Icon name="lyrics" size={20} />Lyrics
 					</button>
 				</div>
 			</fieldset>
-			<div class="row">
+			<div class="row pair">
 				<button disabled={!saved || busy}>Save</button>
 				<button type="button" class="quiet" onclick={() => songEditor.close()}>Cancel</button>
 			</div>

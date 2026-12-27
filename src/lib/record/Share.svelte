@@ -32,7 +32,7 @@
 		<h2 id="share-title">“{party.state?.name ?? name}” is shared</h2>
 		<p>Open Cantus on your phone and choose “Control” on Home.</p>
 		<ScreenGuests />
-		<div class="row">
+		<div class="row pair">
 			<button onclick={() => dialog?.close()}>Done</button>
 			<button class="quiet" onclick={() => (party.stopSharing(), dialog?.close())}>Stop sharing</button>
 		</div>
@@ -47,7 +47,7 @@
 				<div class="field"><label for="screen-name">Name</label><input id="screen-name" bind:value={name} required maxlength="60" /></div>
 				<InvitePeople {invited} onchange={(id, on) => (invited = on ? [...invited, id] : invited.filter((other) => other !== id))} />
 				<p class="error" role="alert">{error}</p>
-				<div class="row">
+				<div class="row pair">
 					<button disabled={busy}>Share screen</button>
 					<button type="button" class="quiet" onclick={() => dialog?.close()}>Cancel</button>
 				</div>

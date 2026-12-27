@@ -77,7 +77,7 @@
 	<dialog bind:this={dialog} aria-labelledby="forget-title">
 		<h2 id="forget-title">Delete the music for good?</h2>
 		<p>This frees {size(forgetting?.kept_bytes ?? 0)}. “{forgetting?.summary}” cannot be brought back afterwards.</p>
-		<div class="row">
+		<div class="row pair">
 			<button class="danger" onclick={forget}>Delete for good</button>
 			<button class="quiet" onclick={() => dialog?.close()}>Keep it</button>
 		</div>

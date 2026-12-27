@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, openSettings, press, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, openSettings, press, setUp, shot, showDetails, useServer } from './server';
 
 // Stands in for MusicBrainz, the Cover Art Archive and LRCLIB.
 const mbid = 'e32a3f0b-1c19-3170-bb1c-650893774744';
@@ -70,7 +70,31 @@ test('fills in an album from MusicBrainz, follows its lyrics and undoes an edit'
 	const form = page.getByRole('form', { name: 'Tones' });
 	await expect(form.getByText('Uploaded · With lyrics')).toHaveCount(2);
 	await expect(page.getByText('left out')).toBeHidden();
-	await page.getByRole('button', { name: 'Find on MusicBrainz' }).click();
+	if (test.info().project.name === 'phone') {
+		// Narrower than most phones
+		const size = page.viewportSize()!;
+		await page.setViewportSize({ width: 360, height: size.height });
+		const tops = (names: string[]) => Promise.all(names.map(async (name) => (await form.getByRole('button', { name, exact: true }).boundingBox())!.y));
+		for (const names of [['Find info on MusicBrainz', 'Find all lyrics', 'Find tags'], ['Add to library', 'Discard']]) {
+			expect(new Set(await tops(names)).size, names.join()).toBe(1);
+		}
+		await expectFits(page);
+		// A mistake in a hidden field shows itself.
+		await showDetails(page);
+		expect(new Set(await tops(['Lyrics of First Tone', 'Tags of First Tone', 'Leave out First Tone'])).size).toBe(1);
+		const [title, disc] = await Promise.all(['Song title', 'Disc'].map(async (name) => (await page.getByLabel(name, { exact: true }).first().boundingBox())!));
+		expect(disc.y).toBeGreaterThan(title.y);
+		expect(title.width).toBeGreaterThan(120);
+		await page.getByLabel('Disc', { exact: true }).first().fill('');
+		await page.getByRole('button', { name: /^Details of/ }).first().click();
+		await expect(page.getByLabel('Disc', { exact: true }).first()).toBeHidden();
+		await page.getByRole('button', { name: 'Add to library' }).click();
+		await expect(page.getByLabel('Disc', { exact: true }).first()).toBeFocused();
+		await page.getByLabel('Disc', { exact: true }).first().fill('1');
+		await page.screenshot({ path: `${process.env.SHOTS ?? 'test-results'}/upload-360.png`, fullPage: true });
+		await page.setViewportSize(size);
+	}
+	await page.getByRole('button', { name: 'Find info on MusicBrainz' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Find on MusicBrainz' });
 	await expect(dialog.getByText('EP · 2001 · DE · CD · 2 songs')).toBeVisible();
 	await shot(page, 'musicbrainz');
@@ -86,6 +110,7 @@ test('fills in an album from MusicBrainz, follows its lyrics and undoes an edit'
 
 	// Edit it, with other lyrics.
 	await press(page, 'Edit');
+	await showDetails(page);
 	await page.getByRole('button', { name: 'Lyrics of Opening' }).click();
 	const lyrics = page.getByRole('dialog', { name: 'Lyrics of Opening' });
 	await expect(lyrics.getByLabel('Lyrics', { exact: true })).toHaveValue('[00:00.50]From a file');
@@ -115,6 +140,7 @@ test('fills in an album from MusicBrainz, follows its lyrics and undoes an edit'
 	await page.getByLabel('Artists for all songs').fill('Everyone');
 	await page.getByRole('button', { name: 'Use for all' }).click();
 	await expect(page.getByLabel('Song artists').nth(1)).toHaveValue('Everyone');
+	await showDetails(page, 1);
 	await page.getByRole('button', { name: 'Leave out Closing' }).click();
 	await expectFits(page);
 	await shot(page, 'edit-album');
@@ -122,7 +148,7 @@ test('fills in an album from MusicBrainz, follows its lyrics and undoes an edit'
 	await expect(page.getByRole('heading', { name: 'Wrong' })).toBeVisible();
 	await expect(page.getByText('1 song ·')).toBeVisible();
 
-	await open(page, 'Settings');
+	await open(page, 'Account');
 	await page.getByRole('link', { name: 'History and undo' }).click();
 	await expect(page.locator('main li')).toHaveCount(2);
 	await expectFits(page);
@@ -185,11 +211,11 @@ test('finds different files of the same song', async ({ browser }) => {
 	await expect(pairs).toHaveCount(1);
 	await pair.getByRole('button', { name: 'Keep this one' }).first().click();
 	await expect(page.getByText('There is nothing to decide.')).toBeVisible();
-	await open(page, 'Settings');
+	await open(page, 'Account');
 	await page.getByRole('link', { name: 'History and undo' }).click();
 	await page.getByRole('button', { name: /^Undo: Combined copies/ }).click();
 	await expect(page.getByText('Nothing to undo.')).toBeVisible();
-	await open(page, 'Settings');
+	await open(page, 'Account');
 	await page.getByRole('link', { name: 'Duplicates' }).click();
 	await expect(pairs).toHaveCount(1);
 });
@@ -202,6 +228,7 @@ test('renames and combines artists and albums, and empties the trash', async ({ 
 		await choose(page, fixture(name));
 		await page.getByLabel('Album title').fill(`By ${artist}`);
 		await page.getByLabel('Album artists').fill(artist);
+		await showDetails(page);
 		await page.getByLabel('Song artists').fill('');
 		await page.getByRole('button', { name: 'Add to library' }).click();
 		await expect(page.getByRole('status').getByRole('link', { name: `By ${artist}`, exact: true })).toBeVisible();
@@ -232,7 +259,7 @@ test('renames and combines artists and albums, and empties the trash', async ({ 
 	await press(page, 'Delete');
 	await page.getByRole('button', { name: 'Delete album' }).click();
 	await expect(page.getByRole('heading', { name: 'Your music starts here' })).toBeVisible();
-	await open(page, 'Settings');
+	await open(page, 'Account');
 	await page.getByRole('link', { name: 'History and undo' }).click();
 	await expect(page.locator('main li')).toHaveCount(4);
 	await expect(page.getByText('Undo the newer changes to the same music first.').first()).toBeVisible();

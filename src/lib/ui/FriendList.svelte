@@ -98,7 +98,7 @@
 					<span class="muted">Together</span>
 				{:else if friend.listening && !mine(friend)}
 					<button class="quiet" disabled={busy} aria-label="{inParty(friend) ? 'Join party with' : 'Listen along with'} {friend.username}" onclick={() => join(friend)}>
-						<Icon name="headphones" size={20} />{inParty(friend) ? 'Join party' : 'Listen along'}
+						<Icon name="headphones" size={20} />{inParty(friend) ? 'Join' : 'Listen'}<span class="long">{inParty(friend) ? 'party' : 'along'}</span>
 					</button>
 				{/if}
 			</li>
@@ -143,6 +143,10 @@
 	.song {
 		display: block;
 	}
+	/* The gap between words, not the one after the icon */
+	.long {
+		margin-left: -0.35rem;
+	}
 	.check {
 		margin-top: 1rem;
 	}
@@ -150,11 +154,11 @@
 		display: block;
 	}
 	@media (width < 480px) {
-		li {
-			flex-wrap: wrap;
+		.long {
+			display: none;
 		}
 		li button {
-			width: 100%;
+			padding-inline: 1rem;
 		}
 	}
 </style>

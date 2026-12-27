@@ -53,7 +53,7 @@
 			<InvitePeople {invited} onchange={(id, on) => (invited = on ? [...invited, id] : invited.filter((other) => other !== id))} />
 		{/if}
 		<p class="error" role="alert">{error}</p>
-		<div class="row">
+		<div class="row pair">
 			<button disabled={busy}>Start party</button>
 			<button type="button" class="quiet" onclick={() => dialog?.close()}>Cancel</button>
 		</div>

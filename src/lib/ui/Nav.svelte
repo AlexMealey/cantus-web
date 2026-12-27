@@ -12,7 +12,7 @@
 	let { docked = false, away = false }: { docked?: boolean; away?: boolean } = $props();
 	let nav: HTMLElement;
 
-	/** The phone's bar shows only icons, and `solid` for the current page. It leaves out `wide` ones; Home and Settings link to them. */
+	/** The phone's bar shows only icons, and `solid` for the current page. It leaves out `wide` ones; Home and Account link to them. */
 	type Link = { href: string; label: string; icon: IconName } & ({ solid: IconName; wide?: false } | { wide: true; solid?: undefined });
 	const links = $derived<Link[]>([
 		{ href: '/', label: 'Home', icon: 'home', solid: 'homeSolid' },

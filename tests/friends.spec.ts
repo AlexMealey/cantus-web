@@ -66,11 +66,29 @@ test('friends listen along until someone stops or plays something else', async (
 	await openPlaying(ana);
 	await expect(player(ana).getByRole('button', { name: 'Next' })).toBeDisabled();
 
+	// All of the pill leads to the friends, except for its button.
+	await open(ana, 'Home');
+	const pill = ana.getByRole('status').filter({ hasText: 'Listening with root' });
+	await shot(ana, 'pill');
+	expect((await pill.boundingBox())!.height).toBeLessThanOrEqual(48);
+	await pill.click({ position: { x: 8, y: 24 } });
+	await expect(ana.getByRole('region', { name: 'Listening along' })).toBeVisible();
+	await expect(pill).toBeHidden();
+	await open(ana, 'Home');
+	await pill.getByRole('button', { name: 'Stop listening along' }).click();
+	await expect(pill).toBeHidden();
+	await expect(ana.getByRole('heading', { name: 'Hi, ana' })).toBeVisible();
+	await open(ana, 'Friends');
+	await ana.getByRole('button', { name: 'Listen along with root' }).click();
+	await expect(ana.getByRole('region', { name: 'Listening along' })).toBeVisible();
+	await open(ana, 'Home');
+	await expect(pill).toBeVisible();
+
 	// Playing something else ends it, without touching what root hears.
 	await evening(ana);
 	await ana.getByRole('button', { name: 'Other' }).first().click();
 	await expect(player(ana).getByText('Other')).toBeVisible();
-	await expect(ana.getByText('Listening along')).toBeHidden();
+	await expect(ana.getByText('Listening with root')).toBeHidden();
 	await expect.poll(async () => (await sample(ana)).paused).toBe(false);
 	await openPlaying(ana);
 	await expect(player(ana).getByRole('button', { name: 'Previous' })).toBeEnabled();

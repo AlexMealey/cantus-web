@@ -14,7 +14,7 @@ test('makes controls see-through until someone turns it off', async ({ browser }
 	await setUp(page);
 	await open(page, 'Settings');
 	const glass = page.getByRole('switch', { name: 'See-through buttons and bars' });
-	const quiet = page.getByRole('link', { name: 'History and undo' });
+	const quiet = page.locator('main').getByRole('link', { name: test.info().project.name === 'phone' ? 'Account' : 'History and undo' });
 	await expect(glass).toBeChecked();
 	expect(await nav(page)).toEqual({ blurred: true, solid: false });
 	await expect(quiet).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.12)');

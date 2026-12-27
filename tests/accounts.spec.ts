@@ -55,7 +55,7 @@ test('invites someone, changes their access and resets their password', async ({
 	await expect(late.getByText('Signed in as ana')).toBeVisible();
 
 	// The reset ended Ana's old session, which she notices at the next request.
-	await ana.getByRole('link', { name: 'Settings' }).click();
+	await ana.getByRole('link', { name: 'Account' }).click();
 	await expect(ana.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
 
@@ -87,8 +87,18 @@ test('stays signed in through expiry, several tabs and being offline', async ({ 
 	await shot(page, 'settings');
 
 	// The arrow keys go through the tabs, and a reload stays on the chosen one.
+	// Phones have the account on a screen of its own instead.
 	const tab = (name: string) => page.getByRole('tab', { name });
-	await tab('Account').press('ArrowRight');
+	if (test.info().project.name === 'phone') {
+		await expect(tab('General')).toBeHidden();
+		await page.locator('main').getByRole('link', { name: 'Settings', exact: true }).click();
+		await expect(tab('General')).toHaveAttribute('aria-selected', 'true');
+		await expect(tab('Account')).toBeHidden();
+		await tab('Server').click();
+		await tab('Server').press('ArrowRight');
+	} else {
+		await tab('Account').press('ArrowRight');
+	}
 	await expect(tab('General')).toBeFocused();
 	await expect(page.getByRole('heading', { name: 'Look' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Password' })).toBeHidden();
@@ -105,9 +115,8 @@ test('stays signed in through expiry, several tabs and being offline', async ({ 
 	await page.waitForFunction(() => [...document.fonts].some((font) => font.status === 'loaded'));
 
 	// Signing out works offline, and reaches the other tab.
-	await page.getByRole('link', { name: 'Settings' }).click();
+	await page.getByRole('link', { name: 'Account' }).click();
 	await expect(page.getByRole('alert')).toContainText('Could not reach the server');
-	await page.getByRole('tab', { name: 'Account' }).click();
 	await page.getByRole('button', { name: 'Sign out of this device' }).click();
 	await expect(second.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });

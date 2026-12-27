@@ -86,8 +86,8 @@ export async function pickColour(page: Page, label: string, colour: string) {
 	await picker.getByLabel('Colour code').fill(colour);
 }
 
-/** Opens a page from the navigation. Phones reach adding music and the settings from Home. */
-export async function open(page: Page, name: 'Home' | 'Search' | 'Playlists' | 'Add music' | 'Friends' | 'Settings') {
+/** Opens a page from the navigation. Phones reach adding music and the account from Home, and the settings from there. */
+export async function open(page: Page, name: 'Home' | 'Search' | 'Playlists' | 'Add music' | 'Friends' | 'Account' | 'Settings') {
 	const nav = page.getByRole('navigation');
 	const phone = test.info().project.name === 'phone';
 	// The playing song has a phone's whole screen.
@@ -99,9 +99,14 @@ export async function open(page: Page, name: 'Home' | 'Search' | 'Playlists' | '
 	// While a song is loaded, the phone's navigation is behind a button.
 	const menu = page.getByRole('button', { name: 'Open navigation' });
 	if (await menu.isVisible()) await menu.click();
-	if (phone && (name === 'Add music' || name === 'Settings')) {
+	const main = page.locator('main');
+	if (phone && (name === 'Add music' || name === 'Account' || name === 'Settings')) {
 		await nav.getByRole('link', { name: 'Home' }).click();
-		await page.locator('main').getByRole('link', { name }).first().click();
+		await main.getByRole('link', { name: name === 'Settings' ? 'Account' : name, exact: true }).first().click();
+		if (name === 'Settings') await main.getByRole('link', { name, exact: true }).click();
+	} else if (name === 'Account') {
+		await nav.getByRole('link', { name: 'Settings' }).first().click();
+		await page.getByRole('tab', { name }).click();
 	} else {
 		await nav.getByRole('link', { name }).first().click();
 	}
@@ -122,8 +127,15 @@ export async function openQueue(page: Page) {
 	await expect(page.getByRole('region', { name: 'Queue' })).toBeVisible();
 }
 
-/** Opens one of the tabs in the settings. */
+/** Phones show only the number and title of a song in the album form until someone asks for more. */
+export async function showDetails(page: Page, index = 0) {
+	const button = page.getByRole('button', { name: /^Details of/ }).nth(index);
+	if (test.info().project.name === 'phone' && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
+}
+
+/** Opens one of the tabs in the settings. On phones, the account is a screen of its own. */
 export async function openSettings(page: Page, tab: 'General' | 'Music' | 'People' | 'Server' | 'Account') {
+	if (tab === 'Account') return open(page, 'Account');
 	await open(page, 'Settings');
 	await page.getByRole('tab', { name: tab }).click();
 	await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');

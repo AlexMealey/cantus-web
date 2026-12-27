@@ -70,7 +70,7 @@
 		<form onsubmit={(e) => (e.preventDefault(), rename())}>
 			<input aria-label="Name" bind:value={name} required maxlength="300" />
 			<p class="error" role="alert">{error}</p>
-			<div class="row"><button>Save</button><button type="button" class="quiet" onclick={() => dialog?.close()}>Cancel</button></div>
+			<div class="row pair"><button>Save</button><button type="button" class="quiet" onclick={() => dialog?.close()}>Cancel</button></div>
 		</form>
 	</dialog>
 	{#if combining}

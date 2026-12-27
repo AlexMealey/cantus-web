@@ -179,7 +179,7 @@
 		<h2 id="question-title">{menu.question.title}</h2>
 		<p>{menu.question.text}</p>
 		<p class="error" role="alert">{error}</p>
-		<div class="row">
+		<div class="row pair">
 			<button class="danger" disabled={busy} onclick={answer}>{menu.question.yes}</button>
 			<button class="quiet" disabled={busy} onclick={() => (menu.question = undefined)}>{menu.question.no}</button>
 		</div>

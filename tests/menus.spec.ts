@@ -68,7 +68,7 @@ test('corrects one song without leaving the page', async ({ browser }) => {
 	await expect(page.getByRole('link', { name: 'Now playing: High Tide' })).toBeVisible();
 	await expect(page.locator('main').getByText('Ana, Ben')).toBeVisible();
 
-	await open(page, 'Settings');
+	await open(page, 'Account');
 	await page.getByRole('link', { name: 'History and undo' }).click();
 	await page.getByRole('button', { name: 'Undo: Edited song “Low Tide”' }).click();
 	await expect(page.getByText('Nothing to undo.')).toBeVisible();

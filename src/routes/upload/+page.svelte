@@ -52,9 +52,9 @@
 		<div class={['drop', over && 'over']} role="group" aria-label="Choose music"
 			ondragover={(e) => (e.preventDefault(), (over = true))} ondragleave={() => (over = false)} ondrop={drop}>
 			<p>FLAC, MP3 or M4A. Drop files or folders here, or choose them. Lyrics in .lrc files are added to songs of the same name.</p>
-			<div class="row">
-				<label class="button"><Icon name="file" size={20} />Choose files<input type="file" multiple accept=".flac,.mp3,.m4a,.m4b,.lrc,audio/*" onchange={choose} /></label>
-				<label class="button quiet"><Icon name="folder" size={20} />Choose a folder<input type="file" webkitdirectory onchange={choose} /></label>
+			<div class="row pair">
+				<label class="button"><Icon name="file" size={20} />Files<input type="file" aria-label="Choose files" multiple accept=".flac,.mp3,.m4a,.m4b,.lrc,audio/*" onchange={choose} /></label>
+				<label class="button quiet"><Icon name="folder" size={20} />Folder<input type="file" aria-label="Choose a folder" webkitdirectory onchange={choose} /></label>
 			</div>
 		</div>
 		<div role="status">
@@ -108,10 +108,10 @@
 					</div>
 				{/if}
 				<p class="error" role="alert">{album.error}</p>
-				<div class="row">
+				{#if !album.ready}<p><small>Available once every song is uploaded.</small></p>{/if}
+				<div class="row pair">
 					<button disabled={!album.ready || album.busy}><Icon name="add" size={20} />{album.busy ? 'Adding…' : 'Add to library'}</button>
-					<button type="button" class="quiet" disabled={album.busy} onclick={() => uploads.removeAlbum(album)}><Icon name="delete" size={20} />Discard</button>
-					{#if !album.ready}<small>Available once every song is uploaded.</small>{/if}
+					<button type="button" class="quiet" title="Discard" disabled={album.busy} onclick={() => uploads.removeAlbum(album)}><Icon name="delete" size={20} /><span class="words">Discard</span></button>
 				</div>
 			</form>
 		{/each}

@@ -62,7 +62,7 @@
 		<p class="error" role="alert">{error}</p>
 		<textarea aria-label="Lyrics" rows="12" bind:value={text} disabled={!!busy} placeholder="Type or paste lyrics"></textarea>
 		<p><small>{synced ? 'These have times and will follow the music.' : 'Lines that start with a time, such as [01:23.45], follow the music.'}</small></p>
-		<div class="row">
+		<div class="row pair">
 			{#if lookup.enabled}<button class="quiet" disabled={!!busy} onclick={find}><Icon name="find" size={20} />Find online</button>{/if}
 			<label class="button quiet"><Icon name="folder" size={20} />Open a file<input type="file" accept=".lrc,.txt,text/plain" onchange={choose} /></label>
 		</div>
@@ -80,7 +80,7 @@
 				{/each}
 			</ul>
 		{/if}
-		<div class="row actions">
+		<div class="row pair end">
 			<button disabled={!!busy} onclick={save}>Save lyrics</button>
 			<button class="quiet" onclick={() => lyrics.close()}>Cancel</button>
 		</div>
@@ -115,7 +115,7 @@
 	.result:hover {
 		background: var(--raised);
 	}
-	.actions {
+	.end {
 		margin-top: 1rem;
 	}
 </style>

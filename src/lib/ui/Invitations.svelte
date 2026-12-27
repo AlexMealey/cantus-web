@@ -4,6 +4,7 @@
 	import { nearby } from '#lib/party/nearby.svelte.js';
 	import { party } from '#lib/party/party.svelte.js';
 	import Icon from './Icon.svelte';
+	import IconButton from './IconButton.svelte';
 
 	// One at a time is enough of an interruption.
 	const invitation = $derived(party.id ? undefined : nearby.invitations[0]);
@@ -24,7 +25,7 @@
 				party.join(app.server!, app.user!, id);
 				void goto('/friends');
 			}}>{kind === 'screen' ? 'Open' : 'Join'}</button>
-			<button class="quiet" onclick={() => nearby.dismiss(id)}>Dismiss</button>
+			<IconButton label="Dismiss" icon="remove" onclick={() => nearby.dismiss(id)} />
 		</div>
 	</section>
 {/snippet}
@@ -32,7 +33,6 @@
 <style>
 	section {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem 0.9rem;
 		width: fit-content;
@@ -44,14 +44,13 @@
 		background: var(--surface);
 	}
 	p {
-		flex: 1 1 12rem;
+		flex: 1;
+		min-width: 0;
 		margin: 0;
 	}
 	div {
 		display: flex;
+		flex-shrink: 0;
 		gap: 0.5rem;
-	}
-	.quiet {
-		background: var(--fill-raised);
 	}
 </style>

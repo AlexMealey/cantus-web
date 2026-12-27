@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import { flac, melody } from './flac';
-import { expectFits, newPage, open, openSettings, press, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, openSettings, press, setUp, shot, showDetails, useServer } from './server';
 
 // Stands in for MusicBrainz and Last.fm.
 let services: Server;
@@ -49,6 +49,7 @@ test('tags come from files, people and online suggestions, and lead to songs', a
 	await expect(all.getByRole('button', { name: 'Add tag Ana' })).toBeHidden();
 	await all.getByRole('button', { name: 'Add tag dream pop' }).click();
 	await expect(all.getByRole('button', { name: 'Remove tag dream pop' })).toBeVisible();
+	await showDetails(page, 1);
 	await form.getByRole('button', { name: 'Tags of Night' }).click();
 	const own = form.getByRole('group', { name: 'Tags of Night' });
 	await own.getByLabel('New tag').fill('late');

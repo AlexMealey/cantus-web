@@ -86,7 +86,7 @@
 		<dialog bind:this={dialog} aria-labelledby="clear-title">
 			<h2 id="clear-title">Remove all downloads?</h2>
 			<p>This frees {size(downloads.size)} on this device. Your library stays as it is.</p>
-			<div class="row">
+			<div class="row pair">
 				<button class="danger" onclick={() => (dialog?.close(), run(() => downloads.clear()))}>Remove all</button>
 				<button class="quiet" onclick={() => dialog?.close()}>Keep them</button>
 			</div>
