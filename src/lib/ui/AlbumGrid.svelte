@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Schemas } from '#lib/api/client.js';
-	import { names } from '#lib/format.js';
+	import { fewNames } from '#lib/format.js';
 	import { contextMenu } from './contextMenu.js';
 	import Cover from './Cover.svelte';
 	import { albumTarget } from './targets.js';
@@ -14,7 +14,7 @@
 			<a href="/album/{release.id}">
 				<Cover id={release.cover_id} />
 				<strong>{release.title}</strong>
-				<small>{names(release.artists)}</small>
+				<small>{fewNames(release.artists)}</small>
 			</a>
 		</li>
 	{/each}

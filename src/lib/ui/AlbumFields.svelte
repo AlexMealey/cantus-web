@@ -1,20 +1,29 @@
 <script lang="ts" generics="T extends TrackForm">
-	import { onMount, type Snippet } from 'svelte';
-	import type { AlbumForm, TrackForm } from '#lib/albums/form.svelte.js';
+	import { flushSync, onMount, type Snippet } from 'svelte';
+	import { checkArtists, type AlbumForm, type TrackForm } from '#lib/albums/form.svelte.js';
+	import type { Hint } from '#lib/albums/suggest.js';
 	import { ApiError, messageOf, unwrap } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { count, kinds } from '#lib/format.js';
 	import { lookup } from '#lib/lookup.svelte.js';
-	import { findLyrics, lyrics } from '#lib/lyrics/lyrics.svelte.js';
-	import { splitArtists } from '#lib/upload/albums.js';
+	import { exactLyrics, lyrics } from '#lib/lyrics/lyrics.svelte.js';
+	import { parseCredits } from '#lib/upload/credits.js';
 	import { sharedTags, shareTags } from '#lib/tags.js';
 	import FindAlbum from './FindAlbum.svelte';
-	import Icon from './Icon.svelte';
+	import FoundOnline from './FoundOnline.svelte';
+	import Icon, { type IconName } from './Icon.svelte';
 	import { knownTags } from './knownTags.svelte.js';
+	import Suggestions from './Suggestions.svelte';
 	import TagInput from './TagInput.svelte';
 
-	type Props = { album: AlbumForm<T>; onremove: (track: T) => void; note?: Snippet<[T]> };
-	let { album, onremove, note }: Props = $props();
+	type Props = {
+		album: AlbumForm<T>;
+		onremove: (track: T) => void;
+		note?: Snippet<[T]>;
+		/** Someone has typed a title or artist. */
+		onedit?: () => unknown;
+	};
+	let { album, onremove, note, onedit = () => checkArtists([album], app.api).catch(() => {}) }: Props = $props();
 	const id = $props.id();
 	let finding = $state(false);
 	let artists = $state('');
@@ -22,17 +31,26 @@
 	let searching = $state(false);
 	/** The songs whose own tags are shown */
 	let tagging = $state.raw<T[]>([]);
+	/** The songs that show everything on phones. Larger screens have room for it. */
+	let opened = $state.raw<T[]>([]);
+	const toggle = (list: T[], track: T) => (list.includes(track) ? list.filter((other) => other !== track) : [...list, track]);
+	/** The browser can only point at a mistake that is visible by the time this returns. */
+	function reveal(track: T) {
+		if (!opened.includes(track)) flushSync(() => (opened = [...opened, track]));
+	}
+	const hints = (...fields: Hint['field'][]) => album.hints.filter(({ field }) => fields.includes(field));
 	const shared = $derived(sharedTags(album.tracks));
 	onMount(() => {
 		void lookup.check().catch(() => {});
 		void knownTags.load();
+		void onedit();
 	});
 
 	async function findTags() {
 		searching = true;
 		status = 'Looking for tags…';
 		try {
-			const query = { artist: splitArtists(album.artists)[0] ?? '', album: album.title, tracks: album.tracks.length };
+			const query = { artist: parseCredits(album.artists).artists[0] ?? '', album: album.title, tracks: album.tracks.length };
 			album.suggested = await unwrap(app.api.GET('/api/v1/lookup/tags', { params: { query } }));
 			status = album.suggested.length ? '' : 'No tags found.';
 		} catch (e) {
@@ -52,7 +70,7 @@
 		}
 	}
 
-	const mainArtist = (track: TrackForm) => splitArtists(track.artists || album.artists)[0] ?? '';
+	const mainArtist = (track: TrackForm) => album.creditsOf(track as T).artists[0] ?? '';
 
 	const editLyrics = (track: TrackForm) =>
 		lyrics.edit({
@@ -74,9 +92,9 @@
 					had++;
 					continue;
 				}
-				const [best] = await findLyrics(track.title, mainArtist(track), track.seconds);
-				if (!best?.same_length) continue;
-				await track.saveLyrics(best.text);
+				const text = await exactLyrics(track.title, mainArtist(track), track.seconds);
+				if (!text) continue;
+				await track.saveLyrics(text);
 				found++;
 			}
 			const missing = album.tracks.length - found - had;
@@ -95,11 +113,13 @@
 			<input type="file" accept="image/jpeg,image/png,image/webp" onchange={chooseCover} /></label>
 	</div>
 	<div class="fields">
-		<div class="field"><label for="{id}-title">Album title</label><input id="{id}-title" bind:value={album.title} required maxlength="300" /></div>
+		<div class="field"><label for="{id}-title">Album title</label><input id="{id}-title" bind:value={album.title} onchange={onedit} required maxlength="300" />
+			<Suggestions hints={hints('title')} /></div>
 		<div class="field">
 			<label for="{id}-artists">Album artists</label>
-			<input id="{id}-artists" bind:value={album.artists} required aria-describedby="{id}-hint" />
+			<input id="{id}-artists" bind:value={album.artists} onchange={onedit} required aria-describedby="{id}-hint" />
 			<small id="{id}-hint">Separate several artists with a semicolon.</small>
+			<Suggestions hints={hints('artists')} />
 		</div>
 		<div class="row">
 			<div class="field">
@@ -110,14 +130,22 @@
 			</div>
 			<div class="field short"><label for="{id}-year">Year</label><input id="{id}-year" bind:value={album.year} inputmode="numeric" pattern="[0-9]{'{4}'}" title="Four digits" /></div>
 		</div>
+		<Suggestions hints={hints('type', 'year')} />
 	</div>
 </div>
 
-<div class="row">
+<FoundOnline form={album} />
+
+{#snippet tool(icon: IconName, label: string, brief: string, run: () => unknown, disabled = false)}
+	<button type="button" class="quiet" aria-label={label} {disabled} onclick={run}>
+		<Icon name={icon} size={20} /><span class="long">{label}</span><span class="brief">{brief}</span>
+	</button>
+{/snippet}
+<div class="row tools">
 	{#if lookup.enabled}
-		<button type="button" class="quiet" onclick={() => (finding = true)}><Icon name="find" size={20} />Find on MusicBrainz</button>
-		<button type="button" class="quiet" disabled={searching} onclick={findAllLyrics}><Icon name="lyrics" size={20} />Find all lyrics</button>
-		<button type="button" class="quiet" disabled={searching} onclick={findTags}><Icon name="tag" size={20} />Find tags</button>
+		{@render tool('find', 'Find info on MusicBrainz', 'Info', () => (finding = true))}
+		{@render tool('lyrics', 'Find all lyrics', 'Lyrics', findAllLyrics, searching)}
+		{@render tool('tag', 'Find tags', 'Tags', findTags, searching)}
 	{/if}
 	<details>
 		<summary>Change all songs</summary>
@@ -126,6 +154,7 @@
 			<button type="button" class="quiet" disabled={!artists.trim()} onclick={() => {
 				for (const track of album.tracks) track.artists = artists;
 				artists = '';
+				void onedit();
 			}}>Use for all</button>
 			<button type="button" class="quiet" onclick={() => album.renumber()}><Icon name="number" size={20} />Number in this order</button>
 		</div>
@@ -140,19 +169,22 @@
 <ol>
 	{#each album.tracks as track (track)}
 		<li>
-			<div class="track">
-				<label class="tiny"><small aria-hidden="true">Disc</small><input aria-label="Disc" type="number" min="1" max="999" required bind:value={track.disc} /></label>
+			<div class={['track', opened.includes(track) && 'opened']}>
+				<label class="tiny extra"><small aria-hidden="true">Disc</small><input aria-label="Disc" type="number" min="1" max="999" required oninvalid={() => reveal(track)} bind:value={track.disc} /></label>
 				<label class="tiny"><small aria-hidden="true">Track</small><input aria-label="Track number" type="number" min="1" max="9999" required bind:value={track.number} /></label>
-				<label class="grow"><small aria-hidden="true">Title</small><input aria-label="Song title" bind:value={track.title} required maxlength="300" /></label>
-				<label class="grow"><small aria-hidden="true">Artists</small><input aria-label="Song artists" bind:value={track.artists} placeholder={album.artists} /></label>
-				<button type="button" class="quiet icon" aria-label="Lyrics of {track.title}" onclick={() => editLyrics(track)}><Icon name="lyrics" /></button>
-				<button type="button" class="quiet icon" aria-label="Tags of {track.title}" title="Tags" aria-expanded={tagging.includes(track)}
-					onclick={() => (tagging = tagging.includes(track) ? tagging.filter((other) => other !== track) : [...tagging, track])}><Icon name="tag" /></button>
-				<button type="button" class="quiet icon" aria-label="Leave out {track.title}" onclick={() => onremove(track)}><Icon name="remove" /></button>
+				<label class="grow"><small aria-hidden="true">Title</small><input aria-label="Song title" bind:value={track.title} onchange={onedit} required maxlength="300" /></label>
+				<label class="grow extra"><small aria-hidden="true">Artists</small><input aria-label="Song artists" bind:value={track.artists} onchange={onedit} placeholder={album.artists} /></label>
+				<button type="button" class="quiet icon toggle" aria-label="Details of {track.title}" title="Details" aria-expanded={opened.includes(track)}
+					onclick={() => (opened = toggle(opened, track))}><Icon name="more" /></button>
+				<button type="button" class="quiet icon extra" aria-label="Lyrics of {track.title}" onclick={() => editLyrics(track)}><Icon name="lyrics" /><span class="brief">Lyrics</span></button>
+				<button type="button" class="quiet icon extra" aria-label="Tags of {track.title}" title="Tags" aria-expanded={tagging.includes(track)}
+					onclick={() => (tagging = toggle(tagging, track))}><Icon name="tag" /><span class="brief">Tags</span></button>
+				<button type="button" class="quiet icon extra" aria-label="Leave out {track.title}" onclick={() => onremove(track)}><Icon name="remove" /><span class="brief">Leave out</span></button>
 			</div>
 			{#if tagging.includes(track)}
 				<div class="own"><TagInput label="Tags of {track.title}" tags={track.tags} onchange={(tags) => (track.tags = tags)} /></div>
 			{/if}
+			<Suggestions hints={album.trackHints(track)} about={track.title} />
 			{@render note?.(track)}
 		</li>
 	{/each}
@@ -176,6 +208,10 @@
 		gap: 0.75rem;
 		align-content: start;
 		width: 9rem;
+	}
+	.cover .button {
+		padding-inline: 0.75rem;
+		white-space: nowrap;
 	}
 	.cover img {
 		width: 100%;
@@ -228,5 +264,58 @@
 	.grow {
 		flex: 1 1 10rem;
 		min-width: 0;
+	}
+	.brief,
+	.toggle {
+		display: none !important;
+	}
+	@media (width < 800px) {
+		.long {
+			display: none;
+		}
+		.brief {
+			display: inline !important;
+		}
+		.toggle {
+			display: grid !important;
+		}
+		.tools {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 0.5rem;
+		}
+		.tools button {
+			gap: 0.4rem;
+			padding-inline: 0.5rem;
+		}
+		.tools details {
+			grid-column: 1 / -1;
+		}
+		/* Number, title and a button. The rest comes below them. */
+		.grow {
+			flex-basis: calc(100% - 4.5rem - 48px - 1rem - 2px);
+		}
+		.extra {
+			order: 1;
+		}
+		.grow.extra {
+			flex-basis: calc(100% - 5rem - 2px);
+		}
+		button.extra {
+			display: flex;
+			flex: 1 0 auto;
+			justify-content: center;
+			gap: 0.3rem;
+			width: auto;
+			padding-inline: 0.4rem;
+			font-size: 0.9rem;
+		}
+		button.extra :global(svg) {
+			width: 18px;
+			height: 18px;
+		}
+		.track:not(.opened) .extra {
+			display: none;
+		}
 	}
 </style>

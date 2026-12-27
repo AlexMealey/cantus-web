@@ -23,8 +23,11 @@
 	const all = $derived(downloads.collections.map((collection) => ({ collection, progress: downloads.progress(collection) })));
 	const failed = $derived(all.some(({ progress }) => progress.failed));
 	const kinds = { album: 'Album', playlist: 'Playlist', song: 'Song' };
-	const hrefOf = (collection: SavedCollection) =>
-		collection.kind === 'song' ? `/album/${collection.details.album.id}` : `/${collection.kind}/${collection.id}`;
+	/** Songs without an album have no page. */
+	const hrefOf = (collection: SavedCollection) => {
+		if (collection.kind !== 'song') return `/${collection.kind}/${collection.id}`;
+		return collection.details.album.loose ? undefined : `/album/${collection.details.album.id}`;
+	};
 	const lossless = (collection: SavedCollection) => songsOf(collection).some((song) => song.audio.format === 'flac');
 
 	const run = (work: () => Promise<unknown>) => {
@@ -86,7 +89,7 @@
 		<dialog bind:this={dialog} aria-labelledby="clear-title">
 			<h2 id="clear-title">Remove all downloads?</h2>
 			<p>This frees {size(downloads.size)} on this device. Your library stays as it is.</p>
-			<div class="row">
+			<div class="row pair">
 				<button class="danger" onclick={() => (dialog?.close(), run(() => downloads.clear()))}>Remove all</button>
 				<button class="quiet" onclick={() => dialog?.close()}>Keep them</button>
 			</div>

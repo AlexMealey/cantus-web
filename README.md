@@ -85,6 +85,20 @@ The installed icon does not change, because browsers do not update it reliably.
 `--fill-raised`, `--well`, `--accent-fill` and `--glass` for new controls, so that the switch in the settings reaches them.
 Only the floating navigation and player blur what is behind them, because blurring is the slow part.
 
+## Swiping
+
+On phones, a swipe over the floating player or the cover on `/playing` changes the song (`ui/swipe.svelte.ts`). The player
+moves on as soon as the finger lets go, and the screen shows the old song until the slide is over.
+Up on the floating player opens `/playing`, and down on the cover goes back.
+
+## Adding music
+
+`upload/albums.ts` sorts files into albums by their tags. A file that names no album becomes a song of its own.
+`upload/credits.ts` reads artists: a semicolon separates them, and those after "feat." are guests.
+`albums/form.svelte.ts` holds what someone is editing and compares it with the library and MusicBrainz. Values from files
+and people always win: only gaps are filled in, only on a certain match, and "Undo" takes that back.
+`upload/uploads.svelte.ts` asks about one album or song after another. Nothing waits for the answers.
+
 ## Tags and related songs
 
 Tags come from the files (`upload/files.ts`), from people, or as suggestions from MusicBrainz and Last.fm. "Add more" in

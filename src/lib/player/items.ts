@@ -6,8 +6,11 @@ export type QueueItem = {
 	audioId: string;
 	title: string;
 	artists: Schemas['ArtistRef'][];
+	/** Empty for a song without an album */
 	album: string;
+	/** For a song without an album, what the server stores its cover under */
 	albumId: string;
+	loose?: boolean;
 	coverId?: string | null;
 	/** Seconds */
 	duration: number;
@@ -25,8 +28,9 @@ const item = (song: Song, album: Schemas['SongAlbum']): QueueItem => ({
 	audioId: song.audio.id,
 	title: song.title,
 	artists: song.artists,
-	album: album.title,
+	album: album.loose ? '' : album.title,
 	albumId: album.id,
+	loose: album.loose,
 	coverId: album.cover_id,
 	duration: song.audio.duration_ms / 1000,
 	audio: song.audio,

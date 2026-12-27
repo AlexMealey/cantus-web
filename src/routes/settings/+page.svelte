@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { messageOf, unwrap, type Schemas } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
 	import { size } from '#lib/format.js';
@@ -15,7 +16,9 @@
 	import DownloadSettings from '#lib/ui/DownloadSettings.svelte';
 	import People from '#lib/ui/People.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 	import LogoSettings from '#lib/ui/LogoSettings.svelte';
+	import LyricsSettings from '#lib/ui/LyricsSettings.svelte';
 	import SmallFiles from '#lib/ui/SmallFiles.svelte';
 	import TagSettings from '#lib/ui/TagSettings.svelte';
 	import Password from '#lib/ui/Password.svelte';
@@ -97,6 +100,11 @@
 	// In the address, so that a reload or going back returns to the same one.
 	const tab = $derived(tabs.find(({ id }) => id === page.url.searchParams.get('tab'))?.id ?? 'general');
 
+	// Phones have the account on a screen of its own, which leads to the other settings.
+	const phone = new MediaQuery('width < 800px');
+	const alone = $derived(phone.current && tab === 'account');
+	const shown = $derived(phone.current ? tabs.filter(({ id }) => id !== 'account') : tabs);
+
 	function choose(id: Tab) {
 		error = status = '';
 		return goto(`/settings?tab=${id}`, { replace: true, reset: false });
@@ -104,38 +112,47 @@
 
 	/** Arrow keys move between tabs, like in other apps. */
 	function keys(event: KeyboardEvent) {
-		const now = tabs.findIndex(({ id }) => id === tab);
-		const to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: tabs.length - 1 }[event.key];
+		const now = shown.findIndex(({ id }) => id === tab);
+		const to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: shown.length - 1 }[event.key];
 		if (to === undefined) return;
 		event.preventDefault();
-		const { id } = tabs[(to + tabs.length) % tabs.length];
+		const { id } = shown[(to + shown.length) % shown.length];
 		document.getElementById(`tab-${id}`)?.focus();
 		void choose(id);
 	}
 </script>
 
 <main>
-	<h1>Settings</h1>
+	<div class="top">
+		{#if alone}
+			<IconButton label="Home" icon="back" href="/" />
+			<h1>Account</h1>
+			<IconButton label="Settings" icon="settings" href="/settings" />
+		{:else}
+			{#if phone.current}<IconButton label="Account" icon="back" href="/settings?tab=account" />{/if}
+			<h1>Settings</h1>
+		{/if}
+	</div>
 	<p class="muted">Signed in as {app.user?.username} on {app.server?.origin}</p>
 	<p class="error" role="alert">{error}</p>
 	<p role="status">{status}</p>
 
-	{#if downloads.supported || app.can('upload') || app.can('edit_any') || app.can('merge')}
-		<nav class="row" aria-label="Library">
+	{#if (alone || !phone.current) && (downloads.supported || app.can('upload') || app.can('edit_any') || app.can('merge'))}
+		<nav class={alone ? 'links' : 'row'} aria-label="Library">
 			{#if downloads.supported}<a class="button quiet" href="/downloads"><Icon name="download" size={20} />Downloads</a>{/if}
 			{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history"><Icon name="history" size={20} />History and undo</a>{/if}
 			{#if app.can('merge')}<a class="button quiet" href="/duplicates"><Icon name="copy" size={20} />Duplicates</a>{/if}
 		</nav>
 	{/if}
 
-	<div class="tabs" role="tablist" aria-label="Settings">
-		{#each tabs as { id, label } (id)}
+	{#if !alone}<div class="tabs" role="tablist" aria-label="Settings">
+		{#each shown as { id, label } (id)}
 			<button type="button" role="tab" id="tab-{id}" class={{ quiet: id !== tab }} aria-selected={id === tab} aria-controls="panel"
 				tabindex={id === tab ? 0 : -1} onclick={() => choose(id)} onkeydown={keys}>{label}</button>
 		{/each}
-	</div>
+	</div>{/if}
 
-	<div class="panel" role="tabpanel" id="panel" aria-labelledby="tab-{tab}">
+	<div class="panel" role={alone ? undefined : 'tabpanel'} id="panel" aria-labelledby={alone ? undefined : `tab-${tab}`}>
 		{#if tab === 'general'}
 			<section>
 				<h2>Look</h2>
@@ -197,7 +214,7 @@
 					<div class="field">
 						<label for="contact">Contact address</label>
 						<input id="contact" bind:value={contact} disabled={contact === undefined} placeholder="Email or web address" autocomplete="off" aria-describedby="contact-hint" />
-						<small id="contact-hint">MusicBrainz, the Cover Art Archive and LRCLIB want to know whom to contact about an app's requests. Your server sends them this address, with the titles and artists it looks up. Lookups are off while this is empty.</small>
+						<small id="contact-hint">MusicBrainz, the Cover Art Archive and LRCLIB want to know whom to contact about an app's requests. Your server sends them this address, and the titles, artists and lengths of all music that anyone adds, to find details, covers and lyrics. Nothing is sent while this is empty.</small>
 					</div>
 					<button disabled={busy}>Save address</button>
 				</form>
@@ -205,6 +222,10 @@
 			<section>
 				<h2>Tags</h2>
 				<TagSettings />
+			</section>
+			<section>
+				<h2>Lyrics</h2>
+				<LyricsSettings />
 			</section>
 			<section>
 				<h2>Smaller files</h2>
@@ -258,7 +279,7 @@
 	<dialog bind:this={leaving} aria-labelledby="leave-title">
 		<h2 id="leave-title">Sign out and remove downloads?</h2>
 		<p>Your downloads are deleted from this device. The library on the server stays as it is.</p>
-		<div class="row">
+		<div class="row pair">
 			<button class="danger" disabled={busy} onclick={leave}>Sign out</button>
 			<button class="quiet" onclick={() => leaving?.close()}>Stay signed in</button>
 		</div>
@@ -266,6 +287,25 @@
 </main>
 
 <style>
+	.top {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		margin-bottom: 1rem;
+	}
+	.top h1 {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+	}
+	.links {
+		display: grid;
+		gap: 0.5rem;
+		margin-top: 1.5rem;
+	}
+	.links a {
+		justify-content: flex-start;
+	}
 	.tabs {
 		display: flex;
 		gap: 0.4rem;

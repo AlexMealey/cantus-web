@@ -163,7 +163,7 @@
 					{#if settings.title}
 						<h1>{song.title}</h1>
 						<p class="by">{names(song.artists)}</p>
-						<p class="album">{song.album}</p>
+						{#if song.album}<p class="album">{song.album}</p>{/if}
 					{/if}
 					{#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
 					{#if settings.progress}
@@ -212,7 +212,7 @@
 			<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{'{4,8}'}" title="4 to 8 digits" maxlength="8" autocomplete="off" required bind:value={pin} />
 		</div>
 		<p class="error" role="alert">{wrong}</p>
-		<div class="row">
+		<div class="row pair">
 			<button>{lock.on ? 'Unlock' : 'Lock'}</button>
 			<button type="button" class="quiet" onclick={() => asking?.close()}>Cancel</button>
 		</div>

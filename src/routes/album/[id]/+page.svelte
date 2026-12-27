@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
-	import { count, kinds, length, names, quality } from '#lib/format.js';
+	import { count, kinds, length, quality } from '#lib/format.js';
 	import { getAlbum } from '#lib/offline/library.js';
 	import { fromAlbum } from '#lib/player/items.js';
 	import { player } from '#lib/player/player.svelte.js';
@@ -63,7 +63,7 @@
 				{#if discs > 1 && track.disc !== album.tracks[index - 1]?.disc}<li class="disc"><h2>Disc {track.disc}</h2></li>{/if}
 				<li>
 					<SongRow item={songs[index]} number={track.number} detail={quality(track.audio) + (choice.small(songs[index]) ? ' → Opus' : '')}
-						albumArtists={names(release.artists)} onplay={() => player.play(app.server!, songs, index)} />
+						onplay={() => player.play(app.server!, songs, index)} />
 				</li>
 			{/each}
 		</ol>

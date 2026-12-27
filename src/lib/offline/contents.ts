@@ -50,7 +50,8 @@ export function savedLibrary(collections: Content[]) {
 	const songs = unique(collections.flatMap(songsOf), (song) => song.recording_id);
 	const releases = albums.map((album) => album.release);
 	const artists = unique([...releases, ...songs].flatMap((item) => item.artists), (artist) => artist.id).map((artist) => ({
-		...artist,
+		id: artist.id,
+		name: artist.name,
 		song_count: songs.filter((song) => song.artists.some(({ id }) => id === artist.id)).length,
 		release_count: releases.filter((release) => release.artists.some(({ id }) => id === artist.id)).length
 	}));
@@ -77,7 +78,7 @@ export function savedLibrary(collections: Content[]) {
 				tags: [], // Songs are saved without theirs.
 				artists: artists.filter((artist) => fits(artist.name)),
 				releases: releases.filter((release) => fits(release.title, named(release))),
-				songs: songs.filter((song) => fits(song.title, named(song), song.album.title)).slice(0, 50)
+				songs: songs.filter((song) => fits(song.title, named(song), song.album.loose ? '' : song.album.title)).slice(0, 50)
 			};
 		}
 	};

@@ -34,7 +34,7 @@
 			}} />
 			<p><small>Lyrics are saved at once, everything else with the button below. You can undo changes for 30 days in the <a href="/history">history</a>.</small></p>
 			<p class="error" role="alert">{album.data.error}</p>
-			<div class="row">
+			<div class="row pair">
 				<button disabled={album.data.busy || !album.data.tracks.length}>{album.data.busy ? 'Saving…' : 'Save'}</button>
 				<a class="button quiet" href="/album/{id}">Cancel</a>
 			</div>

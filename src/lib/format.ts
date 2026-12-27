@@ -1,6 +1,19 @@
-type Named = { name: string }[];
+type Named = { name: string; guest?: boolean }[];
 
-export const names = (artists: Named) => artists.map((artist) => artist.name).join(', ');
+const list = (artists: Named) => artists.map((artist) => artist.name).join(', ');
+
+/** What stands before an artist in a list. Guests come last. */
+export function before(artists: Named, index: number) {
+	if (artists[index].guest && !artists[index - 1]?.guest) return index ? ' feat. ' : 'feat. ';
+	return index ? ', ' : '';
+}
+
+/** "Ana, Ben feat. Cleo" */
+export const names = (artists: Named) => artists.map((artist, index) => before(artists, index) + artist.name).join('');
+
+/** For small cards: "Ana, Ben and 3 more" */
+export const fewNames = (artists: Named) =>
+	artists.length > 3 ? `${list(artists.slice(0, 2))} and ${artists.length - 2} more` : names(artists);
 
 /** 3725 seconds become "1:02:05". */
 export function clock(seconds: number): string {

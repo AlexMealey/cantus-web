@@ -67,7 +67,7 @@
 			Optional. Adds suggestions for tags and similar artists. You get one from <a href="https://www.last.fm/api/account/create" target="_blank" rel="noreferrer">Last.fm</a>. It stays on the server.
 		</small>
 	</div>
-	<div class="row">
+	<div class="row pair">
 		<button disabled={busy || !key.trim()}>Save key</button>
 		{#if hasKey}<button type="button" class="quiet" disabled={busy} onclick={() => saveKey('')}>Remove key</button>{/if}
 	</div>

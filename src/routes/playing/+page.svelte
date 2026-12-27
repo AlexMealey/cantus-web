@@ -2,7 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
-	import { clock } from '#lib/format.js';
+	import { before, clock } from '#lib/format.js';
 	import { party } from '#lib/party/party.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { openRecord } from '#lib/record/open.js';
@@ -17,6 +17,7 @@
 	import { playingView as view } from '#lib/ui/playingView.svelte.js';
 	import Seek from '#lib/ui/Seek.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
+	import { Swipe } from '#lib/ui/swipe.svelte.js';
 	import { playingTarget } from '#lib/ui/targets.js';
 	import Volume from '#lib/ui/Volume.svelte';
 
@@ -31,6 +32,13 @@
 		if (view.direct) history.back();
 		else void goto(view.origin);
 	}
+
+	const swipe = new Swipe();
+	const swiping = swipe.attach({
+		// The covers beside it wait just outside the screen.
+		width: (art) => (innerWidth + art.clientWidth) / 2,
+		down: back
+	});
 
 	/** Scrolls only the list, so that the controls stay where they are. */
 	function showCurrent(list: HTMLElement) {
@@ -68,12 +76,18 @@
 			<section class="player" aria-label="Player">
 				<div class="top">
 					<div class="back"><IconButton label="Back" icon="collapse" class="bare" onclick={back} /></div>
-					<a href="/album/{song.albumId}">{song.album}</a>
+					{#if !song.loose}<a href="/album/{song.albumId}">{song.album}</a>{/if}
 					<IconButton label="More" icon="more" class="bare" onclick={(e) => menu.openAt(playingTarget(song), e)} />
 				</div>
 				<div class="stage">
 					{#if wide.current || view.now === 'art'}
-						<div class="art" {@attach contextMenu(() => playingTarget(song))}><Cover id={song.coverId} /></div>
+						<div class="art" {@attach contextMenu(() => playingTarget(song))} {@attach swiping}>
+							<div class={['strip', swipe.settling && 'settling']} style:translate={swipe.x || swipe.y ? `${swipe.x}px ${swipe.y}px` : undefined}>
+								{#each swipe.songs as { item, left, key } (key)}
+									<div class={[left && 'beside']} style:left={left ? `${left}px` : undefined}><Cover id={item.coverId} /></div>
+								{/each}
+							</div>
+						</div>
 					{:else if showLyrics}
 						<section class="panel" aria-label="Lyrics"><LyricsView {song} /></section>
 					{:else}
@@ -83,7 +97,7 @@
 				<div class="about">
 					<h1>{song.title}</h1>
 					<p class="credits">
-						{#each song.artists as artist, index (artist.id)}{index ? ', ' : ''}<a href="/artist/{artist.id}">{artist.name}</a>{/each}
+						{#each song.artists as artist, index (artist.id)}{before(song.artists, index)}<a href="/artist/{artist.id}">{artist.name}</a>{/each}
 					</p>
 					<p class="error" role="alert">{player.error}</p>
 				</div>
@@ -146,6 +160,9 @@
 		margin-inline: auto;
 		text-align: center;
 	}
+	.top > :global(:last-child) {
+		grid-column: 3;
+	}
 	.top {
 		display: grid;
 		grid-template-columns: 48px minmax(0, 1fr) 48px;
@@ -168,6 +185,18 @@
 		width: min(100%, var(--stage));
 		margin: 0 auto;
 		--cover-radius: 32px;
+	}
+	.strip {
+		position: relative;
+	}
+	.settling {
+		transition: translate var(--slide);
+	}
+	/* The song that a swipe leads to */
+	.beside {
+		position: absolute;
+		top: 0;
+		width: 100%;
 	}
 	.panel {
 		height: 100%;
@@ -231,6 +260,10 @@
 			display: flex;
 			width: 100%;
 			padding-block: 0.5rem 1rem;
+			overflow-x: clip;
+		}
+		.art {
+			touch-action: pinch-zoom;
 		}
 		.filled .columns {
 			flex: 1;

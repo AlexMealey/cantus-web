@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { flac, melody } from './flac';
 import { guest, watchAudio } from './people';
-import { app, expectFits, newPage, open, openSettings, setUp, shot, useServer } from './server';
+import { app, expectFits, makeAlbum, newPage, open, openSettings, setUp, shot, useServer } from './server';
 
 // Smaller files need ffmpeg with libopus on this computer, or its path in CANTUS_TEST_FFMPEG.
 const FFMPEG = process.env.CANTUS_TEST_FFMPEG ?? 'ffmpeg';
@@ -15,8 +15,7 @@ async function addAlbum(page: Page, songs: string[], seconds: number, smaller = 
 		name: `${index}.flac`, mimeType: 'audio/flac', buffer: flac(melody(index + 1, 44100, { seconds }), 44100)
 	}));
 	await page.getByLabel('Choose files').setInputFiles(files);
-	await page.getByLabel('Album title').fill('Evening');
-	await page.getByLabel('Album artists').fill('Ana');
+	await makeAlbum(page, 'Evening', 'Ana');
 	for (const [index, title] of songs.entries()) await page.getByLabel('Song title').nth(index).fill(title);
 	const box = page.getByLabel('Convert to Opus');
 	await expect(box).toBeChecked();
@@ -192,8 +191,7 @@ test('replaces MP3 originals, and keeps FLAC ones', async ({ browser }) => {
 		{ name: '1.flac', mimeType: 'audio/flac', buffer: flac(melody(1, 44100, { seconds: 20 }), 44100) },
 		{ name: '2.mp3', mimeType: 'audio/mpeg', buffer: encoded.stdout }
 	]);
-	await page.getByLabel('Album title').fill('Evening');
-	await page.getByLabel('Album artists').fill('Ana');
+	await makeAlbum(page, 'Evening', 'Ana');
 	for (const [index, title] of ['One', 'Two'].entries()) await page.getByLabel('Song title').nth(index).fill(title);
 	const convert = page.getByLabel('Convert to Opus');
 	const [lossless, lossy] = [page.getByLabel('Keep the FLAC originals'), page.getByLabel('Keep the MP3 originals')];

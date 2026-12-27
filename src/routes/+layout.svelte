@@ -6,7 +6,6 @@
 	import { page } from '$app/state';
 	import { logo } from '#lib/logo/logo.svelte.js';
 	import { lock } from '#lib/record/lock.svelte.js';
-	import { count } from '#lib/format.js';
 	import { app } from '#lib/app.svelte.js';
 	import { media } from '#lib/media.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
@@ -23,6 +22,7 @@
 	import { dock } from '#lib/ui/dock.svelte.js';
 	import Nav from '#lib/ui/Nav.svelte';
 	import { playingView } from '#lib/ui/playingView.svelte.js';
+	import PartyPill from '#lib/ui/PartyPill.svelte';
 	import PlayerBar from '#lib/ui/PlayerBar.svelte';
 	import Welcome from '#lib/ui/Welcome.svelte';
 	import { theme } from '#lib/theme/theme.svelte.js';
@@ -45,7 +45,6 @@
 	const docked = $derived(!!player.current && page.route.id !== '/playing');
 	/** On phones, the playing song has the whole screen. */
 	const filled = $derived(!!player.current && page.route.id === '/playing');
-	const others = $derived((party.state?.members.length ?? 1) - 1);
 	// The player's way back skips the record view, which leads to the player itself.
 	afterNavigate(({ from, to, type }) => {
 		if (to?.route.id !== '/playing') return;
@@ -108,23 +107,7 @@
 	<Nav {docked} away={filled} />
 	<div class={['page', player.current && 'playing', filled && 'filled']}>
 		{#if connection.offline}<p class="offline" role="status">Offline. Only <a href="/downloads">downloads</a> can be played.</p>{/if}
-		{#if party.id}
-			<p class="offline" role="status">
-				{#if party.role === 'speaker'}
-					This device is the screen “{party.state?.name ?? '…'}”. <a href="/record">Record view</a>
-				{:else if party.role === 'remote'}
-					<a href="/friends">{party.canControl ? 'Controlling' : 'Adding to'} “{party.state?.name}”</a>{party.connected ? (party.state?.speaker ? '' : ': the screen is not connected') : ': connecting…'}
-				{:else if party.away}
-					Paused on this device. <button class="link" onclick={() => party.comeBack()}>Listen again</button>
-				{:else if party.along}
-					<a href="/friends">Listening along</a> with {party.state?.host.username}{party.connected ? '' : ': connecting…'} <button class="link" onclick={() => party.leave()}>Stop</button>
-				{:else if party.connected}
-					<a href="/friends">Listening party</a>{others ? ` with ${count(others, 'other')}` : ': nobody else is here yet'}
-				{:else}
-					<a href="/friends">Listening party</a>: connecting…
-				{/if}
-			</p>
-		{/if}
+		<PartyPill />
 		{#if !['/', '/friends'].includes(page.route.id ?? '')}<Invitations />{/if}
 		{#key account}
 			{@render children()}

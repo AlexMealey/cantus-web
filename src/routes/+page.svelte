@@ -5,8 +5,11 @@
 	import { library } from '#lib/library.svelte.js';
 	import { install } from '#lib/install.svelte.js';
 	import { isSaved } from '#lib/offline/connection.svelte.js';
-	import { getAlbums } from '#lib/offline/library.js';
+	import { getAlbums, getLooseSongs } from '#lib/offline/library.js';
 	import RunningParties from '#lib/ui/RunningParties.svelte';
+	import { fromSongs } from '#lib/player/items.js';
+	import { player } from '#lib/player/player.svelte.js';
+	import SongList from '#lib/ui/SongList.svelte';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
 	import { knownTags } from '#lib/ui/knownTags.svelte.js';
 	import TagLinks from '#lib/ui/TagLinks.svelte';
@@ -16,6 +19,9 @@
 	const name = $derived(app.user?.username ?? '');
 	let releases = $state.raw<Schemas['Release'][]>([]);
 	let total = $state<number>();
+	/** Songs without an album. Fewer at first, so that albums are not far below them. */
+	let loose = $state.raw<Schemas['SongPage']>({ items: [], total: 0 });
+	const songs = $derived(fromSongs(loose.items));
 	let busy = $state(false);
 	let error = $state('');
 	let fromDevice = false;
@@ -24,7 +30,8 @@
 		busy = true;
 		error = '';
 		try {
-			const page = await getAlbums(releases.length, 60);
+			const [page, newest] = await Promise.all([getAlbums(releases.length, 60), loose.items.length ? loose : getLooseSongs(0, 6)]);
+			loose = newest;
 			fromDevice = isSaved(page);
 			// An album added meanwhile moves the others along.
 			const known = new Set(releases.map((release) => release.id));
@@ -34,6 +41,16 @@
 			error = messageOf(e);
 		}
 		busy = false;
+	}
+	async function moreSongs() {
+		error = '';
+		try {
+			const page = await getLooseSongs(loose.items.length, 60);
+			const known = new Set(loose.items.map((song) => song.recording_id));
+			loose = { items: [...loose.items, ...page.items.filter((song) => !known.has(song.recording_id))], total: page.total };
+		} catch (e) {
+			error = messageOf(e);
+		}
 	}
 	const genres = $derived(knownTags.all.filter((tag) => tag.kind !== 'other').slice(0, 12));
 	onMount(() => {
@@ -46,6 +63,7 @@
 		version = library.version;
 		untrack(() => {
 			releases = [];
+			loose = { items: [], total: 0 };
 			void load();
 			void knownTags.load();
 		});
@@ -53,7 +71,7 @@
 
 	function online() {
 		if (!fromDevice && !error) return;
-		if (fromDevice) releases = [];
+		if (fromDevice) [releases, loose] = [[], { items: [], total: 0 }];
 		void load();
 	}
 </script>
@@ -62,23 +80,24 @@
 
 <main class="wide glow">
 	<div class="row top">
-		<span class="avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+		<a class="avatar" href="/settings?tab=account" aria-label="Account" title="Account">{name.charAt(0).toUpperCase()}</a>
 		<span class="server">{app.server?.name}</span>
 		<div class="links">
 			{#if app.can('upload')}<a href="/upload" aria-label="Add music"><Icon name="add" /></a>{/if}
-			<a href="/settings" aria-label="Settings"><Icon name="settings" /></a>
 		</div>
 	</div>
 	<div class="greeting"><Logo size={44} /><h1>Hi, {name}</h1></div>
 	{#if install.suggested}
 		<div class="card row install">
 			<span>Install Cantus to open it like any other app.</span>
-			<button onclick={() => install.start()}>Install</button>
-			<button class="quiet" onclick={() => install.dismiss()}>Not now</button>
+			<div class="row pair">
+				<button onclick={() => install.start()}>Install</button>
+				<button class="quiet" onclick={() => install.dismiss()}>Not now</button>
+			</div>
 		</div>
 	{/if}
 	<RunningParties />
-	{#if total === 0}
+	{#if total === 0 && !loose.total}
 		<div class="feature">
 			<h2>Your music starts here</h2>
 			{#if app.can('upload')}
@@ -96,6 +115,13 @@
 	{#if genres.length}
 		<h2 class="albums">Genres and moods</h2>
 		<TagLinks tags={genres} label="Genres and moods" />
+	{/if}
+	{#if songs.length}
+		<h2 class="albums">New songs</h2>
+		<SongList items={songs} onplay={(index) => player.play(app.server!, songs, index)} />
+		{#if songs.length < loose.total}
+			<button class="quiet" onclick={moreSongs}><Icon name="down" size={20} />More songs</button>
+		{/if}
 	{/if}
 	{#if releases.length}
 		<h2 class="albums">Albums</h2>
@@ -123,7 +149,9 @@
 		/* It sits over the brightest light. */
 		background: var(--glass);
 		box-shadow: var(--edge);
+		color: var(--text);
 		font-size: 1.35rem;
+		text-decoration: none;
 	}
 	.links {
 		display: flex;
@@ -183,6 +211,9 @@
 		margin-top: 1rem;
 		background: var(--on-feature);
 		color: var(--text);
+	}
+	.install > .pair {
+		flex: 1 0 auto;
 	}
 	.install span {
 		flex: 1 1 14rem;

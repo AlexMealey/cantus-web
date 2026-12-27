@@ -8,7 +8,7 @@ import type { Account, SavedServer } from '../servers/db';
 import { menu } from '../ui/menu.svelte';
 import { Clock } from './clock';
 import { rememberedScreen, rememberScreen } from './screen';
-import { correct, positionAt } from './sync';
+import { isFinishing, ON_TIME, positionAt, SLACK, SLACK_ALONG, startFrom } from './sync';
 
 type Command = Schemas['PartyCommand'];
 type Message = Schemas['PartyMessage'];
@@ -20,6 +20,11 @@ const CHECK = 250;
 const PING = 5000;
 /** Without an answer for this long, the connection is dead even if the browser has not noticed. */
 const SILENCE = 15_000;
+/** Between two jumps. It doubles, because a slow connection must get the chance to load something. */
+const PAUSE = 2000;
+const LONGEST_PAUSE = 30_000;
+/** After this long without a jump, the connection counts as good again. */
+const CALM = 60_000;
 
 /** Songs around the chosen one, if there are too many. */
 function fitting(items: QueueItem[], index = 0) {
@@ -64,6 +69,8 @@ class Party implements Remote {
 
 	/** The place in the queue that the audio element holds */
 	private loaded?: number;
+	/** The party has gone on, but the last moments of the song before still play here. */
+	private finishing = false;
 	private readyFor = 0;
 	/** Whether this class started the audio, so that a pause is someone else's doing */
 	private started = false;
@@ -71,6 +78,7 @@ class Party implements Remote {
 	private startTime = 0.08;
 	private jumpTime = 0.1;
 	private jumpedAt = 0;
+	private pause = PAUSE;
 	/** The last start or jump, until its result has been compared with where the song should be */
 	private begun?: { from: number; how: 'start' | 'jump' };
 
@@ -90,6 +98,10 @@ class Party implements Remote {
 	/** Playing something else is how to stop listening along. */
 	get yields() {
 		return this.along;
+	}
+
+	private get slack() {
+		return this.along ? SLACK_ALONG : SLACK;
 	}
 
 	/** What to call it in messages */
@@ -196,7 +208,7 @@ class Party implements Remote {
 		this.socket = undefined;
 		socket?.close();
 		this.id = this.state = this.loaded = this.rejected = this.me = undefined;
-		this.connected = this.away = this.started = this.blocked = false;
+		this.connected = this.away = this.started = this.blocked = this.finishing = false;
 		this.level = undefined;
 		this.asked = '';
 		this.role = 'listener';
@@ -307,17 +319,36 @@ class Party implements Remote {
 		if (state.kind === 'screen' && this.role === 'listener') this.role = 'remote';
 		if (performance.now() - this.levelSet > 700) this.level = state.volume;
 		if (this.role === 'speaker') player.applyVolume();
+		if (turned) this.jumpedAt = 0;
+		this.arrange();
+		this.sync();
+	}
+
+	/** Shows the queue and loads the current song, once the one before has ended here too. */
+	private arrange() {
+		const state = this.state!;
+		this.finishing = this.isFinishing(state);
+		if (this.finishing) return;
 		const items = this.entries.map((entry) => entry.item);
 		const index = this.entries.findIndex((entry) => entry.id === state.entry);
 		player.queue = index < 0 ? emptyQueue() : { items, original: items, index };
-		if (turned) this.jumpedAt = 0;
 		if (state.entry !== this.loaded) {
 			this.loaded = state.entry ?? undefined;
 			this.started = false;
+			this.begun = undefined;
 			if (index >= 0 && this.role !== 'remote') void player.load(items[index]).then(() => this.sync());
 		}
-		this.sync();
 		void this.grow();
+	}
+
+	private isFinishing(state: State) {
+		const audio = player.element;
+		if (!audio || player.loading || this.role === 'remote' || this.away || this.loaded === undefined || !this.clock.known) return false;
+		// If it is stuck, waiting for its end makes no sense.
+		if (audio.paused || audio.ended || audio.error || audio.seeking || audio.readyState < 3) return false;
+		const same = state.entry === this.loaded;
+		if (!same && !state.playing) return false;
+		return isFinishing(audio.currentTime, audio.duration, positionAt(state, this.clock.now()), { slack: this.slack, same });
 	}
 
 	/** The screen itself adds related songs before its queue ends, if its owner wants that. */
@@ -351,6 +382,8 @@ class Party implements Remote {
 		clearTimeout(this.starting);
 		const { state } = this;
 		if (!state || !this.clock.known) return;
+		if (this.finishing) this.arrange();
+		if (this.finishing) return;
 		player.playing = state.playing && !this.away;
 		if (this.role === 'remote') return void (player.position = positionAt(state, this.clock.now()));
 		const audio = player.element;
@@ -359,11 +392,14 @@ class Party implements Remote {
 		const now = this.clock.now();
 		const target = positionAt(state, now);
 		const early = state.since_ms - now - this.startTime * 1000;
-		if (!state.playing || state.waiting || this.away || early > 5) {
+		// Music that plays has started, whatever a new estimate of the clock says.
+		if (!state.playing || state.waiting || this.away || (early > 5 && audio.paused)) {
 			this.hold(audio);
 			if (this.away) return this.sayReady();
-			if (audio.readyState > 0 && !audio.seeking && Math.abs(audio.currentTime - target) > 0.02) audio.currentTime = target;
-			player.position = target;
+			// Listening along, it goes on later from where it stopped, without missing anything.
+			const off = Math.abs(audio.currentTime - target) > (this.along ? this.slack : 0.02);
+			if (audio.readyState > 0 && !audio.seeking && off) audio.currentTime = target;
+			player.position = this.along && audio.readyState > 0 ? audio.currentTime : target;
 			if (state.waiting) {
 				const stopped = audio.readyState > 0 && audio.networkState === audio.NETWORK_IDLE;
 				if (audio.error || (!audio.seeking && (audio.readyState > 2 || stopped))) this.sayReady();
@@ -376,8 +412,11 @@ class Party implements Remote {
 		if (audio.error || audio.seeking || !audio.readyState) return;
 		if (target >= audio.duration - 0.1) return; // It ends by itself.
 		if (audio.paused) {
-			if (Math.abs(audio.currentTime - target) > 0.1) audio.currentTime = target + this.startTime;
-			this.begun = { from: audio.currentTime, how: 'start' };
+			const from = startFrom(audio.currentTime, target, { slack: this.slack, along: this.along, lead: this.startTime });
+			if (from !== undefined) audio.currentTime = from;
+			// A late start says nothing about how long starting takes.
+			const onTime = Math.abs(audio.currentTime - target) <= ON_TIME + this.startTime;
+			this.begun = onTime ? { from: audio.currentTime, how: 'start' } : undefined;
 			this.started = true;
 			void player.begin();
 			return;
@@ -393,18 +432,13 @@ class Party implements Remote {
 			if (begun.how === 'start') this.startTime = Math.min(0.3, learn(this.startTime));
 			else this.jumpTime = learn(this.jumpTime);
 		}
-		// Right after a start, a small jump is less noticeable than seconds of being apart.
-		const late = begun?.how === 'start' && Math.abs(drift) > 0.06;
-		const speed = late ? 'jump' : correct(drift, audio.playbackRate);
-		if (speed !== 'jump') {
-			if (audio.playbackRate !== speed) audio.playbackRate = speed;
-			return;
-		}
-		// A slow connection must get the chance to load something in between.
-		const since = performance.now() - this.jumpedAt;
-		if (this.jumpedAt && since < 2000) return;
-		this.jumpedAt = performance.now();
-		audio.playbackRate = 1;
+		if (Math.abs(drift) <= this.slack) return;
+		const moment = performance.now();
+		const since = this.jumpedAt ? moment - this.jumpedAt : Infinity;
+		if (since > CALM) this.pause = PAUSE;
+		if (since < this.pause) return;
+		if (since <= CALM) this.pause = Math.min(LONGEST_PAUSE, this.pause * 2);
+		this.jumpedAt = moment;
 		audio.currentTime = target + this.jumpTime;
 		this.begun = { from: audio.currentTime, how: 'jump' };
 	};
@@ -413,7 +447,6 @@ class Party implements Remote {
 		this.begun = undefined;
 		this.started = false;
 		if (!audio.paused) audio.pause();
-		if (audio.playbackRate !== 1) audio.playbackRate = 1;
 	}
 
 	private sayReady() {

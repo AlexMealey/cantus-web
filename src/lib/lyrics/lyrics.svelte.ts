@@ -42,3 +42,10 @@ export const findLyrics = (title: string, artist: string, seconds?: number): Pro
 	const duration_ms = seconds ? Math.round(seconds * 1000) : undefined;
 	return unwrap(app.api.GET('/api/v1/lookup/lyrics', { params: { query: { title, artist, duration_ms } } }));
 };
+
+/** Lyrics of exactly this song, which takes a single question. */
+export async function exactLyrics(title: string, artist: string, seconds?: number): Promise<string | null | undefined> {
+	if (!seconds || !title.trim() || !artist) return;
+	const query = { title, artist, duration_ms: Math.round(seconds * 1000) };
+	return (await unwrap(app.api.GET('/api/v1/lookup/lyrics/exact', { params: { query } }))).text;
+}

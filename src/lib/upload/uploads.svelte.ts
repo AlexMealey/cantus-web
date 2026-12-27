@@ -1,10 +1,13 @@
 import { Upload } from 'tus-js-client';
-import { AlbumForm, TrackForm } from '../albums/form.svelte';
+import { AlbumForm, checkArtists, TrackForm, type Api } from '../albums/form.svelte';
+import { fromRelease, fromSong } from '../albums/suggest';
 import { messageOf, unwrap, type Schemas } from '../api/client';
 import { accessToken, authorizedApi } from '../auth/session';
 import type { Account, SavedServer } from '../servers/db';
 import { listen } from '../duplicates/fingerprint';
-import { groupIntoAlbums, type AlbumDraft, type TaggedFile } from './albums';
+import { lookup } from '../lookup.svelte';
+import { byName, folderOf, groupIntoAlbums, type AlbumDraft, type TaggedFile, type TrackDraft } from './albums';
+import { formatCredits, parseCredits } from './credits';
 import { isAudio, lyricsFor, readTags } from './files';
 
 /** Two keep a connection busy between small files without making the server's disk jump around. */
@@ -23,17 +26,21 @@ export class TrackUpload extends TrackForm {
 	/** What it sounds like, once this device has listened to it */
 	fingerprint?: Promise<string>;
 
-	constructor(
-		readonly file: File,
-		draft: Omit<AlbumDraft['tracks'][number], 'file'>
-	) {
+	readonly file: File;
+	/** Seconds, if the file says it */
+	private readonly length?: number;
+
+	constructor({ file, length, untitled, unplaced, ...values }: TrackDraft) {
 		super();
-		Object.assign(this, draft);
+		Object.assign(this, values);
+		this.file = file;
+		this.length = length;
+		this.guess = { title: untitled ? this.title : undefined, place: unplaced ? this.place : undefined };
 	}
 
 	get seconds() {
 		const audio = this.result?.audio;
-		return audio ? audio.duration_ms / 1000 : undefined;
+		return audio ? audio.duration_ms / 1000 : this.length;
 	}
 
 	async loadLyrics() {
@@ -45,17 +52,52 @@ export class TrackUpload extends TrackForm {
 	}
 }
 
-export class AlbumUpload extends AlbumForm<TrackUpload> {
+/** Which files the server should keep */
+export class Sizes {
 	/** Whether the server should convert songs to Opus */
 	convert = $state(true);
 	/** Whether it also keeps the originals of converted songs. FLAC loses quality, and the others lost it before. */
 	keepLossless = $state(true);
 	keepLossy = $state(false);
+}
 
-	constructor({ tracks, cover, ...draft }: AlbumDraft) {
+/** The songs that the server can convert, and what that saves */
+export function convertible(tracks: TrackUpload[]) {
+	const songs = tracks.flatMap(({ result }) => (result?.audio && result.smaller_size ? [result] : []));
+	const sum = (sizes: number[]) => sizes.reduce((total, size) => total + size, 0);
+	return {
+		count: songs.length,
+		size: sum(songs.map((song) => song.audio!.size)),
+		smaller: sum(songs.map((song) => song.smaller_size!)),
+		/** New songs that would not become smaller */
+		others: tracks.filter(({ result }) => result?.audio && !result.existing && !result.smaller_size).length,
+		/** The formats of originals that can be deleted afterwards */
+		lossless: songs.some((song) => song.original_optional && song.audio!.format === 'flac'),
+		lossy: ['mp3', 'm4a'].filter((format) =>
+			songs.some((song) => song.original_optional && song.audio!.format === format)
+		)
+	};
+}
+
+/** An album being added, or a song that stays without one */
+export class AlbumUpload extends AlbumForm<TrackUpload> {
+	readonly loose: boolean;
+	readonly sizes: Sizes;
+	/** The edition on MusicBrainz that someone chose */
+	readonly edition?: string;
+	/** Songs without a title or artist cannot be looked up until someone types them. */
+	lookup = $state<'waiting' | 'unnamed' | 'running' | 'done'>('waiting');
+
+	constructor(draft: Omit<AlbumDraft, 'tracks'>, tracks: TrackUpload[], sizes = new Sizes(), edition?: string) {
 		super();
-		Object.assign(this, draft);
-		this.tracks = tracks.map(({ file, ...track }) => new TrackUpload(file, track));
+		const { loose, cover, unsorted, ...values } = draft;
+		Object.assign(this, values);
+		this.loose = loose;
+		this.sizes = sizes;
+		this.edition = edition;
+		this.tracks = tracks;
+		if (unsorted) this.guessedKind = this.kind;
+		this.fromFiles = new Set(this.unknownNames(false));
 		if (cover) void this.setCover(cover).catch(() => {}); // A broken picture inside a file is not worth an error.
 	}
 
@@ -63,22 +105,50 @@ export class AlbumUpload extends AlbumForm<TrackUpload> {
 		return this.tracks.length > 0 && this.tracks.every((track) => track.state === 'ready');
 	}
 
-	/** The songs that the server can convert, and what that saves */
-	get convertible() {
-		const songs = this.tracks.flatMap(({ result }) => (result?.audio && result.smaller_size ? [result] : []));
-		const sum = (sizes: number[]) => sizes.reduce((total, size) => total + size, 0);
-		return {
-			count: songs.length,
-			size: sum(songs.map((song) => song.audio!.size)),
-			smaller: sum(songs.map((song) => song.smaller_size!)),
-			/** New songs that would not become smaller */
-			others: this.tracks.filter(({ result }) => result?.audio && !result.existing && !result.smaller_size).length,
-			/** The formats of originals that can be deleted afterwards */
-			lossless: songs.some((song) => song.original_optional && song.audio!.format === 'flac'),
-			lossy: ['mp3', 'm4a'].filter((format) =>
-				songs.some((song) => song.original_optional && song.audio!.format === format)
-			)
-		};
+	/** Title and first artist to look for */
+	get query() {
+		const [first] = this.tracks;
+		const artists = this.loose || !this.artists.trim() ? this.creditsOf(first).artists : parseCredits(this.artists).artists;
+		return { title: (this.loose ? first.title : this.title).trim(), artist: artists[0] ?? '' };
+	}
+
+	/** Lengths tell apart versions of a song, so all of them must be known. */
+	get measured() {
+		return this.tracks.every((track) => track.seconds || track.state === 'failed');
+	}
+
+	/** An album that this song is on, for songs without one */
+	get elsewhere() {
+		return this.loose ? this.found?.place : undefined;
+	}
+
+	/** Asks MusicBrainz about it. */
+	async look(api: Api) {
+		const lengths = this.tracks.map(({ seconds }) => (seconds ? Math.round(seconds * 1000) : null));
+		if (this.edition) {
+			const params = { path: { id: this.edition } };
+			const release = await unwrap(api.GET('/api/v1/lookup/releases/{id}', { params }));
+			this.suggested = release.tags;
+			return this.compare(fromRelease(release), true, api);
+		}
+		if (this.loose) {
+			const query = { ...this.query, duration_ms: lengths[0] ?? undefined };
+			const { confident, song } = await unwrap(api.GET('/api/v1/lookup/match-song', { params: { query } }));
+			return song && this.compare(fromSong(song), confident, api);
+		}
+		const body = { ...this.query, durations_ms: lengths };
+		const { confident, release } = await unwrap(api.POST('/api/v1/lookup/match-release', { body }));
+		if (!release) return;
+		this.suggested = release.tags;
+		return this.compare(fromRelease(release), confident, api);
+	}
+
+	/** Takes over a song from another form, with its cover if this has none. */
+	take(form: AlbumUpload) {
+		this.tracks.push(...form.tracks);
+		this.fromFiles = new Set([...this.fromFiles, ...form.fromFiles]);
+		this.adoptCover(form);
+		if (!this.year) this.year = form.year;
 	}
 
 	publish(server: SavedServer) {
@@ -87,13 +157,16 @@ export class AlbumUpload extends AlbumForm<TrackUpload> {
 			const info = await this.info(api);
 			const tracks = [];
 			for (const track of this.tracks) {
-				const place = { upload_id: track.result!.id, ...this.place(track), lyrics: track.lyrics || null };
+				const entry = { upload_id: track.result!.id, ...this.entry(track), lyrics: track.lyrics || null };
+				if (this.loose) entry.disc = entry.number = 1;
 				// Songs that this device cannot listen to can be compared later, on another one.
 				const fingerprint = (await track.fingerprint?.catch(() => '')) || null;
-				tracks.push({ ...place, fingerprint });
+				tracks.push({ ...entry, fingerprint });
 			}
-			const sizes = { make_smaller: this.convert, keep_lossless: this.keepLossless, keep_lossy: this.keepLossy };
-			return unwrap(api.POST('/api/v1/releases', { body: { ...info, tracks, ...sizes } }));
+			const { convert, keepLossless, keepLossy } = this.sizes;
+			const sizes = { make_smaller: convert, keep_lossless: keepLossless, keep_lossy: keepLossy };
+			const own = this.loose ? { loose: true, title: tracks[0].title, artists: tracks[0].artists } : {};
+			return unwrap(api.POST('/api/v1/releases', { body: { ...info, ...own, tracks, ...sizes } }));
 		});
 	}
 }
@@ -103,7 +176,16 @@ class Uploads {
 	albums = $state<AlbumUpload[]>([]);
 	reading = $state(0);
 	skipped = $state(0);
+	/** Why looking things up stopped */
+	problem = $state('');
+	/** For all songs without an album */
+	looseSizes = new Sizes();
+	private looking = false;
 	private owner?: { server: SavedServer; user: Account };
+
+	get loose() {
+		return this.albums.filter((album) => album.loose);
+	}
 
 	get unfinished() {
 		return this.albums.length > 0 || this.reading > 0;
@@ -125,8 +207,118 @@ class Uploads {
 			this.reading--;
 		}
 		if (this.owner?.user.id !== user.id) return; // Signed out in the meantime.
-		this.albums.push(...groupIntoAlbums(tagged).map((draft) => new AlbumUpload(draft)));
+		const added = groupIntoAlbums(tagged).map(({ tracks, ...draft }) =>
+			new AlbumUpload(draft, tracks.map((track) => new TrackUpload(track)), draft.loose ? this.looseSizes : undefined)
+		);
+		this.albums.push(...added);
 		this.startNext();
+		// Both are only a help, so nothing waits for them.
+		await this.checkNames();
+		await lookup.check().catch(() => {});
+		this.lookAgain();
+	}
+
+	/** Compares the artists with the library, again after that has changed. */
+	async checkNames(again = false) {
+		if (this.owner) await checkArtists(this.albums, authorizedApi(this.owner.server), again).catch(() => {});
+	}
+
+	/** Asks MusicBrainz about one album or song after another, because it allows few questions. */
+	private async lookNext() {
+		if (this.looking || this.problem || !lookup.enabled || !this.owner) return;
+		const { server, user } = this.owner;
+		this.looking = true;
+		for (;;) {
+			const album = this.albums.find((form) => form.lookup === 'waiting' && form.measured && !form.busy);
+			if (!album || this.owner?.user.id !== user.id) break;
+			const { title, artist } = album.query;
+			if (!album.edition && !(title && artist)) {
+				album.lookup = 'unnamed';
+				continue;
+			}
+			album.lookup = 'running';
+			try {
+				await album.look(authorizedApi(server));
+				album.lookup = 'done';
+			} catch (error) {
+				album.lookup = 'waiting';
+				this.problem = messageOf(error);
+			}
+			// Removed or added to the library in the meantime
+			if (!this.albums.includes(album)) album.discard();
+			if (this.problem) break;
+		}
+		this.looking = false;
+	}
+
+	/** Albums and songs that MusicBrainz is still to be asked about */
+	get toLookUp() {
+		return lookup.enabled ? this.albums.filter((form) => form.lookup === 'waiting' || form.lookup === 'running').length : 0;
+	}
+
+	lookAgain() {
+		this.problem = '';
+		void this.lookNext();
+	}
+
+	/** Someone has typed a title or artist. */
+	async edited(album: AlbumUpload) {
+		await this.checkNames();
+		if (album.lookup === 'unnamed') album.lookup = 'waiting';
+		void this.lookNext();
+	}
+
+	/** Folders with several songs that name no album, which may still be one */
+	get folders() {
+		const folders = new Map<string, AlbumUpload[]>();
+		for (const form of this.loose) {
+			const folder = folderOf(form.tracks[0].file);
+			folders.set(folder, [...(folders.get(folder) ?? []), form]);
+		}
+		return [...folders].map(([path, forms]) => ({ name: path.split('/').pop()!, forms }));
+	}
+
+	/** Turns songs without an album into one. */
+	makeAlbum(forms: AlbumUpload[], name = '') {
+		const sorted = [...forms].sort((a, b) => {
+			const [x, y] = [a.tracks[0], b.tracks[0]];
+			const number = (track: TrackUpload) => (track.guess.place ? 1e6 : track.number);
+			return x.disc - y.disc || number(x) - number(y) || byName.compare(x.file.name, y.file.name);
+		});
+		const artists = formatCredits({ artists: sorted.flatMap((form) => form.creditsOf(form.tracks[0]).artists), guests: [] });
+		const one = forms.length === 1;
+		const draft = {
+			loose: false, title: name || (one ? forms[0].tracks[0].title : ''), year: '', unsorted: true,
+			artists: formatCredits(parseCredits(artists)), kind: one ? ('single' as const) : ('album' as const)
+		};
+		const album = new AlbumUpload(draft, []);
+		this.move(sorted, album);
+		album.renumber();
+		for (const track of album.tracks) track.guess = { ...track.guess, place: track.place };
+	}
+
+	/** Puts a song on the album that MusicBrainz knows it from, together with others from there. */
+	putOnAlbum(form: AlbumUpload) {
+		const place = form.elsewhere!;
+		const { id, title, kind } = place;
+		const known = this.albums.find((album) => album.edition === id);
+		const artists = formatCredits({ artists: place.artists, guests: [] });
+		const album = known ?? new AlbumUpload({ loose: false, title, artists, kind, year: '', unsorted: false }, [], undefined, id);
+		const next = Math.max(0, ...album.tracks.filter((track) => track.disc === place.disc).map((track) => track.number)) + 1;
+		Object.assign(form.tracks[0], { disc: place.disc, number: place.number ?? next });
+		this.move([form], album);
+		album.tracks.sort((a, b) => a.disc - b.disc || a.number - b.number);
+	}
+
+	/** Moves songs to an album form. Their uploads go on. */
+	private move(forms: AlbumUpload[], album: AlbumUpload) {
+		if (!this.albums.includes(album)) this.albums.unshift(album);
+		for (const form of forms) {
+			album.take(form);
+			form.discard();
+		}
+		this.albums = this.albums.filter((other) => !forms.includes(other));
+		void this.checkNames().then(() => this.lookNext());
 	}
 
 	private startNext() {
@@ -178,6 +370,7 @@ class Uploads {
 			track.error = explain(error);
 		}
 		this.startNext();
+		void this.lookNext(); // Its length is known now.
 	}
 
 	retry(track: TrackUpload) {
@@ -195,7 +388,7 @@ class Uploads {
 
 	removeAlbum(album: AlbumUpload) {
 		for (const track of album.tracks) void track.transfer?.abort(true).catch(() => {});
-		album.clearCover();
+		album.discard();
 		this.albums = this.albums.filter((other) => other !== album);
 		this.startNext();
 	}
@@ -204,9 +397,11 @@ class Uploads {
 	async publish(album: AlbumUpload) {
 		const published = await album.publish(this.owner!.server);
 		if (published) {
-			album.clearCover();
+			album.discard();
 			this.albums = this.albums.filter((other) => other !== album);
+			void this.checkNames(true);
 		}
+		void this.lookNext();
 		return published;
 	}
 
@@ -215,9 +410,10 @@ class Uploads {
 		this.owner = undefined;
 		for (const album of this.albums) {
 			for (const track of album.tracks) void track.transfer?.abort().catch(() => {});
-			album.clearCover();
+			album.discard();
 		}
 		this.albums = [];
+		this.problem = '';
 		this.skipped = 0;
 	}
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { clock, names } from '#lib/format.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { contextMenu } from './contextMenu.js';
@@ -9,10 +10,18 @@
 	import IconButton from './IconButton.svelte';
 	import Cover from './Cover.svelte';
 	import Seek from './Seek.svelte';
+	import { Swipe } from './swipe.svelte.js';
 	import { playingTarget } from './targets.js';
 	import Volume from './Volume.svelte';
 
 	const song = $derived(player.current);
+	const swipe = new Swipe();
+	/** Not under the title of the song before, which a swipe still shows */
+	const error = $derived(swipe.songs[0]?.item === song ? player.error : '');
+	const swiping = swipe.attach({
+		width: (bar) => bar.querySelector('.song')!.clientWidth,
+		up: () => void goto('/playing')
+	});
 
 	async function show() {
 		dock.open = false;
@@ -28,16 +37,22 @@
 			<button type="button" class="bare" aria-label="Show player" onclick={show}><Cover id={song.coverId} /></button>
 			{#if dock.open && player.error}<span class="visually-hidden" role="alert">{player.error}</span>{/if}
 		</div>
-		<div class="bar">
+		<div class="bar" {@attach swiping}>
 			<a class="song" href="/playing" aria-label="Now playing: {song.title}">
-				<span class="art"><Cover id={song.coverId} /></span>
-				<span class="text">
-					<strong>{song.title}</strong>
-					{#if player.error}
-						<span class="error" role="alert">{player.error}</span>
-					{:else}
-						<span class="faint">{names(song.artists)}</span>
-					{/if}
+				<span class={['strip', swipe.settling && 'settling']} style:translate={swipe.x ? `${swipe.x}px` : undefined}>
+					{#each swipe.songs as { item, left, key } (key)}
+						<span class={['spot', left && 'beside', !left && error && 'wrong']} style:left={left ? `${left}px` : undefined} aria-hidden={left ? true : undefined}>
+							<span class="art"><Cover id={item.coverId} /></span>
+							<span class="text">
+								<strong>{item.title}</strong>
+								{#if !left && error}
+									<span class="error" role="alert">{error}</span>
+								{:else}
+									<span class="faint">{names(item.artists)}</span>
+								{/if}
+							</span>
+						</span>
+					{/each}
 				</span>
 			</a>
 			<Controls compact />
@@ -71,12 +86,27 @@
 	.song {
 		flex: 1;
 		min-width: 0;
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
 		border-radius: 14px;
 		color: inherit;
 		text-decoration: none;
+	}
+	.strip {
+		position: relative;
+		display: block;
+	}
+	.settling {
+		transition: translate var(--slide);
+	}
+	.spot {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	/* The song that a swipe leads to */
+	.beside {
+		position: absolute;
+		inset-block: 0;
+		width: 100%;
 	}
 	.art {
 		width: 48px;
@@ -119,13 +149,18 @@
 		.bar {
 			height: 100%;
 			padding: 0 0.8rem 0 0.7rem;
+			/* Swipes are the player's own. */
+			touch-action: none;
+		}
+		.song {
+			overflow: hidden;
 		}
 		.art {
 			--cover-radius: 50%;
 		}
 		.seek,
 		.side,
-		.failed strong {
+		.wrong strong {
 			display: none;
 		}
 		/* Errors need more than one line. */

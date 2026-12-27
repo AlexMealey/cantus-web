@@ -25,13 +25,15 @@ export async function readTags(file: File): Promise<Tags> {
 	// Loaded only when someone adds music.
 	const { parseBlob, selectCover } = await import('music-metadata');
 	try {
-		const { common } = await parseBlob(file, { duration: false });
+		// Reading the length only where it is easy to find. The server says it later otherwise.
+		const { common, format } = await parseBlob(file, { duration: false });
 		const picture = selectCover(common.picture);
 		// Some files have the lyrics twice, with and without times.
 		const timed = common.lyrics?.find((tag) => tag.syncText.some((line) => line.timestamp));
 		const list = (many?: string[], one?: string) => (many?.length ? many : one ? [one] : []);
 		return {
 			title: common.title,
+			length: format.duration || undefined,
 			artists: list(common.artists, common.artist),
 			album: common.album,
 			albumArtists: list(common.albumArtists, common.albumArtist),
@@ -62,9 +64,12 @@ export async function prepareCover(picture: Blob): Promise<Blob> {
 	canvas.height = Math.max(1, Math.round(bitmap.height * scale));
 	canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 	bitmap.close();
-	return new Promise((resolve, reject) =>
-		canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This picture cannot be converted.'))), 'image/jpeg', 0.88)
-	);
+	const as = (type: string, quality: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+	// WebP is about a third smaller. Browsers that cannot write it make a large PNG instead.
+	const small = await as('image/webp', 0.85);
+	const cover = small?.type === 'image/webp' ? small : await as('image/jpeg', 0.88);
+	if (!cover) throw new Error('This picture cannot be converted.');
+	return cover;
 }
 
 /** Lists dropped files, looking inside folders. */

@@ -184,7 +184,7 @@
 			</div>
 		{/if}
 		<p class="error">{error}</p>
-		<div class="row">
+		<div class="row pair">
 			<button disabled={busy}>Save</button>
 			<button type="button" class="quiet" onclick={() => editing?.close()}>Cancel</button>
 		</div>
@@ -213,7 +213,7 @@
 <dialog bind:this={deleting} aria-labelledby="delete-title">
 	<h2 id="delete-title">Delete “{playlist?.name}”?</h2>
 	<p>It disappears for everyone it is shared with. The songs stay in the library.</p>
-	<div class="row">
+	<div class="row pair">
 		<button class="danger" disabled={busy} onclick={destroy}>Delete playlist</button>
 		<button class="quiet" onclick={() => deleting?.close()}>Keep it</button>
 	</div>

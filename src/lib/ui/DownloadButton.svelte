@@ -33,7 +33,7 @@
 				{#if progress.failed}{progress.failed} could not be downloaded.{/if}
 				{#if progress.ready < progress.total && downloads.problem}{downloads.problem}{/if}
 			</p>
-			<div class="row">
+			<div class="row pair">
 				<button class="danger" onclick={() => (dialog?.close(), run(() => downloads.remove(saved)))}>Remove download</button>
 				<button class="quiet" onclick={() => dialog?.close()}>Keep it</button>
 			</div>
