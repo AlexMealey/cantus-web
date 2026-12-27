@@ -109,6 +109,11 @@ class Player {
 		return this.remote?.volume ?? this.preferences.volume;
 	}
 
+	/** Whether the volume is a screen's instead of this device's */
+	get sharedVolume() {
+		return this.remote?.volume !== undefined;
+	}
+
 	get muted() {
 		return this.remote?.volume === undefined && this.preferences.muted;
 	}

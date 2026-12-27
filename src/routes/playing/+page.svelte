@@ -1,74 +1,111 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { page } from '$app/state';
+	import { onDestroy } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { goto } from '$app/navigation';
 	import { clock } from '#lib/format.js';
 	import { party } from '#lib/party/party.svelte.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { openRecord } from '#lib/record/open.js';
 	import { contextMenu } from '#lib/ui/contextMenu.js';
-	import IconButton from '#lib/ui/IconButton.svelte';
-	import { playingTarget } from '#lib/ui/targets.js';
 	import Controls from '#lib/ui/Controls.svelte';
 	import Cover from '#lib/ui/Cover.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 	import LyricsView from '#lib/ui/LyricsView.svelte';
+	import { menu } from '#lib/ui/menu.svelte.js';
 	import PartyButton from '#lib/ui/PartyButton.svelte';
+	import { playingView as view } from '#lib/ui/playingView.svelte.js';
 	import Seek from '#lib/ui/Seek.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
+	import { playingTarget } from '#lib/ui/targets.js';
 	import Volume from '#lib/ui/Volume.svelte';
 
 	const song = $derived(player.current);
-	let showLyrics = $state(untrack(() => page.url.searchParams.has('lyrics')));
-	import Icon from '#lib/ui/Icon.svelte';
+	/** Room for the queue or lyrics next to the art. Otherwise they take its place. */
+	const wide = new MediaQuery('width >= 1000px');
+	const showLyrics = $derived(view.now === 'lyrics');
+	const showQueue = $derived(view.now === 'queue' || (wide.current && !showLyrics));
+	onDestroy(() => (view.now = 'art'));
+
+	function back() {
+		if (view.direct) history.back();
+		else void goto(view.origin);
+	}
+
+	/** Scrolls only the list, so that the controls stay where they are. */
+	function showCurrent(list: HTMLElement) {
+		const row = list.querySelector('[aria-current=true]');
+		if (!row) return;
+		const [at, all] = [row.getBoundingClientRect(), list.getBoundingClientRect()];
+		if (at.bottom > all.bottom) list.scrollTop += at.top - all.top - all.height / 3;
+	}
 </script>
 
-<main class="wide">
+{#snippet queue()}
+	{#if player.independent || party.role === 'speaker'}
+		<label class="check">
+			<input type="checkbox" role="switch" checked={player.autoplay} onchange={() => player.toggleAutoplay()} />
+			<span>Autoplay <small>Related songs follow when the queue ends.</small></span>
+		</label>
+		{#if player.station}<p class="muted station"><Icon name="radio" size={20} />Radio from “{player.station.title}”</p>{/if}
+	{/if}
+	<SongList
+		items={player.queue.items}
+		current={player.queue.index}
+		onplay={(index) => player.jump(index)}
+		onmove={player.canControl ? (from, to) => player.move(from, to) : undefined}
+		onremove={!player.canControl ? undefined : (index) => {
+			const unwanted = player.queue.items[index];
+			player.remove((item) => item === unwanted);
+		}}
+		removeLabel="Remove from queue"
+	/>
+{/snippet}
+
+<main class={['wide', song && 'filled']}>
 	{#if song}
 		<div class="columns">
-			<section aria-label="Player">
-				<div class="art" {@attach contextMenu(() => playingTarget(song))}>
-					<Cover id={song.coverId} />
-					<IconButton label="Record view" icon="record" class="quiet record" onclick={openRecord} />
+			<section class="player" aria-label="Player">
+				<div class="top">
+					<div class="back"><IconButton label="Back" icon="collapse" class="bare" onclick={back} /></div>
+					<a href="/album/{song.albumId}">{song.album}</a>
+					<IconButton label="More" icon="more" class="bare" onclick={(e) => menu.openAt(playingTarget(song), e)} />
 				</div>
-				<h1>{song.title}</h1>
-				<p class="credits">
-					{#each song.artists as artist, index (artist.id)}{index ? ', ' : ''}<a href="/artist/{artist.id}">{artist.name}</a>{/each}
-					· <a href="/album/{song.albumId}">{song.album}</a>
-				</p>
-				<p class="error" role="alert">{player.error}</p>
-				<Seek />
-				<div class="times"><small>{clock(player.position)}</small><small>{clock(song.duration)}</small></div>
+				<div class="stage">
+					{#if wide.current || view.now === 'art'}
+						<div class="art" {@attach contextMenu(() => playingTarget(song))}><Cover id={song.coverId} /></div>
+					{:else if showLyrics}
+						<section class="panel" aria-label="Lyrics"><LyricsView {song} /></section>
+					{:else}
+						<section class="panel" aria-label="Queue" {@attach showCurrent}>{@render queue()}</section>
+					{/if}
+				</div>
+				<div class="about">
+					<h1>{song.title}</h1>
+					<p class="credits">
+						{#each song.artists as artist, index (artist.id)}{index ? ', ' : ''}<a href="/artist/{artist.id}">{artist.name}</a>{/each}
+					</p>
+					<p class="error" role="alert">{player.error}</p>
+				</div>
+				<div>
+					<Seek />
+					<div class="times"><small>{clock(player.position)}</small><small>{clock(song.duration)}</small></div>
+				</div>
 				<Controls />
 				<div class="volume"><Volume /></div>
-				<PartyButton />
-			</section>
-			<section aria-label={showLyrics ? 'Lyrics' : 'Queue'}>
-				<div class="row tabs">
-					<button class={{ quiet: showLyrics }} aria-pressed={!showLyrics} onclick={() => (showLyrics = false)}><Icon name="queue" size={20} />Queue</button>
-					<button class={{ quiet: !showLyrics }} aria-pressed={showLyrics} onclick={() => (showLyrics = true)}><Icon name="lyrics" size={20} />Lyrics</button>
+				<div class="extras">
+					<PartyButton compact />
+					<IconButton label="Record view" icon="record" class="bare" onclick={openRecord} />
+					<IconButton label="Lyrics" icon="lyrics" class={['bare', showLyrics && 'on']} aria-pressed={showLyrics} onclick={() => view.toggle('lyrics')} />
+					<IconButton label="Queue" icon="queue" class={['bare', showQueue && 'on']} aria-pressed={showQueue} onclick={() => view.toggle('queue')} />
 				</div>
-				{#if showLyrics}
-					<LyricsView {song} />
-				{:else}
-				{#if player.independent || party.role === 'speaker'}
-					<label class="check">
-						<input type="checkbox" role="switch" checked={player.autoplay} onchange={() => player.toggleAutoplay()} />
-						<span>Autoplay <small>Related songs follow when the queue ends.</small></span>
-					</label>
-					{#if player.station}<p class="muted station"><Icon name="radio" size={20} />Radio from “{player.station.title}”</p>{/if}
-				{/if}
-				<SongList
-					items={player.queue.items}
-					current={player.queue.index}
-					onplay={(index) => player.jump(index)}
-					onmove={player.canControl ? (from, to) => player.move(from, to) : undefined}
-					onremove={!player.canControl ? undefined : (index) => {
-						const unwanted = player.queue.items[index];
-						player.remove((item) => item === unwanted);
-					}}
-					removeLabel="Remove from queue"
-				/>
-				{/if}
 			</section>
+			{#if wide.current}
+				<section aria-label={showLyrics ? 'Lyrics' : 'Queue'}>
+					<h2>{showLyrics ? 'Lyrics' : 'Queue'}</h2>
+					{#if showLyrics}<LyricsView {song} />{:else}{@render queue()}{/if}
+				</section>
+			{/if}
 		</div>
 	{:else}
 		<h1>Nothing is playing</h1>
@@ -90,9 +127,6 @@
 		gap: 0.5rem;
 		margin: 0 0 0.5rem;
 	}
-	.tabs {
-		margin-bottom: 1rem;
-	}
 	.columns {
 		display: grid;
 		gap: 1rem 3rem;
@@ -101,31 +135,59 @@
 		min-width: 0;
 		margin-top: 0;
 	}
-	[aria-label='Player'] {
+	.player {
+		/* The art, or what takes its place. Its height never changes, so neither do the places of the controls. */
+		--stage: clamp(11rem, min(100vw - 2.5rem, 100svh - 24rem), 26rem);
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
 		width: 100%;
 		max-width: 26rem;
 		margin-inline: auto;
 		text-align: center;
 	}
-	.art :global(.record) {
-		position: absolute;
-		right: 0.75rem;
-		bottom: 0.75rem;
-		background: #16161de6;
+	.top {
+		display: grid;
+		grid-template-columns: 48px minmax(0, 1fr) 48px;
+		align-items: center;
+	}
+	.top a {
+		grid-column: 2;
+		overflow: hidden;
+		padding: 0.6rem 0.5rem;
+		color: var(--muted);
+		font-size: 0.95rem;
+		text-decoration: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.stage {
+		height: var(--stage);
 	}
 	.art {
-		position: relative;
-		width: min(100%, 38vh);
-		min-width: 12rem;
-		margin: 0 auto 1.5rem;
+		width: min(100%, var(--stage));
+		margin: 0 auto;
 		--cover-radius: 32px;
+	}
+	.panel {
+		height: 100%;
+		margin: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		text-align: left;
+		--lyrics-height: calc(var(--stage) - 4rem);
 	}
 	h1 {
 		margin-bottom: 0.35rem;
 		font-size: 1.6rem;
 	}
+	.about {
+		margin-top: 0.5rem;
+	}
+	.about p {
+		margin: 0;
+	}
 	.credits {
-		margin: 0 0 1rem;
 		color: var(--muted);
 	}
 	.credits a {
@@ -134,19 +196,63 @@
 	.times {
 		display: flex;
 		justify-content: space-between;
-		margin-bottom: 0.75rem;
 		font-variant-numeric: tabular-nums;
 	}
 	.volume {
 		display: flex;
 		justify-content: center;
-		margin-top: 1rem;
+	}
+	.extras {
+		display: flex;
+		justify-content: space-around;
+	}
+	.extras > :global(.icon) {
+		position: relative;
+		background: none;
+		box-shadow: none;
+		color: var(--muted);
+	}
+	.extras > :global(.on) {
+		color: var(--accent);
+	}
+	/* Not only colour shows that it is on. */
+	.extras > :global(.on::after) {
+		content: '';
+		position: absolute;
+		bottom: 3px;
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: currentColor;
+	}
+	@media (width < 800px) {
+		.filled {
+			flex: 1;
+			display: flex;
+			width: 100%;
+			padding-block: 0.5rem 1rem;
+		}
+		.filled .columns {
+			flex: 1;
+			min-width: 0;
+		}
+		.player {
+			justify-content: space-between;
+		}
+	}
+	@media (width >= 800px) {
+		.player {
+			--stage: clamp(11rem, 100svh - 31rem, 24rem);
+		}
+		.back {
+			display: none;
+		}
 	}
 	@media (width >= 1000px) {
 		.columns {
 			grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
 		}
-		[aria-label='Player'] {
+		.player {
 			position: sticky;
 			top: 2rem;
 			align-self: start;

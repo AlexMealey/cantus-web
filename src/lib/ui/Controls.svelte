@@ -3,7 +3,7 @@
 	import type { IconName } from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
 
-	/** The phone's small bar only has room for the main three. */
+	/** The phone's small bar only has room for playing and pausing. */
 	let { compact = false }: { compact?: boolean } = $props();
 	/** In a listening party that someone else controls */
 	const fixed = $derived(!player.canControl);
@@ -59,14 +59,11 @@
 		height: 68px;
 	}
 	@media (width < 800px) {
-		.compact {
-			gap: 0;
-		}
 		.compact :global(button) {
 			width: 44px;
 			min-height: 44px;
 		}
-		.compact :global(.extra) {
+		.compact :global(button:not(.main)) {
 			display: none;
 		}
 	}

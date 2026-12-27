@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addSongs, guest, watchAudio } from './people';
-import { expectFits, newPage, open, setUp, shot, useServer } from './server';
+import { expectFits, newPage, open, openPlaying, setUp, shot, useServer } from './server';
 
 useServer();
 
@@ -63,6 +63,7 @@ test('friends listen along until someone stops or plays something else', async (
 	await root.getByRole('slider', { name: 'Position' }).fill('20');
 	await expect.poll(async () => (await sample(ana)).position).toBeGreaterThan(20_000);
 	await expect.poll(() => apart(root, ana)).toBeLessThan(700);
+	await openPlaying(ana);
 	await expect(player(ana).getByRole('button', { name: 'Next' })).toBeDisabled();
 
 	// Playing something else ends it, without touching what root hears.
@@ -71,6 +72,7 @@ test('friends listen along until someone stops or plays something else', async (
 	await expect(player(ana).getByText('Other')).toBeVisible();
 	await expect(ana.getByText('Listening along')).toBeHidden();
 	await expect.poll(async () => (await sample(ana)).paused).toBe(false);
+	await openPlaying(ana);
 	await expect(player(ana).getByRole('button', { name: 'Previous' })).toBeEnabled();
 	expect((await sample(root)).paused).toBe(false);
 

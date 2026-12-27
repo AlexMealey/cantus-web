@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { clock, names } from '#lib/format.js';
 	import { player } from '#lib/player/player.svelte.js';
 	import { contextMenu } from './contextMenu.js';
+	import { dock } from './dock.svelte.js';
 	import Controls from './Controls.svelte';
 	import { openRecord } from '#lib/record/open.js';
 	import IconButton from './IconButton.svelte';
@@ -11,11 +13,21 @@
 	import Volume from './Volume.svelte';
 
 	const song = $derived(player.current);
+
+	async function show() {
+		dock.open = false;
+		await tick();
+		dock.button?.focus();
+	}
 </script>
 
 {#if song}
-	<section aria-label="Player" {@attach contextMenu(() => playingTarget(song))}>
-		<Seek />
+	<section aria-label="Player" class={{ small: dock.open, failed: player.error }} {@attach contextMenu(() => playingTarget(song))}>
+		<div class="seek"><Seek /></div>
+		<div class="disc">
+			<button type="button" class="bare" aria-label="Show player" onclick={show}><Cover id={song.coverId} /></button>
+			{#if dock.open && player.error}<span class="visually-hidden" role="alert">{player.error}</span>{/if}
+		</div>
 		<div class="bar">
 			<a class="song" href="/playing" aria-label="Now playing: {song.title}">
 				<span class="art"><Cover id={song.coverId} /></span>
@@ -35,6 +47,10 @@
 				<IconButton label="Record view" icon="record" class="bare" onclick={openRecord} />
 			</div>
 		</div>
+		<div class="line" role="progressbar" aria-label="Position" aria-valuemin="0" aria-valuemax={song.duration}
+			aria-valuenow={Math.floor(player.position)} aria-valuetext="{clock(player.position)} of {clock(song.duration)}">
+			<div style:width="{song.duration ? Math.min(player.position / song.duration, 1) * 100 : 0}%"></div>
+		</div>
 	</section>
 {/if}
 
@@ -42,12 +58,8 @@
 	section {
 		position: fixed;
 		z-index: 1;
-		/* Sits above the phone's floating navigation. */
-		inset: auto 1rem calc(5.9rem + env(safe-area-inset-bottom));
 		margin: 0;
-		padding: 0.25rem 0.75rem 0.6rem;
 		border: 1px solid var(--glass-line);
-		border-radius: var(--radius);
 		background: var(--glass);
 		backdrop-filter: var(--blur);
 	}
@@ -69,7 +81,6 @@
 	.art {
 		width: 48px;
 		flex-shrink: 0;
-		--cover-radius: 14px;
 	}
 	.text {
 		min-width: 0;
@@ -90,12 +101,91 @@
 		font-size: 0.875rem;
 		font-variant-numeric: tabular-nums;
 	}
-	.side {
-		display: none;
+	@media (width < 800px) {
+		/* Next to the button for the navigation, or a disc at the other end once that is open. */
+		section {
+			inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)) calc(1.5rem + var(--dock));
+			height: var(--dock);
+			border-radius: var(--pill);
+			overflow: hidden;
+			transition: left var(--slide), translate var(--slide);
+			@starting-style {
+				translate: calc(100% + 1rem);
+			}
+		}
+		.small {
+			left: calc(100% - 1rem - var(--dock));
+		}
+		.bar {
+			height: 100%;
+			padding: 0 0.8rem 0 0.7rem;
+		}
+		.art {
+			--cover-radius: 50%;
+		}
+		.seek,
+		.side,
+		.failed strong {
+			display: none;
+		}
+		/* Errors need more than one line. */
+		.text .error {
+			font-size: 0.8rem;
+			line-height: 1.2;
+			white-space: normal;
+		}
+		.disc button {
+			position: absolute;
+			inset: 0 0 0 auto;
+			/* Without the border around it */
+			width: calc(var(--dock) - 2px);
+			padding: 6px;
+			outline-offset: -3px;
+			--cover-radius: 50%;
+		}
+		.small.failed {
+			border-color: var(--danger);
+			box-shadow: inset 0 0 0 2px var(--danger);
+		}
+		.line {
+			position: absolute;
+			inset: auto 2.25rem 0;
+			height: 3px;
+			border-radius: 3px;
+			background: var(--glass-line);
+		}
+		.line div {
+			height: 100%;
+			border-radius: inherit;
+			background: var(--accent);
+		}
+		/* What appears can be focused at once; what goes fades first. */
+		.bar,
+		.line,
+		.disc button {
+			transition: opacity var(--slide), visibility 0s;
+		}
+		.small .bar,
+		.small .line,
+		section:not(.small) .disc button {
+			opacity: 0;
+			visibility: hidden;
+			pointer-events: none;
+			transition: opacity var(--slide), visibility 0s 0.3s;
+		}
 	}
 	@media (width >= 800px) {
 		section {
 			inset: auto 1rem 1rem var(--nav-width);
+			padding: 0.25rem 0.75rem 0.6rem;
+			border-radius: var(--radius);
+		}
+		.art {
+			--cover-radius: 14px;
+		}
+		.disc,
+		.line {
+			display: none;
 		}
 		.side {
 			flex: 1;

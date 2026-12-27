@@ -26,7 +26,9 @@ export function size(bytes: number): string {
 	return megabytes < 1000 ? `${megabytes.toFixed(megabytes < 10 ? 1 : 0)} MB` : `${(megabytes / 1000).toFixed(1)} GB`;
 }
 
+const formats: Record<string, string> = { opus: 'Opus' };
+
 type Audio = { format: string; bit_depth?: number | null; sample_rate: number; bitrate: number };
 
 export const quality = ({ format, bit_depth, sample_rate, bitrate }: Audio) =>
-	format === 'flac' ? `FLAC ${bit_depth}/${sample_rate / 1000}` : `${format.toUpperCase()} ${bitrate}`;
+	format === 'flac' ? `FLAC ${bit_depth}/${sample_rate / 1000}` : `${formats[format] ?? format.toUpperCase()} ${bitrate}`;

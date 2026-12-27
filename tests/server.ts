@@ -90,12 +90,36 @@ export async function pickColour(page: Page, label: string, colour: string) {
 export async function open(page: Page, name: 'Home' | 'Search' | 'Playlists' | 'Add music' | 'Friends' | 'Settings') {
 	const nav = page.getByRole('navigation');
 	const phone = test.info().project.name === 'phone';
+	// The playing song has a phone's whole screen.
+	const back = page.getByRole('button', { name: 'Back', exact: true });
+	if (await back.isVisible()) {
+		await back.click();
+		await expect(back).toBeHidden();
+	}
+	// While a song is loaded, the phone's navigation is behind a button.
+	const menu = page.getByRole('button', { name: 'Open navigation' });
+	if (await menu.isVisible()) await menu.click();
 	if (phone && (name === 'Add music' || name === 'Settings')) {
 		await nav.getByRole('link', { name: 'Home' }).click();
 		await page.locator('main').getByRole('link', { name }).first().click();
 	} else {
 		await nav.getByRole('link', { name }).first().click();
 	}
+	// It stays open until someone wants the player back.
+	const player = page.getByRole('button', { name: 'Show player' });
+	if (await player.isVisible()) await player.click();
+}
+
+/** Goes where phones have the player's other buttons and the position. Larger screens have them on every page. */
+export async function openPlaying(page: Page) {
+	if (test.info().project.name === 'phone') await page.getByRole('link', { name: /^Now playing: / }).click();
+}
+
+/** Shows the queue on the playing screen. Larger screens have it next to the art. */
+export async function openQueue(page: Page) {
+	const button = page.getByRole('button', { name: 'Queue', exact: true });
+	if ((await button.getAttribute('aria-pressed')) === 'false') await button.click();
+	await expect(page.getByRole('region', { name: 'Queue' })).toBeVisible();
 }
 
 /** Opens one of the tabs in the settings. */

@@ -18,9 +18,10 @@ async function addAlbum(page: Page, songs: string[], seconds: number, smaller = 
 	await page.getByLabel('Album title').fill('Evening');
 	await page.getByLabel('Album artists').fill('Ana');
 	for (const [index, title] of songs.entries()) await page.getByLabel('Song title').nth(index).fill(title);
-	const box = page.getByLabel('Also make smaller files for streaming');
+	const box = page.getByLabel('Convert to Opus');
 	await expect(box).toBeChecked();
-	await expect(page.getByText(`${songs.length} large song`)).toBeVisible();
+	await expect(page.getByText(new RegExp(`^${songs.length} songs?: `))).toBeVisible();
+	await expect(page.getByLabel('Keep the FLAC originals')).toBeChecked();
 	await shot(page, 'quality-upload');
 	await expectFits(page);
 	if (!smaller) await box.uncheck();
@@ -174,4 +175,52 @@ test('keeps a party together when one device plays the original', async ({ brows
 		await root.waitForTimeout(150);
 	}
 	expect(Math.max(...apart.map(Math.abs)), `${apart} ms apart`).toBeLessThan(200);
+});
+
+test('replaces MP3 originals, and keeps FLAC ones', async ({ browser }) => {
+	const encoders = String(spawnSync(FFMPEG, ['-v', 'error', '-encoders']).stdout);
+	test.skip(!encoders.includes('libmp3lame'), 'This ffmpeg cannot make MP3 files.');
+	test.setTimeout(60_000);
+	const page = await newPage(browser);
+	await watchAudio(page);
+	await setUp(page);
+	const wave = flac(melody(2, 44100, { seconds: 20 }), 44100);
+	const encoded = spawnSync(FFMPEG, ['-v', 'error', '-i', '-', '-b:a', '320k', '-f', 'mp3', '-'], { input: wave, maxBuffer: 1e8 });
+	expect(encoded.status, String(encoded.stderr)).toBe(0);
+	await open(page, 'Add music');
+	await page.getByLabel('Choose files').setInputFiles([
+		{ name: '1.flac', mimeType: 'audio/flac', buffer: flac(melody(1, 44100, { seconds: 20 }), 44100) },
+		{ name: '2.mp3', mimeType: 'audio/mpeg', buffer: encoded.stdout }
+	]);
+	await page.getByLabel('Album title').fill('Evening');
+	await page.getByLabel('Album artists').fill('Ana');
+	for (const [index, title] of ['One', 'Two'].entries()) await page.getByLabel('Song title').nth(index).fill(title);
+	const convert = page.getByLabel('Convert to Opus');
+	const [lossless, lossy] = [page.getByLabel('Keep the FLAC originals'), page.getByLabel('Keep the MP3 originals')];
+	await expect(convert).toBeChecked();
+	await expect(lossless).toBeChecked();
+	await expect(lossy).not.toBeChecked();
+	await expect(page.getByText('The MP3 originals are deleted')).toBeVisible();
+	await convert.scrollIntoViewIfNeeded();
+	await shot(page, 'convert-upload');
+	await expectFits(page);
+	await convert.uncheck();
+	await expect(lossless).toHaveCount(0);
+	await expect(lossy).toHaveCount(0);
+	await convert.check();
+	await page.getByRole('button', { name: 'Add to library' }).click();
+	await page.getByRole('status').getByRole('link', { name: 'Evening' }).click();
+	await expect(page.getByRole('heading', { name: 'Evening' })).toBeVisible();
+	await waitForCopies(page, 1);
+	await expect(async () => {
+		await page.reload();
+		await expect(page.getByText('Opus 160')).toBeAttached({ timeout: 1000 });
+	}).toPass({ timeout: 25_000 });
+	await page.getByRole('button', { name: 'Two' }).first().click();
+	await plays(page, 'audio');
+	expect((await audio(page)).duration).toBeCloseTo(20, 0);
+	await page.getByRole('button', { name: 'One' }).first().click();
+	await plays(page, 'small');
+	await choose(page, 'More for One', 'Play in high quality');
+	await plays(page, 'audio');
 });

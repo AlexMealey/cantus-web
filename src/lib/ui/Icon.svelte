@@ -43,6 +43,7 @@
 	import inviteSvg from '@phosphor-icons/core/regular/user-plus.svg?raw';
 	import upSvg from '@phosphor-icons/core/regular/arrow-up.svg?raw';
 	import downSvg from '@phosphor-icons/core/regular/arrow-down.svg?raw';
+	import collapseSvg from '@phosphor-icons/core/regular/caret-down.svg?raw';
 	import topSvg from '@phosphor-icons/core/regular/arrow-line-up.svg?raw';
 	import autoplaySvg from '@phosphor-icons/core/regular/infinity.svg?raw';
 	import stopSvg from '@phosphor-icons/core/regular/stop.svg?raw';
@@ -55,6 +56,7 @@
 	import historySvg from '@phosphor-icons/core/regular/clock-counter-clockwise.svg?raw';
 	import albumSvg from '@phosphor-icons/core/regular/music-notes.svg?raw';
 	import qualitySvg from '@phosphor-icons/core/regular/waveform.svg?raw';
+	import menuSvg from '@phosphor-icons/core/regular/list.svg?raw';
 	import playSvg from '@phosphor-icons/core/fill/play-fill.svg?raw';
 	import pauseSvg from '@phosphor-icons/core/fill/pause-fill.svg?raw';
 	import nextSvg from '@phosphor-icons/core/fill/skip-forward-fill.svg?raw';
@@ -108,6 +110,7 @@
 		invite: inviteSvg,
 		up: upSvg,
 		down: downSvg,
+		collapse: collapseSvg,
 		top: topSvg,
 		autoplay: autoplaySvg,
 		stop: stopSvg,
@@ -120,6 +123,7 @@
 		history: historySvg,
 		album: albumSvg,
 		quality: qualitySvg,
+		menu: menuSvg,
 		play: playSvg,
 		pause: pauseSvg,
 		next: nextSvg,

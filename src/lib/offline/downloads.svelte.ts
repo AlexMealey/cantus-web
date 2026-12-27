@@ -219,7 +219,9 @@ class Downloads {
 				} else {
 					// The server may have made a smaller file since this device failed to.
 					const kept = known.keepOriginal && !need.song.audio.small_size;
-					const fits = known.file && (known.file.quality === need.wanted || (need.wanted === 'opus' && kept));
+					// If the server only has a smaller file, whatever is here is at least as good.
+					const only = need.song.audio.format === 'opus';
+					const fits = known.file && (only || known.file.quality === need.wanted || (need.wanted === 'opus' && kept));
 					const state = fits ? 'ready' : known.state === 'failed' ? 'failed' : 'waiting';
 					await db.songs.update(known.key, { ...need, state });
 				}
@@ -319,15 +321,18 @@ class Downloads {
 
 		const get = async (quality: Quality) => {
 			const small = quality === 'opus';
-			const name = `${audioId}.${small ? 'opus' : song.song.audio.format}`;
-			const expected = small ? song.song.audio.small_size! : song.song.audio.size;
-			const { body, late } = await this.fetchSong(server, audioId, small ? 'small' : 'audio', expected, signal, onprogress);
+			const known = small ? song.song.audio.small_size! : song.song.audio.size;
+			const { body, late, type, length } = await this.fetchSong(server, audioId, small ? 'small' : 'audio', known, signal, onprogress);
+			// The server may have replaced the original by its smaller file since this was saved.
+			const replaced = !small && type === 'audio/ogg';
+			const name = `${audioId}.${small || replaced ? 'opus' : song.song.audio.format}`;
+			const expected = replaced && length ? length : known;
 			const size = await writeFile(owner, name, body, late);
 			if (size !== expected) {
 				await deleteFile(owner, name);
 				throw new Error('The song arrived incomplete.');
 			}
-			const file = { name, quality, size };
+			const file = { name, quality: replaced ? song.wanted : quality, size };
 			const lyrics = await this.fetchLyrics(server, song.song.recording_id);
 			return (await this.stored(song, file, { lyrics })) ? file : undefined;
 		};
@@ -344,7 +349,7 @@ class Downloads {
 		let file = song.file;
 		if (file?.quality !== 'original') file = await get('original');
 		if (!file) return;
-		if (song.wanted === 'original') return;
+		if (file.quality === song.wanted) return;
 
 		this.active = { audioId, progress: 0, converting: true };
 		let small: Blob;
@@ -401,7 +406,8 @@ class Downloads {
 			},
 			flush: () => clearTimeout(timer)
 		});
-		return { body: reply.body.pipeThrough(watch), late };
+		const { headers } = reply;
+		return { body: reply.body.pipeThrough(watch), late, type: headers.get('content-type'), length: Number(headers.get('content-length')) };
 	}
 
 	/** Lyrics are an extra, so a failure is no reason to lose the song. */
@@ -431,7 +437,7 @@ class Downloads {
 		let url = this.urls.get(audioId);
 		if (!url) {
 			url = readFile(owner, file.name).then((data) => {
-				const type = file.quality === 'opus' ? 'audio/ogg' : { flac: 'audio/flac', mp3: 'audio/mpeg' }[data.name.split('.').pop()!];
+				const type = file.quality === 'opus' ? 'audio/ogg' : { flac: 'audio/flac', mp3: 'audio/mpeg', opus: 'audio/ogg' }[data.name.split('.').pop()!];
 				return URL.createObjectURL(data.slice(0, data.size, type ?? 'audio/mp4'));
 			});
 			this.urls.set(audioId, url);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addSongs, guest, watchAudio } from './people';
-import { expectFits, newPage, open, PASSWORD, setUp, shot, useServer, api, app } from './server';
+import { expectFits, newPage, openQueue, open, openPlaying, PASSWORD, setUp, shot, useServer, api, app } from './server';
 
 useServer();
 
@@ -26,6 +26,7 @@ test('a phone steers the record player on another device, and guests add songs',
 	await tv.locator('main').getByRole('link', { name: 'Evening' }).click();
 	await tv.getByRole('button', { name: 'One' }).first().click();
 	await tv.getByRole('link', { name: 'Now playing: One' }).click();
+	await openQueue(tv);
 	await tv.getByRole('switch', { name: 'Autoplay' }).check();
 	await tv.getByRole('button', { name: 'Record view' }).click();
 	await tv.getByRole('button', { name: 'Use as a screen' }).click();
@@ -52,16 +53,16 @@ test('a phone steers the record player on another device, and guests add songs',
 	await expect(player(phone).getByText('One')).toBeVisible();
 	await expectFits(phone);
 	await shot(phone, 'screen-control');
+	await openPlaying(phone);
 	await player(phone).getByRole('button', { name: 'Next' }).click();
 	await expect(tv.getByRole('heading', { name: 'Two' })).toBeVisible();
 	await player(phone).getByRole('button', { name: 'Pause' }).click();
 	await expect.poll(async () => (await heard(tv)).playing).toBe(false);
 	await player(phone).getByRole('button', { name: 'Play' }).click();
 	await expect.poll(async () => (await heard(tv)).playing).toBe(true);
-	if (test.info().project.name === 'desktop') {
-		await player(phone).getByRole('slider', { name: 'Volume' }).fill('0.5');
-		await expect.poll(async () => (await heard(tv)).volume).toBe(0.25);
-	}
+	await player(phone).getByRole('slider', { name: 'Volume' }).fill('0.5');
+	await expect.poll(async () => (await heard(tv)).volume).toBe(0.25);
+	await shot(phone, 'screen-playing');
 	expect(await heard(phone)).toEqual({ count: 0, playing: false });
 
 	// Ana is invited: she can add songs, nothing else.
@@ -73,6 +74,7 @@ test('a phone steers the record player on another device, and guests add songs',
 	await shot(ana, 'screen-invitation');
 	await invitation.getByRole('button', { name: 'Open' }).click();
 	await expect(ana.getByText('Add songs to the queue of root’s screen')).toBeVisible();
+	await openPlaying(ana);
 	await expect(player(ana).getByRole('button', { name: 'Next' })).toBeDisabled();
 	await open(ana, 'Home');
 	await ana.locator('main').getByRole('link', { name: 'Evening' }).click();
@@ -82,7 +84,8 @@ test('a phone steers the record player on another device, and guests add songs',
 	await expect(menu.getByRole('button', { name: 'Song radio' })).toBeHidden();
 	await menu.getByRole('button', { name: 'Add to queue' }).click();
 	await expect(ana.getByText('Added to the queue')).toBeVisible();
-	await player(phone).getByRole('link').click();
+	if (test.info().project.name !== 'phone') await player(phone).getByRole('link').click();
+	await openQueue(phone);
 	await expect(phone.locator('main ol .title')).toHaveText(['One', 'Two', 'Three', 'One']);
 	await player(ana).getByRole('button', { name: 'Pause' }).click();
 	await expect(ana.getByText('root decides the rest.')).toBeVisible();

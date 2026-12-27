@@ -1,0 +1,8 @@
+# For the image that cantus-server's Dockerfile builds
+.git
+.env*
+.svelte-kit
+build
+node_modules
+test-results
+playwright-report

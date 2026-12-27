@@ -5,8 +5,8 @@
 	const silent = $derived(player.muted || player.volume === 0);
 </script>
 
-<!-- Phones have buttons for this. -->
-<div>
+<!-- Phones have buttons for their own volume, but not for a screen's. -->
+<div class={{ own: !(player.sharedVolume && player.canControl) }}>
 	<button class="icon" aria-label="Mute" title="Mute" aria-pressed={player.muted} onclick={() => player.toggleMuted()}>
 		<Icon name={silent ? 'muted' : 'volume'} />
 	</button>
@@ -36,7 +36,7 @@
 		width: 6.5rem;
 	}
 	@media (width < 800px) {
-		div {
+		.own {
 			display: none;
 		}
 	}
