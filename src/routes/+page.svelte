@@ -16,6 +16,9 @@
 	import TagLinks from '#lib/ui/TagLinks.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Logo from '#lib/ui/Logo.svelte';
+	import UpdateButton from '#lib/ui/UpdateButton.svelte';
+	import { update } from '#lib/update.svelte.js';
+	import { uploads } from '#lib/upload/uploads.svelte.js';
 
 	const phone = new MediaQuery('width < 800px');
 	const name = $derived(app.user?.username ?? '');
@@ -91,6 +94,12 @@
 		</div>
 		<div class="greeting"><Logo size={phone.current ? 32 : 44} /><h1>Hi, {name}</h1></div>
 	</header>
+	{#if update.ready}
+		<div class="card row install">
+			<span>{uploads.unfinished ? 'A new version is ready. You can update once your music is added.' : 'A new version is ready. Updating restarts the app.'}</span>
+			<UpdateButton />
+		</div>
+	{/if}
 	{#if install.suggested}
 		<div class="card row install">
 			<span>Install Cantus to open it like any other app.</span>

@@ -10,6 +10,11 @@ self.addEventListener('install', (event) => {
 	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([...new Set(files)])));
 });
 
+// Someone pressed "Update". Otherwise a new version waits until the app is closed everywhere.
+self.addEventListener('message', (event) => {
+	if (event.data === 'activate') event.waitUntil(self.skipWaiting());
+});
+
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		(async () => {

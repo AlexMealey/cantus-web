@@ -22,6 +22,9 @@
 	import SmallFiles from '#lib/ui/SmallFiles.svelte';
 	import TagSettings from '#lib/ui/TagSettings.svelte';
 	import Password from '#lib/ui/Password.svelte';
+	import UpdateButton from '#lib/ui/UpdateButton.svelte';
+	import { update } from '#lib/update.svelte.js';
+	import { uploads } from '#lib/upload/uploads.svelte.js';
 
 	let devices = $state.raw<Schemas['Device'][]>([]);
 	let current = $state('');
@@ -185,11 +188,22 @@
 				<LogoSettings />
 			</section>
 
-			{#if install.possible}
+			{#if install.possible || update.supported}
 				<section>
 					<h2>App</h2>
-					<p>Install Cantus to open it like any other app, with its own window and icon.</p>
-					<button onclick={() => install.start()}><Icon name="download" size={20} />Install</button>
+					{#if update.ready}
+						<p>{uploads.unfinished ? 'A new version is ready. You can update once your music is added.' : 'A new version is ready. Updating restarts the app.'}</p>
+						<UpdateButton />
+					{:else if update.supported}
+						<button class="quiet" disabled={update.checking} onclick={() => update.check()}>
+							<Icon name="refresh" size={20} />{update.checking ? 'Checking…' : 'Check for updates'}
+						</button>
+						<p role="status">{update.result}</p>
+					{/if}
+					{#if install.possible}
+						<p>Install Cantus to open it like any other app, with its own window and icon.</p>
+						<button onclick={() => install.start()}><Icon name="download" size={20} />Install</button>
+					{/if}
 				</section>
 			{/if}
 		{:else if tab === 'music'}

@@ -30,12 +30,14 @@
 	import SongEditor from '#lib/ui/SongEditor.svelte';
 	import SongMenu from '#lib/ui/SongMenu.svelte';
 	import { songEditor } from '#lib/ui/songEditor.svelte.js';
+	import { update } from '#lib/update.svelte.js';
 	import { uploads } from '#lib/upload/uploads.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	if (typeof window !== 'undefined') install.listen();
 	onMount(() => app.start());
+	onMount(() => update.watch());
 	theme.follow();
 	logo.follow();
 

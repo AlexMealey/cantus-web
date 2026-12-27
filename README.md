@@ -44,6 +44,12 @@ WebCodecs and [Mediabunny](https://mediabunny.dev). Downloading only continues w
 The `download_offline` permission hides downloading in this app. The server cannot tell a download from listening, so it
 is not protection against someone determined to keep a file.
 
+## Updates
+
+The service worker stores a new version in the background. `src/lib/update.svelte.ts` looks for one whenever the app comes
+to the front and every hour. Home and the settings then show "Update", which restarts the app. Without
+that, the new version starts once the app was closed everywhere.
+
 ## Listening parties
 
 `src/lib/party/party.svelte.ts` connects to a party and takes over the player. It estimates the server's clock from the
