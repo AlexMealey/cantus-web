@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/api/v1/artist-fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the progress of fixing artist names */
+        get: operations["getArtistFix"];
+        put?: never;
+        /**
+         * Take apart names that stand for several artists
+         * @description Continues in the background. Everything it changes can be undone at once.
+         */
+        post: operations["startArtistFix"];
+        /** Stop fixing artist names */
+        delete: operations["stopArtistFix"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artists": {
         parameters: {
             query?: never;
@@ -1428,6 +1450,23 @@ export interface components {
             /** @description The ten most common ones of the songs */
             tags: components["schemas"]["TagCount"][];
         };
+        ArtistFix: {
+            /**
+             * Format: int64
+             * @description Names looked up so far
+             */
+            done: number;
+            /**
+             * Format: int64
+             * @description Names that were taken apart
+             */
+            fixed: number;
+            /** @description Why it is waiting */
+            problem?: string | null;
+            running: boolean;
+            /** Format: int64 */
+            total: number;
+        };
         ArtistMatch: {
             /** @description As it was sent */
             name: string;
@@ -1510,7 +1549,8 @@ export interface components {
             kept_bytes: number;
             /**
              * @description `edit_album`, `delete_album`, `merge_albums`, `edit_artist`,
-             *     `merge_artists`, `merge_songs`, `edit_song`, `edit_lyrics` or `find_tags`
+             *     `merge_artists`, `merge_songs`, `edit_song`, `edit_lyrics`,
+             *     `find_tags`, `find_lyrics` or `fix_artists`
              */
             kind: string;
             /** @description What it was about, such as an album's title */
@@ -2468,6 +2508,91 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getArtistFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current or last one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistFix"];
+                };
+            };
+            /** @description Needs `edit_any` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    startArtistFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started, or running already */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistFix"];
+                };
+            };
+            /** @description Lookups are off, or needs `edit_any` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stopArtistFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stopped. What was changed stays */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs `edit_any` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     listArtists: {
         parameters: {
             query?: {

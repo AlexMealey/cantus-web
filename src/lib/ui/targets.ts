@@ -1,5 +1,6 @@
 import { goto } from '$app/navigation';
 import { messageOf, unwrap, type Schemas } from '../api/client';
+import { refreshAlbum, refreshSong } from '../albums/refresh';
 import { app } from '../app.svelte';
 import { library } from '../library.svelte';
 import { getAlbum, getArtist, getPlaylist } from '../offline/library';
@@ -67,6 +68,7 @@ export function songTarget(song: QueueItem, more: Action[] = []): Target {
 	}
 	if (song.addedBy && app.canEdit(song.addedBy)) {
 		actions.push({ label: 'Edit song', icon: 'edit', run: () => songEditor.open(song) });
+		actions.push({ label: 'Update details', icon: 'refresh', run: () => refreshSong(song) });
 	}
 	if (loose && song.addedBy && mayDelete({ added_by: song.addedBy })) {
 		actions.push({ label: 'Delete song', icon: 'delete', run: () => deleteSong(song) });
@@ -122,7 +124,10 @@ export function deleteAlbum({ id, title }: Schemas['Release']) {
 export function albumTarget(release: Schemas['Release']): Target {
 	const { id } = release;
 	const actions = [...goToArtists(release.artists), ...albumQuality(id)];
-	if (app.canEdit(release.added_by)) actions.push({ label: 'Edit', icon: 'edit', run: () => goto(`/album/${id}/edit`) });
+	if (app.canEdit(release.added_by)) {
+		actions.push({ label: 'Edit', icon: 'edit', run: () => goto(`/album/${id}/edit`) });
+		actions.push({ label: 'Update details', icon: 'refresh', run: () => refreshAlbum(id) });
+	}
 	if (app.can('merge')) actions.push({ label: 'Combine', icon: 'combine', run: () => goto(`/album/${id}?do=combine`) });
 	if (mayDelete(release)) actions.push({ label: 'Delete', icon: 'delete', run: () => deleteAlbum(release) });
 	return {

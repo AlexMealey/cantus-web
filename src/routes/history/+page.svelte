@@ -23,7 +23,11 @@
 		merge_songs: 'Combined copies of',
 		edit_lyrics: 'Changed lyrics of'
 	};
-	const searches: Record<string, string> = { find_tags: 'Added tags to songs without any', find_lyrics: 'Added lyrics to songs without any' };
+	const searches: Record<string, string> = {
+		find_tags: 'Added tags to songs without any',
+		find_lyrics: 'Added lyrics to songs without any',
+		fix_artists: 'Split joint artist names'
+	};
 	const describe = ({ kind, summary }: Change) =>
 		searches[kind] ?? `${labels[kind] ?? 'Changed'} “${summary}”`;
 	const date = (seconds: number) => new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

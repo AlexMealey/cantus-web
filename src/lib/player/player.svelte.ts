@@ -60,6 +60,8 @@ class Player {
 	private audio?: HTMLAudioElement;
 	private preload?: HTMLAudioElement;
 	private recovered = false;
+	/** Where the song went on after that */
+	private recoveredAt = 0;
 	/** Whether the audio element streams the smaller file */
 	private small = false;
 	/** Counts queues, to notice that another one has replaced it */
@@ -421,6 +423,8 @@ class Player {
 		}
 		audio.addEventListener('timeupdate', () => {
 			if (!audio.seeking && !this.error) this.position = audio.currentTime;
+			// It works again, so the next interruption is a new one. A damaged place would not get this far.
+			if (this.recovered && !audio.seeking && audio.currentTime > this.recoveredAt + 5) this.recovered = false;
 			this.preloadNext(audio);
 		});
 		audio.addEventListener('error', () => void this.recover());
@@ -459,6 +463,7 @@ class Player {
 		if (!this.recovered || this.small) {
 			const again = !this.recovered;
 			this.recovered = true;
+			this.recoveredAt = position;
 			try {
 				if (again) await media.prepare(this.server, true);
 				if (this.current !== item) return;

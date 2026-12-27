@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { refreshAlbum } from '#lib/albums/refresh.js';
 	import { app } from '#lib/app.svelte.js';
 	import { fetched } from '#lib/fetched.svelte.js';
 	import { count, kinds, length, quality } from '#lib/format.js';
@@ -49,6 +50,7 @@
 					<button onclick={() => player.play(app.server!, songs)}><Icon name="play" size={18} />Play</button>
 					<DownloadButton content={{ kind: 'album', details: album }} />
 					{#if app.canEdit(release.added_by)}<IconButton label="Edit" icon="edit" class="quiet roomy" href="/album/{release.id}/edit" />{/if}
+					{#if app.canEdit(release.added_by)}<IconButton label="Update details" icon="refresh" class="quiet roomy" onclick={() => refreshAlbum(release.id)} />{/if}
 					{#if app.can('merge')}<IconButton label="Combine" icon="combine" class="quiet roomy" onclick={() => (combining = true)} />{/if}
 					{#if mayDelete(release)}<IconButton label="Delete" icon="delete" class="quiet roomy" onclick={() => deleteAlbum(release)} />{/if}
 					<IconButton label="More" icon="more" onclick={(e) => menu.openAt(albumTarget(release), e)} />

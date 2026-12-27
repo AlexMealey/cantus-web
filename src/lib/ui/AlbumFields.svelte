@@ -22,10 +22,11 @@
 		note?: Snippet<[T]>;
 		/** Someone has typed a title or artist. */
 		onedit?: () => unknown;
+		/** Whether the search on MusicBrainz is open */
+		finding?: boolean;
 	};
-	let { album, onremove, note, onedit = () => checkArtists([album], app.api).catch(() => {}) }: Props = $props();
+	let { album, onremove, note, onedit = () => checkArtists([album], app.api).catch(() => {}), finding = $bindable(false) }: Props = $props();
 	const id = $props.id();
-	let finding = $state(false);
 	let artists = $state('');
 	let status = $state('');
 	let searching = $state(false);

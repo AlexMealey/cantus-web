@@ -9,6 +9,7 @@
 	import { player } from '#lib/player/player.svelte.js';
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
 	import ArtistList from '#lib/ui/ArtistList.svelte';
+	import FixArtists from '#lib/ui/FixArtists.svelte';
 	import { knownTags } from '#lib/ui/knownTags.svelte.js';
 	import TagLinks from '#lib/ui/TagLinks.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
@@ -73,6 +74,7 @@
 			<div class="tags"><TagLinks tags={knownTags.all.slice(0, 100)} /></div>
 		{/if}
 		<h2>All artists</h2>
+		{#if app.can('edit_any')}<FixArtists />{/if}
 		<ArtistList artists={artists.data.items} />
 		{#if artists.data.total > artists.data.items.length}
 			<p class="muted">Search to find the other {artists.data.total - artists.data.items.length}.</p>
