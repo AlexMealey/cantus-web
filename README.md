@@ -117,6 +117,10 @@ MusicBrainz has, but only on a certain match. Otherwise it opens the form for a 
 Tags come from the files (`upload/files.ts`), from people, or as suggestions from MusicBrainz. "Add more" in
 a playlist, song radio and Autoplay all ask the server for related songs (`player/related.ts`).
 
+`/tags` changes the tags of many songs at once. The server says which songs would change (`/tags/match`), and
+`ui/TagChanges.svelte` shows them by album, so that people can leave some out. The address holds the chosen tags;
+`/tags?with=<id>` is how a tag's page opens it.
+
 ## Server settings
 
 Administrators have a page of their own, `/settings/server`: online lookups, tags and lyrics for the whole library, smaller

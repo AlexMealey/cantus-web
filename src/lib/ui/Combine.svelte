@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { messageOf, unwrap } from '#lib/api/client.js';
 	import { app } from '#lib/app.svelte.js';
-	import { names } from '#lib/format.js';
+	import { count, names } from '#lib/format.js';
 	import { menu } from './menu.svelte.js';
 
-	/** A song without an album goes to the album that someone chooses. The others stay, and take in what is chosen. */
-	type Props = { kind: 'artist' | 'album' | 'song'; id: string; name: string; onclose: () => void; ondone: (other: { id: string; name: string }) => void };
+	/** A song without an album goes to the album that someone chooses, and a tag becomes the chosen one. The others stay, and take in what is chosen. */
+	type Props = { kind: 'artist' | 'album' | 'song' | 'tag'; id: string; name: string; onclose: () => void; ondone: (other: { id: string; name: string }) => void };
 	let { kind, id, name, onclose, ondone }: Props = $props();
 
 	let dialog = $state<HTMLDialogElement>();
@@ -33,7 +33,9 @@
 			found = (
 				kind === 'artist'
 					? results.artists.map((artist) => ({ id: artist.id, name: artist.name, detail: '' }))
-					: results.releases.map((album) => ({ id: album.id, name: album.title, detail: names(album.artists) }))
+					: kind === 'tag'
+						? results.tags.map((tag) => ({ id: tag.id, name: tag.name, detail: count(tag.song_count, 'song') }))
+						: results.releases.map((album) => ({ id: album.id, name: album.title, detail: names(album.artists) }))
 			).filter((other) => other.id !== id);
 		});
 
@@ -42,7 +44,11 @@
 			const options = { params: { path: { id } }, body: { from: [chosen!.id] } };
 			if (kind === 'artist') await unwrap(app.api.POST('/api/v1/artists/{id}/merge', options));
 			else if (kind === 'album') await unwrap(app.api.POST('/api/v1/releases/{id}/merge', options));
-			else await unwrap(app.api.POST('/api/v1/releases/{id}/merge', { params: { path: { id: chosen!.id } }, body: { from: [id] } }));
+			else {
+				const into = { params: { path: { id: chosen!.id } }, body: { from: [id] } };
+				if (kind === 'tag') await unwrap(app.api.POST('/api/v1/tags/{id}/merge', into));
+				else await unwrap(app.api.POST('/api/v1/releases/{id}/merge', into));
+			}
 			menu.say(kind === 'song' ? `Added to ${chosen!.name}` : `Combined with ${chosen!.name}`);
 			ondone(chosen!);
 			onclose();
@@ -51,12 +57,14 @@
 
 <dialog bind:this={dialog} aria-labelledby="combine-title" {onclose}>
 	{#if chosen}
-		<h2 id="combine-title">{kind === 'song' ? `Add “${name}” to “${chosen.name}”?` : `Move everything to “${name}”?`}</h2>
+		<h2 id="combine-title">{kind === 'song' ? `Add “${name}” to “${chosen.name}”?` : kind === 'tag' ? `Replace “${name}” with “${chosen.name}”?` : `Move everything to “${name}”?`}</h2>
 		<p>
 			{#if kind === 'artist'}
 				All songs and albums of “{chosen.name}” will belong to “{name}”. Music added later under the old name will too.
 			{:else if kind === 'song'}
 				It becomes the last song there. You can change its number by editing the album.
+			{:else if kind === 'tag'}
+				Every song tagged “{name}” gets “{chosen.name}” instead.
 			{:else}
 				All songs of “{chosen.name}” move to “{name}”. Songs that are on both stay once.
 			{/if}

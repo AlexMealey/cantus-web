@@ -130,6 +130,7 @@
 		<nav class={alone ? 'links rows' : 'row'} aria-label="More">
 			{#if downloads.supported}<a class="button quiet" href="/downloads"><Icon name="download" size={20} />Downloads</a>{/if}
 			{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/history"><Icon name="history" size={20} />History and undo</a>{/if}
+			{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/tags"><Icon name="tag" size={20} />Change tags</a>{/if}
 			{#if app.can('merge')}<a class="button quiet" href="/duplicates"><Icon name="copy" size={20} />Duplicates</a>{/if}
 			{#if admin}<a class="button quiet" href="/settings/server"><Icon name="settings" size={20} />Server settings</a>{/if}
 		</nav>

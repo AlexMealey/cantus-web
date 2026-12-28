@@ -10,6 +10,7 @@
 	import AlbumGrid from '#lib/ui/AlbumGrid.svelte';
 	import ArtistList from '#lib/ui/ArtistList.svelte';
 	import FixArtists from '#lib/ui/FixArtists.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { knownTags } from '#lib/ui/knownTags.svelte.js';
 	import TagLinks from '#lib/ui/TagLinks.svelte';
 	import SongList from '#lib/ui/SongList.svelte';
@@ -71,7 +72,10 @@
 	{:else if !query && artists.data?.items.length}
 		{#if knownTags.all.length}
 			<h2>All tags</h2>
-			<div class="tags"><TagLinks tags={knownTags.all.slice(0, 100)} /></div>
+			<div class="tags">
+				<TagLinks tags={knownTags.all.slice(0, 100)} />
+				{#if app.can('upload') || app.can('edit_any')}<a class="button quiet" href="/tags"><Icon name="tag" size={20} />Change tags</a>{/if}
+			</div>
 		{/if}
 		<h2>All artists</h2>
 		{#if app.can('edit_any')}<FixArtists />{/if}

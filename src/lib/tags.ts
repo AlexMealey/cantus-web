@@ -1,4 +1,5 @@
 import type { Schemas } from './api/client';
+import { names } from './format';
 
 export type NewTag = { name: string; kind: Schemas['TagKind'] };
 
@@ -43,4 +44,36 @@ export function commonTags(songs: { tags?: Schemas['Tag'][] }[]) {
 	}
 	const common = [...counts.values()].filter(({ count }) => count * 2 >= songs.length);
 	return common.sort((a, b) => b.count - a.count).map(({ tag }) => tag).slice(0, 10);
+}
+
+/** How the tags of songs will change. What changes comes first. */
+export function compareTags(songs: Tagged[], remove: NewTag[], add: NewTag[]) {
+	const gone = new Map<string, string>();
+	const fresh = new Map<string, string>();
+	const kept = new Map<string, string>();
+	for (const { tags } of songs) {
+		for (const { name } of tags) (hasTag(remove, name) && !hasTag(add, name) ? gone : kept).set(tagKey(name), name);
+		for (const { name } of add) if (!hasTag(tags, name)) fresh.set(tagKey(name), name);
+	}
+	for (const key of fresh.keys()) kept.delete(key);
+	const list = (from: Map<string, string>, change?: 'gone' | 'new') => [...from.values()].map((name) => ({ name, change }));
+	return [...list(gone, 'gone'), ...list(fresh, 'new'), ...list(kept)];
+}
+
+/** Sorts songs by the album they are shown with. Those without one come last, together. */
+export function byAlbum(songs: Schemas['TaggedSong'][]) {
+	const albums = new Map<string, Schemas['TaggedSong'][]>();
+	for (const song of songs) {
+		const id = song.album.loose ? '' : song.album.id;
+		albums.set(id, [...(albums.get(id) ?? []), song]);
+	}
+	const loose = albums.get('');
+	albums.delete('');
+	const groups = [...albums].map(([id, songs]) => {
+		const artists = new Set(songs.map((song) => names(song.artists.filter(({ guest }) => !guest))));
+		const artist = artists.size === 1 ? [...artists][0] : 'Several artists';
+		return { id, title: songs[0].album.title, artist, cover: songs[0].album.cover_id, songs };
+	});
+	if (loose) groups.push({ id: '', title: 'Songs without an album', artist: '', cover: undefined, songs: loose });
+	return groups;
 }

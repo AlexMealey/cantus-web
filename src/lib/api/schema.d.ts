@@ -1281,6 +1281,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tags/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find songs whose tags would change
+         * @description Without anything to remove or add, it finds all songs with these tags.
+         */
+        post: operations["matchTags"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change tags of many songs at once
+         * @description Their other tags stay. All of it can be undone at once.
+         */
+        post: operations["replaceTags"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tags/{id}": {
         parameters: {
             query?: never;
@@ -1292,6 +1332,28 @@ export interface paths {
         get: operations["getTag"];
         put?: never;
         post?: never;
+        /** Take a tag off every song */
+        delete: operations["deleteTag"];
+        options?: never;
+        head?: never;
+        /** Change a tag's name or kind everywhere */
+        patch: operations["editTag"];
+        trace?: never;
+    };
+    "/api/v1/tags/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Combine other tags into this one
+         * @description Every song that has one of them gets this one instead.
+         */
+        post: operations["mergeTags"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2344,6 +2406,20 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        ReplaceTags: {
+            /** @description Tags for all of the songs. One that is also in `remove` stays. */
+            add?: components["schemas"]["NewTag"][];
+            recording_ids: string[];
+            /** @description IDs of tags to take off the songs that have them */
+            remove?: string[];
+        };
+        Replaced: {
+            /**
+             * Format: int64
+             * @description Songs that are different now
+             */
+            changed: number;
+        };
         /** @enum {string} */
         Role: "admin" | "contributor" | "listener";
         SearchResults: {
@@ -2479,6 +2555,26 @@ export interface components {
         };
         /** @enum {string} */
         TagKind: "genre" | "mood" | "other";
+        TagMatch: {
+            /** @description Names of tags that would be added */
+            add?: string[];
+            /** @description IDs of tags that would be removed */
+            remove?: string[];
+            /** @description IDs of tags that a song needs all of, at least one */
+            with: string[];
+            /** @description IDs of tags that it must not have */
+            without?: string[];
+        };
+        TagMatches: {
+            /** @description Would change too, but only others may edit them */
+            locked: number;
+            /** @description The most common other tags of the songs with these tags, whether or not they would change */
+            others: components["schemas"]["TagCount"][];
+            /** @description Those that would change and that this person may edit, by album. At most 2000. */
+            songs: components["schemas"]["TaggedSong"][];
+            /** @description How many there are */
+            total: number;
+        };
         TagSearch: {
             /** @description Albums looked at so far */
             done: number;
@@ -2488,6 +2584,9 @@ export interface components {
             /** @description Albums that got tags */
             tagged: number;
             total: number;
+        };
+        TaggedSong: components["schemas"]["Song"] & {
+            tags: components["schemas"]["Tag"][];
         };
         Track: {
             /** @description Account ID of whoever added the song */
@@ -5259,6 +5358,72 @@ export interface operations {
             };
         };
     };
+    matchTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagMatch"];
+            };
+        };
+        responses: {
+            /** @description Nothing has changed yet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagMatches"];
+                };
+            };
+            /** @description No tags to look for */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    replaceTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceTags"];
+            };
+        };
+        responses: {
+            /** @description Changed. Songs that no longer exist are left out. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Replaced"];
+                };
+            };
+            /** @description Not all songs are yours, or one would get too many tags. Nothing has changed. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     getTag: {
         parameters: {
             query?: never;
@@ -5281,6 +5446,104 @@ export interface operations {
             };
             /** @description No song has such a tag */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    deleteTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No song has it any more; can be undone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such tag, or needs `edit_any` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    editTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTag"];
+            };
+        };
+        responses: {
+            /** @description Changed; can be undone. It can have another ID now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagCount"];
+                };
+            };
+            /** @description Name in use, no such tag, or needs `edit_any` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    mergeTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tag to keep */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Merge"];
+            };
+        };
+        responses: {
+            /** @description Combined; can be undone */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such tag, or needs `edit_any` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };

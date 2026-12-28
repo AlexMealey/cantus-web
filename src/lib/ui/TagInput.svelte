@@ -9,10 +9,14 @@
 		label: string;
 		tags: NewTag[];
 		onchange: (tags: NewTag[]) => void;
-		/** Found online. They only count once someone accepts them. */
-		suggested?: Schemas['FoundTag'][];
+		/** They only count once someone accepts them. */
+		suggested?: (Schemas['FoundTag'] & { song_count?: number })[];
+		/** Where they come from */
+		hint?: string;
+		/** Only takes tags that songs have already */
+		existing?: boolean;
 	};
-	let { label, tags, onchange, suggested = [] }: Props = $props();
+	let { label, tags, onchange, suggested = [], hint = 'Suggested by MusicBrainz', existing = false }: Props = $props();
 	const id = $props.id();
 	let text = $state('');
 	let kind = $state<NewTag['kind']>('genre');
@@ -24,11 +28,18 @@
 	let input: HTMLInputElement;
 	/** For screen readers, which do not see the tags change */
 	let said = $state('');
+	let unknown = $state('');
 
 	function enter() {
-		const names = text.split(/[,;]/).filter((name) => name.trim());
+		let names = text.split(/[,;]/).filter((name) => name.trim());
 		text = '';
 		if (!names.length) return;
+		if (existing) {
+			const isKnown = (name: string) => knownTags.all.some((tag) => tagKey(tag.name) === tagKey(name));
+			unknown = names.filter((name) => !isKnown(name)).map((name) => `“${name.trim()}”`).join(', ');
+			names = names.filter(isKnown);
+			if (!names.length) return;
+		}
 		add(names.map((name) => knownTags.all.find((tag) => tagKey(tag.name) === tagKey(name)) ?? { name, kind }));
 		said = `Added ${names.map((name) => name.trim()).join(', ')}`;
 	}
@@ -69,8 +80,8 @@
 		{/each}
 		<!-- Phone keyboards do not say which key it was, so a comma is found in the text. -->
 		<input aria-label="New tag" placeholder={tags.length ? 'Add another' : 'Add a tag'} list="{id}-known" maxlength="200" autocomplete="off" enterkeyhint="done"
-			bind:this={input} bind:value={text} oninput={() => /[,;]/.test(text) && enter()} onkeydown={keys} />
-		{#if text.trim() && !known}
+			bind:this={input} bind:value={text} oninput={() => ((unknown = ''), /[,;]/.test(text) && enter())} onkeydown={keys} />
+		{#if text.trim() && !known && !existing}
 			<select aria-label="Kind of tag" bind:value={kind}>
 				{#each Object.entries(kindNames) as [value, name] (value)}<option {value}>{name}</option>{/each}
 			</select>
@@ -80,14 +91,15 @@
 		{#each knownTags.all as tag (tag.id)}{#if !hasTag(tags, tag.name)}<option value={tag.name}></option>{/if}{/each}
 	</datalist>
 	<span class="visually-hidden" aria-live="polite">{said}</span>
+	{#if existing}<small class="error" role="status">{unknown && `No song has the tag ${unknown}.`}</small>{/if}
 	{#if left.length}
 		<ul>
 			{#each left as tag (tagKey(tag.name))}
-				<li><button type="button" class="new" aria-label="Add tag {tag.name}" title={kindNames[tag.kind]} onclick={() => add([tag])}><Icon name="add" size={14} />{tag.name}</button></li>
+				<li><button type="button" class="new" aria-label="Add tag {tag.name}" title={kindNames[tag.kind]} onclick={() => add([tag])}><Icon name="add" size={14} />{tag.name}{#if tag.song_count}<small>{tag.song_count}</small>{/if}</button></li>
 			{/each}
-			{#if left.length > 1}<li><button type="button" class="link" onclick={() => add(left)}>Add all</button></li>{/if}
+			{#if left.length > 1 && !existing}<li><button type="button" class="link" onclick={() => add(left)}>Add all</button></li>{/if}
 		</ul>
-		<small>Suggested by MusicBrainz</small>
+		<small>{hint}</small>
 	{/if}
 </div>
 

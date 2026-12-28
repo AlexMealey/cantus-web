@@ -22,7 +22,11 @@
 		merge_artists: 'Combined artists into',
 		merge_songs: 'Combined copies of',
 		edit_lyrics: 'Changed lyrics of',
-		replace_files: 'Put better files on'
+		replace_files: 'Put better files on',
+		change_tags: 'Changed tags',
+		edit_tag: 'Changed the tag',
+		merge_tags: 'Combined tags into',
+		delete_tag: 'Deleted the tag'
 	};
 	const searches: Record<string, string> = {
 		find_tags: 'Added tags to songs without any',
