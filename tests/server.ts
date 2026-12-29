@@ -56,17 +56,17 @@ export async function newPage(browser: Browser) {
 	return page;
 }
 
-export async function setUp(page: Page) {
+export async function setUp(page: Page, username = 'root') {
 	await page.goto(app);
 	await expect(page.getByLabel('Server address')).toBeVisible();
 	await shot(page, 'connect');
 	await page.getByLabel('Server address').fill(api);
 	await page.getByRole('button', { name: 'Connect' }).click();
 	await page.getByLabel('Setup token').fill(setupToken);
-	await page.getByLabel('Username').fill('root');
+	await page.getByLabel('Username').fill(username);
 	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByRole('button', { name: 'Create account' }).click();
-	await expect(page.getByRole('heading', { name: 'Hi, root' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: `Hi, ${username}` })).toBeVisible();
 }
 
 export const expectFits = async (page: Page) =>
